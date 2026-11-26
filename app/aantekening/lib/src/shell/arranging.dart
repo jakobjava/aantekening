@@ -1,5 +1,8 @@
-/// Arranging the rows of a list by dragging one above or below another.
+/// Arranging the rows of a list by dragging one above or below another, and
+/// moving a page by dropping it into a section.
 library;
+
+import 'dart:async';
 
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/gestures.dart';
@@ -14,8 +17,9 @@ import 'library_menu.dart';
 /// kind, and that others can be dropped above or below — the line where it
 /// would go drawn as it is dragged over.
 ///
-/// It is dragged with a mouse, a pen or a touchpad; a finger drags the list
-/// along, as it does any list.
+/// It is dragged with a mouse, a pen or a touchpad, any way — into another
+/// column, too, as a page into a section ([DropIntoRow]); a finger drags the
+/// list along, as it does any list.
 class ArrangeableRow<T extends TreeNode> extends StatefulWidget {
   const ArrangeableRow({
     required this.item,
@@ -100,7 +104,7 @@ class _ArrangeableRowState<T extends TreeNode>
   }
 }
 
-/// A [Draggable] that a mouse, a pen or a touchpad drags up or down, and a
+/// A [Draggable] that a mouse, a pen or a touchpad drags, any way, and a
 /// finger does not.
 class _PointerDraggable<T extends Object> extends Draggable<T> {
   const _PointerDraggable({
@@ -109,7 +113,7 @@ class _PointerDraggable<T extends Object> extends Draggable<T> {
     required super.feedback,
     super.childWhenDragging,
     super.dragAnchorStrategy,
-  }) : super(affinity: Axis.vertical);
+  });
 
   static const Set<PointerDeviceKind> _devices = <PointerDeviceKind>{
     PointerDeviceKind.mouse,
@@ -122,8 +126,93 @@ class _PointerDraggable<T extends Object> extends Draggable<T> {
   MultiDragGestureRecognizer createRecognizer(
     GestureMultiDragStartCallback onStart,
   ) =>
-      VerticalMultiDragGestureRecognizer(supportedDevices: _devices)
+      ImmediateMultiDragGestureRecognizer(supportedDevices: _devices)
         ..onStart = onStart;
+}
+
+/// A row that what is dragged can be dropped into, rather than beside it: a
+/// page into a section. While something it [accepts] is over it, it is
+/// ringed in the accent; held there a moment, it [onLinger]s — opens, as a
+/// folder of a file manager opens under what is held over it, to show where
+/// else it could go.
+class DropIntoRow<T extends TreeNode> extends StatefulWidget {
+  const DropIntoRow({
+    required this.accepts,
+    required this.child,
+    this.onDrop,
+    this.onLinger,
+    super.key,
+  });
+
+  /// Whether [dragged] may be dropped into the row.
+  final bool Function(T dragged) accepts;
+
+  /// Takes what is dropped; if null, the row only opens, at once, as it
+  /// would have once [lingering].
+  final ValueChanged<T>? onDrop;
+
+  /// Opens the row, once what is dragged has been held over it a moment.
+  final VoidCallback? onLinger;
+  final Widget child;
+
+  /// How long what is dragged is held over a row before it opens.
+  static const Duration lingering = Duration(milliseconds: 600);
+
+  @override
+  State<DropIntoRow<T>> createState() => _DropIntoRowState<T>();
+}
+
+class _DropIntoRowState<T extends TreeNode> extends State<DropIntoRow<T>> {
+  Timer? _linger;
+
+  void _stop() {
+    _linger?.cancel();
+    _linger = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final emphasis = context.tones.emphasis;
+    return DragTarget<T>(
+      onWillAcceptWithDetails: (details) {
+        if (!widget.accepts(details.data)) return false;
+        _stop();
+        if (widget.onLinger case final linger?) {
+          _linger = Timer(DropIntoRow.lingering, () {
+            _linger = null;
+            if (mounted) linger();
+          });
+        }
+        return true;
+      },
+      onLeave: (_) => _stop(),
+      onAcceptWithDetails: (details) {
+        _stop();
+        if (widget.onDrop case final drop?) {
+          drop(details.data);
+        } else {
+          widget.onLinger?.call();
+        }
+      },
+      builder: (context, candidates, _) => candidates.isEmpty
+          ? widget.child
+          : DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                color: emphasis.withValues(alpha: 0.12),
+                border: Border.all(color: emphasis, width: 1.5),
+                borderRadius: Corners.controlRadius,
+              ),
+              child: widget.child,
+            ),
+    );
+  }
 }
 
 /// What is dragged, under the pointer: the name of the row's page or

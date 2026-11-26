@@ -246,6 +246,24 @@ void arrangeReported(
   );
 }
 
+/// Moves [page] into [section], as [LibraryActions.moveInto] does, saying so
+/// if it cannot be.
+void moveIntoReported(
+  BuildContext context,
+  WidgetRef ref,
+  PageRef page,
+  Section section,
+) {
+  final actions = ref.read(libraryActionsProvider);
+  unawaited(
+    runReported(
+      context,
+      'The page could not be moved',
+      () => actions.moveInto(page, section),
+    ),
+  );
+}
+
 /// Asks for a name, returning it trimmed, or null if the dialog is
 /// cancelled or left empty.
 Future<String?> promptForName(

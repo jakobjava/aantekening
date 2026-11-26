@@ -58,6 +58,7 @@ extension _Columns on _PickerState {
                     unawaited(showLibraryMenu(context, ref, node));
                   },
                   onFold: ref.read(collapsedRowsProvider.notifier).toggle,
+                  into: _dropInto(column),
                 ),
               ),
             ],
@@ -66,6 +67,33 @@ extension _Columns on _PickerState {
       },
     );
   }
+
+  /// What a page dragged over a row of [column] does: dropped on a section,
+  /// it moves there; held over a notebook, its sections show, and over a
+  /// folded section, what is beneath it unfolds. Pages are only arranged
+  /// among pages.
+  Widget Function(_Row row, Widget child)? _dropInto(_Column column) =>
+      switch (column) {
+        _Column.notebooks => (row, child) => DropIntoRow<PageRef>(
+          accepts: (_) => row.node.id != _cursorOf(_Column.notebooks),
+          onLinger: () => _put(_Column.notebooks, row.node.id),
+          child: child,
+        ),
+        _Column.sections => (row, child) => switch (row.node) {
+          final Section section => DropIntoRow<PageRef>(
+            accepts: (page) => page.sectionId != section.id,
+            onDrop: (page) => moveIntoReported(context, ref, page, section),
+            onLinger: row.place.expanded == false
+                ? () => ref
+                      .read(collapsedRowsProvider.notifier)
+                      .toggle(section.id)
+                : null,
+            child: child,
+          ),
+          _ => child,
+        },
+        _Column.pages => null,
+      };
 }
 
 /// The picker's views, named along its top, the one showing marked, and
@@ -139,6 +167,7 @@ class _ColumnView extends ConsumerWidget {
     required this.onTap,
     required this.onMenu,
     required this.onFold,
+    this.into,
     super.key,
   });
 
@@ -152,6 +181,9 @@ class _ColumnView extends ConsumerWidget {
   final ValueChanged<TreeNode> onTap;
   final ValueChanged<TreeNode> onMenu;
   final ValueChanged<String> onFold;
+
+  /// Wraps a row in what can be dropped into it, if anything can.
+  final Widget Function(_Row row, Widget child)? into;
 
   /// How tall a column is, but for its rows: its heading, and the space
   /// at its foot.
@@ -223,12 +255,13 @@ class _ColumnView extends ConsumerWidget {
                               ),
                           child: row,
                         );
-                    return switch (node) {
+                    final arranged = switch (node) {
                       final Notebook notebook => arrangeable(notebook),
                       final Section section => arrangeable(section),
                       final PageRef page => arrangeable(page),
                       _ => row,
                     };
+                    return into?.call(rows[index], arranged) ?? arranged;
                   },
                 ),
         ),

@@ -69,7 +69,10 @@ new notebook, section or page, N a subsection or a subpage, r renames, d
 deletes, x, y and p cut, copy and paste, and Space (or a right-click) shows
 everything else that can be done to the row. J and K move a notebook,
 section or page down and up, as dragging it above or below another with the
-mouse or a pen does. **o** orders the notebooks, the sections or the pages:
+mouse or a pen does. A page dragged onto a section moves there, with its
+subpages, and a tab that has it open finds it there; held a moment over
+another notebook, the page shows that notebook's sections to be dropped into,
+and over a folded section, its subsections. **o** orders the notebooks, the sections or the pages:
 by when they were made, when they last changed or by name, either way round
 — or as you arranged them; moving one in a list ordered otherwise keeps the list as it
 is shown, as arranged from then on. b opens the bin, Tab turns

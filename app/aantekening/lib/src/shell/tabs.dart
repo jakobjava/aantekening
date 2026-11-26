@@ -450,6 +450,26 @@ class TabsController extends Notifier<TabsState> {
     _set(<NoteTab>[...state.tabs]..[state.active] = changed, state.active);
   }
 
+  /// Has every tab with one of [pageIds] open find it in [sectionId] of
+  /// [notebookId], where it has been moved, its page still open.
+  void relocate(
+    Set<String> pageIds, {
+    required String notebookId,
+    required String sectionId,
+  }) {
+    final tabs = <NoteTab>[
+      for (final tab in state.tabs)
+        pageIds.contains(tab.pageId)
+            ? tab.choosingAll(
+                notebookId: notebookId,
+                sectionId: sectionId,
+                pageId: tab.pageId,
+              )
+            : tab,
+    ];
+    if (!listEquals(tabs, state.tabs)) _set(tabs, state.active);
+  }
+
   /// Unchooses [ids] — notebooks, sections or pages deleted — and what lies
   /// in them, in every tab.
   void forget(Iterable<String> ids) {

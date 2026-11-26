@@ -310,6 +310,24 @@ class LibraryActions {
     _changed();
   }
 
+  /// Moves [page], with its subpages, to the end of [section] — dropped on
+  /// it — and has each tab with one of them open find it there.
+  Future<void> moveInto(PageRef page, Section section) async {
+    if (page.sectionId == section.id) return;
+    final store = await _store;
+    final tree = await _ref.read(pageTreeProvider(page.sectionId).future);
+    final moved = <String>{
+      page.id,
+      for (final entry in tree.walk())
+        if (tree.isWithin(entry.id, page.id)) entry.id,
+    };
+    await store.pages.movePage(page.id, sectionId: section.id);
+    _ref
+        .read(tabsProvider.notifier)
+        .relocate(moved, notebookId: section.notebookId, sectionId: section.id);
+    _changed();
+  }
+
   /// Keeps [list], if it is shown sorted some other way, as it is shown —
   /// by [keep] — and lists it as arranged from now on.
   Future<void> _keepShown(

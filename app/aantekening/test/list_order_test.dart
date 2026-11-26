@@ -1,9 +1,12 @@
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/shell/list_order.dart';
+import 'package:aantekening/src/shell/picker.dart';
+import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_test.dart' show shellWith, showPanes, useSurface, wideWindow;
@@ -190,6 +193,80 @@ void main() {
       expect(await stored(), <String>['Gamma', 'Alpha', 'Beta']);
       expect(_shown(tester, titles), <String>['Gamma', 'Alpha', 'Beta']);
       expect(preferences['library.order.pages'], isNull, reason: 'arranged');
+    });
+
+    Future<List<String>> pagesOf(String section) async => <String>[
+      for (final page in await store.pages.listPages(section)) page.title,
+    ];
+
+    testWidgets('drop a page on a section to move it there, its tab with it', (
+      tester,
+    ) async {
+      final notebook = (await store.library.listNotebooks()).single;
+      final licht = await store.library.createSection(
+        notebookId: notebook.id,
+        title: 'Licht',
+      );
+      await openSection(tester, Preferences.inMemory());
+      // Gamma opened, and the picker summoned again over it.
+      await tester.tap(find.text('Gamma'));
+      await tester.pumpAndSettle();
+      await showPanes(tester);
+
+      final from = tester.getCenter(
+        find.descendant(of: find.byType(Picker), matching: find.text('Gamma')),
+      );
+      final to = tester.getCenter(find.text('Licht'));
+      await tester.dragFrom(from, to - from, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+
+      expect(await pagesOf(licht.id), <String>['Gamma']);
+      expect(await stored(), <String>['Beta', 'Alpha']);
+      final tab = ProviderScope.containerOf(tester.element(find.byType(Picker)))
+          .read(tabsProvider)
+          .current;
+      expect(tab.sectionId, licht.id);
+      expect(tab.pageId, isNotNull);
+    });
+
+    testWidgets('a page held over another notebook shows its sections, to '
+        'drop it into one', (tester) async {
+      final chemie = await store.library.createNotebook(title: 'Chemie');
+      final sauren = await store.library.createSection(
+        notebookId: chemie.id,
+        title: 'Säuren',
+      );
+      await openSection(tester, Preferences.inMemory());
+      expect(find.text('Säuren'), findsNothing);
+
+      final drag = await tester.startGesture(
+        tester.getCenter(find.text('Gamma')),
+        kind: PointerDeviceKind.mouse,
+      );
+      await drag.moveBy(const Offset(-20, 5));
+      await tester.pump();
+      await drag.moveTo(tester.getCenter(find.text('Chemie')));
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+      expect(find.text('Säuren'), findsOneWidget);
+      await drag.moveTo(tester.getCenter(find.text('Säuren')));
+      await tester.pump();
+      await drag.up();
+      await tester.pumpAndSettle();
+
+      expect(await pagesOf(sauren.id), <String>['Gamma']);
+      expect(await stored(), <String>['Beta', 'Alpha']);
+    });
+
+    testWidgets('a page dropped on its own section stays as it was', (
+      tester,
+    ) async {
+      await openSection(tester, Preferences.inMemory());
+      final from = tester.getCenter(find.text('Gamma'));
+      final to = tester.getCenter(find.text('Wellen'));
+      await tester.dragFrom(from, to - from, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(await stored(), titles);
     });
 
     testWidgets('J and K move a section down and up', (tester) async {
