@@ -12,6 +12,7 @@ add_executable(${BINARY_NAME}
   "my_application.cc"
   "opaque_underlay.cc"
   "touchpad_hold.cc"
+  "xwayland_fallback.cc"
   # Made by wayland-scanner from wayland-protocols' pointer-gestures
   # protocol: `wayland-scanner client-header` and `private-code`.
   "protocols/pointer-gestures-unstable-v1-protocol.c"
