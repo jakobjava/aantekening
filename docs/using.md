@@ -468,11 +468,41 @@ formulas typed here cannot (they would have no Simple syntax):
 
 ## Your notes and an AI
 
-The app has no AI of its own. To have one read your notes — to summarise a
-notebook, or to ask about it — save it as a PDF (below) and give it the PDF:
-its text is in it as text, formulas as their LaTeX, in the order it is
-read. Handwriting is only in the picture of each page, which a model that
-can see reads.
+The app has no AI of its own. An AI reads your notes in one of two ways.
+
+**An agent, through `aantekening-mcp`.** The app comes with a small program
+that lets an agent — Claude Code, or any program that speaks the Model
+Context Protocol — find, search and read your notes, and make new pages in
+them. Add it to Claude Code once:
+
+```bash
+claude mcp add --scope user aantekening -- aantekening-mcp
+```
+
+On Windows, name the program in the app's folder:
+`claude mcp add --scope user aantekening -- "C:\…\aantekening\mcp\bin\aantekening_mcp.exe"`.
+Built from source, it is made by `dart build cli` in
+`packages/aantekening_mcp`, in `build/cli/…/bundle/bin`.
+
+Then ask, say, *"Summarise my notes on the Sun in a new page in that
+section."* The agent finds the section and reads its pages: typed text
+and formulas as LaTeX; each printout's text with what you typed onto it
+in its blanks, as a PDF of the page has it; and pictures of every
+printout you wrote or drew on, of handwriting and of pictures, which it
+looks at. Then it makes a page at the end of the section, which shows in
+the app a moment later. It is an ordinary page: edit, move or delete it
+as any other.
+
+It opens the notes folder the app opens; `--notes FOLDER` names another.
+It keeps its own index of the notes in `~/.cache/aantekening-mcp` (on
+Windows, `%LOCALAPPDATA%\aantekening-mcp`), and reads what changed before
+each thing it is asked, so the app may be open or not.
+
+**A PDF.** Save a page, section or notebook as a PDF (below) and give it
+the PDF: its text is in it as text, formulas as their LaTeX, in the order
+it is read, and what was typed onto a printout stands in its blanks.
+Handwriting is only in the picture of each page, which a model that can
+see reads.
 
 ## Where notes live
 

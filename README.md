@@ -54,6 +54,10 @@ thousands of pages instant.
   in it as text, for people and AIs to read — formulas as LaTeX, what was
   typed onto a worksheet in its blanks — and the files the notes hold
   are attached.
+- **Open to agents.** `aantekening-mcp`, which comes with the app, lets an
+  agent such as Claude Code find, search and read the notes, and make
+  pages in them — a summary of a section, say — that are pages like any
+  other.
 - **Import.** OneNote notebooks (`.onepkg`, `.one`) and Xournal++ documents
   (`.xopp`), with their layout, formatting, handwriting and equations; LaTeX
   documents (`.tex`), or LaTeX pasted in, as text and typeset formulas, with
@@ -61,8 +65,8 @@ thousands of pages instant.
 - **Calm to look at.** Light and dark, one accent colour, and no animations:
   everything appears at once.
 
-For how to use it, including shortcuts and formula syntax, see
-[docs/using.md](docs/using.md).
+For how to use it, including shortcuts, formula syntax and connecting an
+agent, see [docs/using.md](docs/using.md).
 
 ## Getting it
 
@@ -110,6 +114,7 @@ packages/aantekening_interchange   importing from OneNote, Xournal++ and LaTeX; 
 packages/aantekening_canvas        the canvas engine
 packages/aantekening_math          Simple syntax ⇄ LaTeX, typesetting
 packages/aantekening_spell         spell checking, Hunspell ported to Dart
+packages/aantekening_mcp           aantekening-mcp: the notes served to agents
 app/aantekening                    the app
 third_party/flutter_math_fork      the TeX typesetter, patched (see its README)
 docs/                              architecture, file format, decisions, roadmap
@@ -128,7 +133,7 @@ To check everything:
 
 ```bash
 dart analyze
-for p in core store interchange spell; do (cd packages/aantekening_$p && dart test); done
+for p in core store interchange mcp spell; do (cd packages/aantekening_$p && dart test); done
 for d in packages/aantekening_math packages/aantekening_canvas app/aantekening; do (cd $d && flutter test); done
 ```
 
@@ -174,7 +179,7 @@ files `aantekening_spell` ports from Hunspell, which keep Hunspell's licence
 (below). Anything you contribute is under both, as the app is.
 
 Built on Flutter and Dart (BSD-3), SQLite (public domain), `sqlite3.dart`,
-Riverpod, `pdfrx`, `archive` and `xml` (MIT), `flutter_math_fork`
+Riverpod, `pdfrx` and `pdfrx_engine`, `archive`, `image` and `xml` (MIT), `flutter_math_fork`
 (MIT/Apache-2.0), PDFium (BSD-3/Apache-2.0), and `file_selector`, `http`,
 `path`, `crypto`, `path_provider` and `url_launcher` (BSD-3), and
 `desktop_drop` (Apache-2.0). The fonts it

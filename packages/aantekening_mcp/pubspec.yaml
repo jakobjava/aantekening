@@ -1,0 +1,22 @@
+name: aantekening_mcp
+description: The notes read, searched and added to by agents, over the Model Context Protocol.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.3
+
+executables:
+  aantekening-mcp: aantekening_mcp
+
+dependencies:
+  aantekening_core: ^0.1.0
+  aantekening_interchange: ^0.1.0
+  aantekening_store: ^0.1.0
+  image: ^4.8.0
+  path: ^1.9.1
+  pdfrx_engine: ^0.6.0
+
+dev_dependencies:
+  test: ^1.25.0

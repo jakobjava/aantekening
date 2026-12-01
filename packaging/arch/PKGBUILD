@@ -4,7 +4,8 @@
 # are put beside this file first:
 #
 #   aantekening-$pkgver-linux-x64.tar.gz   the bundle, in a folder aantekening,
-#                                          its licences beside the app
+#                                          its licences beside the app and
+#                                          aantekening-mcp in mcp/
 #   dev.aantekening.aantekening.desktop    from packaging/linux
 #   aantekening.png                        from packaging/icon
 pkgname=aantekening
@@ -28,6 +29,7 @@ package() {
   install -d "$pkgdir/opt/aantekening" "$pkgdir/usr/bin"
   cp -a aantekening/. "$pkgdir/opt/aantekening/"
   ln -s /opt/aantekening/aantekening "$pkgdir/usr/bin/aantekening"
+  ln -s /opt/aantekening/mcp/bin/aantekening_mcp "$pkgdir/usr/bin/aantekening-mcp"
   install -Dm644 dev.aantekening.aantekening.desktop \
     "$pkgdir/usr/share/applications/dev.aantekening.aantekening.desktop"
   install -Dm644 aantekening.png \

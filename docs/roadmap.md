@@ -34,13 +34,13 @@ the AI (ADR 53). It would come back with an embedding model run on the
 computer, a job keeping the embeddings in step with edits, and semantic hits
 blended with full-text ones.
 
-### The notes read by agents
-The app has no AI of its own (ADR 53). What took its place is planned: a
-program on the command line, built on the packages that need no Flutter,
-serving the notes over the Model Context Protocol — searching them, reading
-a page, a section or a notebook as text with its formulas as LaTeX, and
-writing a summary back as a page of its own — so an agent such as Claude
-Code reads and summarises the notes where they are.
+### The notes read by agents, further
+`aantekening-mcp` (ADR 54) reads the notes, printouts and handwriting
+with them, and makes pages. It does not yet
+* draw typed text onto its pictures, so text typed onto a drawing — the
+  labels of a scale — is read in order but not seen where it stands;
+* recognise handwriting as text: an agent reads it off the pictures;
+* change a page it did not make, or make one as sheets.
 
 ### Smaller gaps
 * Pictures inside a text box grow no wider than the box, as a table's
@@ -93,8 +93,7 @@ Code reads and summarises the notes where they are.
    Evernote's `.enex`, OneNote's online format, and Markdown export sit on
    the same `NotesImporter` and drafts. A PDF's text could be made
    searchable, and its printouts kept as they were.
-4. **The notes over MCP**, for agents to read and summarise (above).
-5. **Merging edits.** The notes folder already keeps every computer's notes
+4. **Merging edits.** The notes folder already keeps every computer's notes
    in step through a sync service, keeping both versions of a page changed
    on two at once (ADR 19). Merging such edits element by element is what is
    left; pages are revision-numbered documents with ULID identifiers, the

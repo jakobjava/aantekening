@@ -49,26 +49,34 @@ final class LatexImporter implements NotesImporter {
   }
 
   PageDraft _page(File file) {
-    final document = LatexText.read(
+    final latex = LatexText.read(
       utf8.decode(file.readAsBytesSync(), allowMalformed: true),
     );
     final now = file.lastModifiedSync().millisecondsSinceEpoch;
     return PageDraft(
-      title: document.title ?? p.basenameWithoutExtension(file.path),
+      title: latex.title ?? p.basenameWithoutExtension(file.path),
       createdAt: now,
-      document: PageDocument(
-        id: Ulid.generate(),
-        elements: <NoteElement>[
-          if (document.blocks.isNotEmpty)
-            TextElement(
-              id: Ulid.generate(),
-              frame: boxFrame,
-              createdAt: now,
-              updatedAt: now,
-              blocks: document.blocks,
-            ),
-        ],
-      ),
+      document: documentOf(latex, id: Ulid.generate(), at: now),
     );
   }
+
+  /// The page [id] holding what [latex] writes, made at [at]: its text in
+  /// one box beneath the title, as a document read from a file is.
+  static PageDocument documentOf(
+    LatexDocument latex, {
+    required String id,
+    required int at,
+  }) => PageDocument(
+    id: id,
+    elements: <NoteElement>[
+      if (latex.blocks.isNotEmpty)
+        TextElement(
+          id: Ulid.generate(),
+          frame: boxFrame,
+          createdAt: at,
+          updatedAt: at,
+          blocks: latex.blocks,
+        ),
+    ],
+  );
 }

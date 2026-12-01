@@ -3,16 +3,17 @@
 ## Shape of the system
 
 `aantekening` is a pub workspace: one Flutter application over six Dart
-packages. Dependencies point in one direction only.
+packages, and beside it one command-line program, `aantekening-mcp`, over
+three of them. Dependencies point in one direction only.
 
 ```
                  app/aantekening             Flutter app: shell, modes, editor
-                         │
-     ┌───────────┬───────┼──────────┬──────────┐
-     ▼           │       ▼          ▼          ▼
+                         │                          _mcp   aantekening-mcp
+     ┌───────────┬───────┼──────────┬──────────┐    │      (command line)
+     ▼           │       ▼          ▼          ▼    │
  _canvas         │     _math     _spell   _interchange   feature
      │           ▼       │                     │          packages
-     │        _store     │                     │
+     │        _store ◄───┼─────────────────────┼────┘
      └───────────┴───┬───┴─────────────────────┘
                      ▼
                   _core                     pure Dart: model + page format
@@ -39,6 +40,11 @@ packages. Dependencies point in one direction only.
   painted layers; and the same page folded into sheets on a desk, as pages
   (ADR 32). Knows nothing about maths or PDFs.
 * **`aantekening_math`** — linear-input parsing and LaTeX rendering.
+* **`aantekening_mcp`** — pure Dart: `aantekening-mcp`, the notes served
+  to agents over the Model Context Protocol (ADR 54), and the tools it
+  serves: listing, searching and reading the notes — printouts read with
+  PDFium (`pdfrx_engine`) and drawn with the ink over them — and making
+  a page.
 * **`aantekening_spell`** — pure Dart: Hunspell's checking and suggesting,
   ported, and a checker that runs it in an isolate of its own (ADR 12). It
   depends on nothing else here.
@@ -80,7 +86,7 @@ extension on the state (ADR 34).
 ## The notes for other programs
 
 The app has no AI of its own (ADR 53); what reads the notes is outside it.
-Two ways out are built:
+Three ways out are built:
 
 * **A PDF of the notes** carries their text as text, beside the picture of
   each sheet (ADR 52): in reading order, formulas as LaTeX, what was typed
@@ -92,6 +98,10 @@ Two ways out are built:
   write-ahead mode — and takes pages apart for a machine to read with
   `PageDigest`. Links to notes are `aantekening://` addresses (`NoteLink`),
   which the app opens.
+* **`aantekening-mcp`** is such a program (ADR 54). It opens the notes
+  folder with an index of its own, as another computer sharing the
+  folder would, reads what changed in it before each call, and writes a
+  page it makes to the folder, where the app reads it as it reads a sync.
 
 ## Where speed comes from
 
