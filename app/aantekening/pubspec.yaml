@@ -1,7 +1,7 @@
 name: aantekening
 description: The aantekening note-taking application.
 publish_to: none
-version: 0.1.21+22
+version: 0.1.22+23
 
 resolution: workspace
 
