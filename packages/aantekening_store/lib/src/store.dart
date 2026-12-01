@@ -9,7 +9,6 @@ import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
-import 'ai_repository.dart';
 import 'archive_export.dart';
 import 'asset_store.dart';
 import 'bin_repository.dart';
@@ -64,7 +63,6 @@ class AantekeningStore {
     required this.pages,
     required this.search,
     required this.assets,
-    required this.ai,
     required this.bin,
     required this.drafts,
     required this.rescue,
@@ -183,7 +181,6 @@ class AantekeningStore {
       pages: pages,
       search: SearchRepository(database),
       assets: assets,
-      ai: AiRepository(database),
       bin: bin,
       drafts: DraftStoring(database, library, pages, assets),
       rescue: rescue,
@@ -271,10 +268,6 @@ class AantekeningStore {
 
   /// Imported images and PDFs.
   final AssetStore assets;
-
-  /// Conversations with the AI and what was kept of them, apart from the
-  /// notes.
-  final AiRepository ai;
 
   /// What was deleted, until it is restored or deleted for good.
   final BinRepository bin;

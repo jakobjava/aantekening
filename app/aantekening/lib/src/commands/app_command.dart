@@ -165,12 +165,6 @@ enum AppCommand {
     'Every notebook, section and page, and how they nest',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyG, control: true, shift: true)],
   ),
-  ai(
-    'AI',
-    CommandGroup.find,
-    'Ask about what is open, and study it — or back to the notes',
-    <KeyChord>[KeyChord(LogicalKeyboardKey.keyJ, control: true)],
-  ),
   newPage(
     'New page',
     CommandGroup.library,
@@ -321,12 +315,6 @@ enum AppCommand {
     CommandGroup.app,
     'Every shortcut, and changing them',
     <KeyChord>[KeyChord(LogicalKeyboardKey.f1)],
-  ),
-  aiSettings(
-    'AI settings',
-    CommandGroup.app,
-    'Which models questions go to, what they know of you, study profiles',
-    <KeyChord>[],
   ),
   dictionaries(
     'Spelling dictionaries',

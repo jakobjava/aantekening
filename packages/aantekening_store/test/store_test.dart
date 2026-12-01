@@ -135,11 +135,14 @@ void main() {
       for (final index in const <String>[
         'idx_pages_parent',
         'idx_sections_parent',
-        'idx_ai_items_turn',
         'idx_mirror_outbox_seq',
       ]) {
         old.raw.execute('DROP INDEX $index');
       }
+      // The AI's kept items, which version 6 gave an index and 7 took out.
+      old.raw.execute(
+        'CREATE TABLE ai_items (id TEXT PRIMARY KEY, turn_id TEXT)',
+      );
       old.raw.userVersion = 5;
       old.close();
 
@@ -154,11 +157,10 @@ void main() {
             .select(
               "SELECT name FROM sqlite_master WHERE type = 'index' "
               "AND name IN ('idx_pages_parent', 'idx_sections_parent', "
-              "'idx_ai_items_turn', 'idx_mirror_outbox_seq') ORDER BY name",
+              "'idx_mirror_outbox_seq') ORDER BY name",
             )
             .map((row) => row['name']),
         <String>[
-          'idx_ai_items_turn',
           'idx_mirror_outbox_seq',
           'idx_pages_parent',
           'idx_sections_parent',
@@ -180,6 +182,71 @@ void main() {
       );
     });
 
+    test('a database from when the app had an AI opens without what it '
+        'made, and without its files waiting to be written', () async {
+      final folder = Directory.systemTemp.createTempSync('aantekening_v6_');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final path = p.join(folder.path, 'index.sqlite');
+
+      // A database as version 6 left it: the AI's tables, with a
+      // conversation in them waiting to be written to the notes folder.
+      final old = AantekeningDatabase.open(path);
+      final notebook = await LibraryRepository(
+        old,
+        PageRepository(old),
+      ).createNotebook(title: 'Physics');
+      old.raw.execute("""
+        CREATE TABLE ai_threads (id TEXT PRIMARY KEY);
+        CREATE TABLE ai_turns (
+          id TEXT PRIMARY KEY,
+          thread_id TEXT REFERENCES ai_threads(id) ON DELETE CASCADE
+        );
+        CREATE TABLE ai_items (
+          id TEXT PRIMARY KEY,
+          turn_id TEXT REFERENCES ai_turns(id) ON DELETE SET NULL
+        );
+        CREATE TABLE ai_reviews (
+          item_id TEXT REFERENCES ai_items(id) ON DELETE CASCADE
+        );
+        CREATE TABLE embeddings (page_id TEXT);
+        INSERT INTO ai_threads VALUES ('thread');
+        INSERT INTO ai_turns VALUES ('turn', 'thread');
+        INSERT INTO ai_items VALUES ('item', 'turn');
+        INSERT INTO ai_reviews VALUES ('item');
+        INSERT INTO mirror_outbox (kind, id, seq) VALUES
+          ('thread', 'thread', 100), ('item', 'item', 101);
+        INSERT INTO mirror_files (path, kind, id, size, modified, digest)
+        VALUES ('conversations/thread.json', 'thread', 'thread', 1, 1, 'x');
+      """);
+      old.raw.userVersion = 6;
+      old.close();
+
+      final opened = AantekeningDatabase.open(path);
+      addTearDown(opened.close);
+      expect(opened.raw.userVersion, Schema.version);
+      expect(
+        opened.select(
+          "SELECT name FROM sqlite_master WHERE name GLOB 'ai_*' "
+          "OR name = 'embeddings'",
+        ),
+        isEmpty,
+      );
+      expect(
+        opened.select(
+          "SELECT kind FROM mirror_outbox WHERE kind IN ('thread', 'item') "
+          "UNION ALL SELECT kind FROM mirror_files WHERE kind = 'thread'",
+        ),
+        isEmpty,
+      );
+      expect(
+        opened
+            .select("SELECT id FROM mirror_outbox WHERE kind = 'notebook'")
+            .map((row) => row['id']),
+        contains(notebook.id),
+        reason: 'what the notes are waits as it did',
+      );
+    });
+
     test('finds what lies beneath a page or a section, and what the outbox '
         'holds next, by an index', () {
       String plan(String sql) => store.database
@@ -196,10 +263,6 @@ void main() {
       expect(
         plan('SELECT id FROM sections WHERE parent_id = ?'),
         contains('idx_sections_parent'),
-      );
-      expect(
-        plan('SELECT id FROM ai_items WHERE turn_id = ?'),
-        contains('idx_ai_items_turn'),
       );
       expect(
         plan('SELECT MAX(seq) FROM mirror_outbox'),

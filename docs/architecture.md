@@ -2,18 +2,18 @@
 
 ## Shape of the system
 
-`aantekening` is a pub workspace: one Flutter application over seven Dart
+`aantekening` is a pub workspace: one Flutter application over six Dart
 packages. Dependencies point in one direction only.
 
 ```
                  app/aantekening             Flutter app: shell, modes, editor
                          │
-     ┌───────────┬───────┼────────┬──────────┬──────────┐
-     ▼           │       ▼        ▼          ▼          ▼
- _canvas         │     _math     _ai      _spell   _interchange   feature
-     │           ▼       │        │                     │          packages
-     │        _store     │        │                     │
-     └───────────┴───┬───┴────────┴─────────────────────┘
+     ┌───────────┬───────┼──────────┬──────────┐
+     ▼           │       ▼          ▼          ▼
+ _canvas         │     _math     _spell   _interchange   feature
+     │           ▼       │                     │          packages
+     │        _store     │                     │
+     └───────────┴───┬───┴─────────────────────┘
                      ▼
                   _core                     pure Dart: model + page format
 ```
@@ -27,9 +27,8 @@ packages. Dependencies point in one direction only.
   and in any future command-line importer.
 * **`aantekening_store`** — the notes folder (a file for each notebook,
   section and page, ADR 19) and the SQLite index beside it that keeps them
-  in step both ways; full-text search, embeddings, the content-addressed
-  asset store, the bin, backups, exports, and what the AI makes, in tables
-  of its own.
+  in step both ways; full-text search, the content-addressed asset store,
+  the bin, backups and exports.
 * **`aantekening_interchange`** — pure Dart: reading notes kept by other
   programs into drafts the store keeps whole (ADR 20), needing nothing of
   the store itself. OneNote's `.onepkg` cabinets (LZX), its revision store
@@ -40,10 +39,6 @@ packages. Dependencies point in one direction only.
   painted layers; and the same page folded into sheets on a desk, as pages
   (ADR 32). Knows nothing about maths or PDFs.
 * **`aantekening_math`** — linear-input parsing and LaTeX rendering.
-* **`aantekening_ai`** — pure Dart: models from any provider behind one
-  interface, the conversation they share, citations, and the agent that
-  answers from the notes (ADR 17). It reads the workspace only through a
-  `NoteReader` the app gives it.
 * **`aantekening_spell`** — pure Dart: Hunspell's checking and suggesting,
   ported, and a checker that runs it in an isolate of its own (ADR 12). It
   depends on nothing else here.
@@ -82,21 +77,21 @@ extension on the state (ADR 34).
    the outbox. A crash between 5 and 6 leaves it in the outbox, and it is
    written the next time the app starts.
 
-## Data flow for a question to the AI
+## The notes for other programs
 
-1. The AI view hands the question to its `AiSession`, one per notebook,
-   section or page, which lives on while other tabs show.
-2. The `NoteAgent` asks the app's `NoteReader` for the scope: its pages,
-   taken apart into citable passages and visuals (`PageDigest`), chosen to
-   fit a share of the model's context (`NoteContext`), with handwriting over
-   printouts drawn as pictures.
-3. The provider's adapter turns the conversation into its API's terms —
-   search results for Claude, numbered text for the rest — and streams the
-   answer back as neutral events: text, cited spans, activity, tool calls.
-4. Tool calls — search the notes, read a page, look at a visual, search the
-   web — are run and answered, until the model is done.
-5. The turn, and anything kept, is written to the AI's own tables; nothing is
-   written to a page.
+The app has no AI of its own (ADR 53); what reads the notes is outside it.
+Two ways out are built:
+
+* **A PDF of the notes** carries their text as text, beside the picture of
+  each sheet (ADR 52): in reading order, formulas as LaTeX, what was typed
+  onto a printout where it was typed, and the files the notes hold
+  attached. Any program, or any model, that reads PDFs reads the notes.
+* **`aantekening_core`, `_store` and `_interchange` need no Flutter.** A
+  program on the command line opens the notes folder and its index as the
+  app does — reading while the app writes, as the index is kept in
+  write-ahead mode — and takes pages apart for a machine to read with
+  `PageDigest`. Links to notes are `aantekening://` addresses (`NoteLink`),
+  which the app opens.
 
 ## Where speed comes from
 

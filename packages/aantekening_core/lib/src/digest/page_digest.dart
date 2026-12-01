@@ -130,7 +130,7 @@ class DigestVisual {
 /// Every kind of element describes itself here, in one exhaustive switch:
 /// a new kind of element does not compile until it says what it is to a
 /// reader that is not a person — the promise that whatever a page can hold,
-/// the AI can understand.
+/// a PDF's text, and any program reading the notes, can take in.
 class PageDigest {
   const PageDigest({
     required this.pageId,

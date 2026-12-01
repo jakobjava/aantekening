@@ -1,7 +1,7 @@
 # 43. Podcasts of the notes, with the models and voices one chooses
 
-**Status:** accepted; adds to what ADR 17's AI makes, and folds the sources
-beneath its answers
+**Status:** superseded by [ADR 53](0053-the-ai-taken-out.md); added to
+what ADR 17's AI made, and folded the sources beneath its answers
 
 ## Context
 

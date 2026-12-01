@@ -15,7 +15,7 @@
 /// The notes are made up, in a temporary folder that goes afterwards: a
 /// notes folder and its index on disk, as a person's are, so what the
 /// database and the folder cost is in the measures. Nothing is read from or
-/// written to the person's own notes, settings or keychain. The app is
+/// written to the person's own notes or settings. The app is
 /// then started on them again and again, as a person starts it — first to
 /// time its starting, then once to do everything else in: opening heavy
 /// pages, writing with the pen, typing, selecting, searching, going about

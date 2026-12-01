@@ -23,24 +23,24 @@ form, as OneNote's "professional" mode does, is a structured editor of its own
 and would build on the same runs.
 
 ### Handwriting recognition
-`InkElement.writeSearchText` is intentionally empty, and the schema already has
-somewhere to put recognised text. Models that can see read handwriting when the
-AI looks at it (ADR 17), but nothing is recognised ahead of time, so handwriting
-is not searchable and nothing pretends otherwise.
+`InkElement.writeSearchText` is intentionally empty. Nothing is recognised
+ahead of time, so handwriting is not searchable and nothing pretends
+otherwise; in a PDF of the notes it is a picture, which a model that can see
+reads.
 
 ### Semantic search
-`EmbeddingRepository` is complete and tested. What is missing is an embedding
-provider behind `ChatProvider`, the background job that keeps embeddings in step
-with edits, and blending semantic hits with full-text ones — in search, and in
-what the AI is given with a question, which today is chosen by full-text search.
+Not built. The table the first schema set aside for it went, unfilled, with
+the AI (ADR 53). It would come back with an embedding model run on the
+computer, a job keeping the embeddings in step with edits, and semantic hits
+blended with full-text ones.
 
-### The AI, further
-* A notebook too large for a model's context is read through its overview and
-  the tools; summaries of pages, made once and kept up to date, would let a
-  model take in a large notebook at a glance.
-* What the AI keeps does not yet notice when the notes it came from change.
-* Flashcards remember only within a session how well they are known; spaced
-  repetition across sessions would build on the kept decks.
+### The notes read by agents
+The app has no AI of its own (ADR 53). What took its place is planned: a
+program on the command line, built on the packages that need no Flutter,
+serving the notes over the Model Context Protocol — searching them, reading
+a page, a section or a notebook as text with its formulas as LaTeX, and
+writing a summary back as a page of its own — so an agent such as Claude
+Code reads and summarises the notes where they are.
 
 ### Smaller gaps
 * Pictures inside a text box grow no wider than the box, as a table's
@@ -93,7 +93,7 @@ what the AI is given with a question, which today is chosen by full-text search.
    Evernote's `.enex`, OneNote's online format, and Markdown export sit on
    the same `NotesImporter` and drafts. A PDF's text could be made
    searchable, and its printouts kept as they were.
-4. **Embedding indexer** running in the background, then hybrid search.
+4. **The notes over MCP**, for agents to read and summarise (above).
 5. **Merging edits.** The notes folder already keeps every computer's notes
    in step through a sync service, keeping both versions of a page changed
    on two at once (ADR 19). Merging such edits element by element is what is

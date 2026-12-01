@@ -54,8 +54,6 @@ final class ListedFile {
 ///   notebooks/<id>.json
 ///   sections/<id>.json
 ///   pages/<id>.json.gz        a page, its contents and what it shows
-///   conversations/<id>.json   a conversation with the AI
-///   kept/<id>.json            summaries, flashcards and answers kept
 ///   assets/<ab>/<sha-256>     pictures, PDFs and files, by their contents
 /// ```
 ///

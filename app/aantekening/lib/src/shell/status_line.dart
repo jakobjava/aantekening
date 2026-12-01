@@ -487,18 +487,6 @@ class _TabTitle extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 6),
-        // What sets a tab on the AI apart from one on the page.
-        if (tab.ai) ...<Widget>[
-          Text(
-            'AI',
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              color: EditorMode.ai.colourOn(tones),
-            ),
-          ),
-          const SizedBox(width: 5),
-        ],
         Flexible(
           child: Text(
             title,

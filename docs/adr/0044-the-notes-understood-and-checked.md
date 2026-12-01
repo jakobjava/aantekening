@@ -1,7 +1,7 @@
 # 44. The notes understood and checked, not repeated
 
-**Status:** accepted; revises how ADR 41's answers and study sets, and
-ADR 43's podcasts, are asked for
+**Status:** superseded by [ADR 53](0053-the-ai-taken-out.md); revised how
+ADR 41's answers and study sets, and ADR 43's podcasts, were asked for
 
 ## Context
 

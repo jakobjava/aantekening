@@ -87,7 +87,6 @@ extension _Reading on FolderMirror {
     final found = FolderChanges(
       pages: _found.pages,
       library: _found.library,
-      ai: _found.ai,
       damaged: damaged,
     );
     if (!found.isEmpty && !_changes.isClosed) _changes.add(found);
@@ -101,7 +100,6 @@ extension _Reading on FolderMirror {
     SectionFile(:final section) => 1 + (section.parentId == null ? 0 : 1),
     PageFile(:final page) => 3 + (page.parentId == null ? 0 : 1),
     Tombstone(:final kind) => 10 - kind.index,
-    RowsFile() => 6,
   };
 
   /// Puts what [arrival] brings into the database, reporting whether it
@@ -130,9 +128,6 @@ extension _Reading on FolderMirror {
         case PageFile():
           _pages.putPage(file);
           _found = _with(library: true, page: file.id);
-        case RowsFile():
-          _putRows(file);
-          _found = _with(ai: true);
         case Tombstone(:final kind, :final id):
           switch (kind) {
             case EntityKind.notebook:
@@ -141,24 +136,18 @@ extension _Reading on FolderMirror {
               _bin.purgeSection(id);
             case EntityKind.page:
               _bin.purgePage(id);
-            case EntityKind.thread:
-              _db.run('DELETE FROM ai_threads WHERE id = ?', <Object?>[id]);
-            case EntityKind.item:
-              _db.run('DELETE FROM ai_items WHERE id = ?', <Object?>[id]);
           }
-          _found = _with(library: true, ai: true);
+          _found = _with(library: true);
       }
       _remember(arrival.path, kind, file.id, arrival.stat, arrival.digest);
     });
     return true;
   }
 
-  FolderChanges _with({bool library = false, bool ai = false, String? page}) =>
-      FolderChanges(
-        pages: page == null ? _found.pages : <String>{..._found.pages, page},
-        library: _found.library || library,
-        ai: _found.ai || ai,
-      );
+  FolderChanges _with({bool library = false, String? page}) => FolderChanges(
+    pages: page == null ? _found.pages : <String>{..._found.pages, page},
+    library: _found.library || library,
+  );
 
   /// Whether what [file] belongs in is there for it to go into.
   bool _canApply(EntityFile file) {
@@ -187,48 +176,6 @@ extension _Reading on FolderMirror {
         _db.run("UPDATE mirror_control SET value = 0 WHERE key = 'paused'");
       }
     });
-  }
-
-  /// Puts a conversation and its turns, or a kept item and its reviews,
-  /// in place of what the database has of it.
-  void _putRows(RowsFile file) {
-    final (table, children, column) = switch (file.kind) {
-      EntityKind.thread => ('ai_threads', 'ai_turns', 'thread_id'),
-      _ => ('ai_items', 'ai_reviews', 'item_id'),
-    };
-    _db.run('DELETE FROM $children WHERE $column = ?', <Object?>[file.id]);
-    final row = <String, Object?>{...file.row};
-    // A kept answer names the turn it came from, which may not be here.
-    final turn = row['turn_id'];
-    if (turn != null &&
-        _db.select('SELECT 1 FROM ai_turns WHERE id = ?', <Object?>[
-          turn,
-        ]).isEmpty) {
-      row['turn_id'] = null;
-    }
-    _insertRow(table, row, replace: true);
-    for (final child in file.children) {
-      _insertRow(children, child, replace: true);
-    }
-  }
-
-  /// Inserts [row] into [table], taking only the columns [table] has.
-  void _insertRow(
-    String table,
-    Map<String, Object?> row, {
-    bool replace = false,
-  }) {
-    final columns = _columns[table] ??= <String>{
-      for (final info in _db.select('PRAGMA table_info($table)'))
-        str(info, 'name'),
-    };
-    final keys = row.keys.where(columns.contains).toList();
-    if (keys.isEmpty) return;
-    _db.run(
-      'INSERT ${replace ? 'OR REPLACE ' : ''}INTO $table '
-      '(${keys.join(', ')}) VALUES (${List.filled(keys.length, '?').join(', ')})',
-      <Object?>[for (final key in keys) row[key]],
-    );
   }
 
   /// Reads a copy a sync service made of a file: a page that differs from

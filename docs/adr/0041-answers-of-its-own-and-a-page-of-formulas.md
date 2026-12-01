@@ -2,7 +2,8 @@
 
 **Status:** accepted; revises how ADR 17's AI answers and ADR 25's study
 sets are asked for, how ADR 23's highlighter is blended, and how ADR 30's
-page paints and is told to a screen reader
+page paints and is told to a screen reader; what it says of the AI,
+superseded by ADR 53
 
 ## Context
 

@@ -13,9 +13,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../ai/offscreen_text.dart';
 import '../editor/media_views.dart';
 import '../editor/pdf_text.dart';
+import 'offscreen_text.dart';
 
 /// A strip of a sheet of paper drawn as pixels: [width] by [height], four
 /// bytes to a pixel as Flutter gives them, [top] pixels down the sheet.

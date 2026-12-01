@@ -183,15 +183,9 @@ class _PickerState extends ConsumerState<Picker> {
   Widget build(BuildContext context) {
     // A page picked is what the picker was for: it goes, and only it, even
     // from under a dialog it opened — the name of a notebook made in it.
-    ref
-      ..listen<String?>(selectedPageProvider, (previous, next) {
-        if (next != null && next != previous) _close();
-      })
-      // So is the AI of what is picked.
-      ..listen<bool>(
-        tabsProvider.select((tabs) => tabs.current.ai),
-        (_, ai) => ai ? _close() : null,
-      );
+    ref.listen<String?>(selectedPageProvider, (previous, next) {
+      if (next != null && next != previous) _close();
+    });
     final notebooks = ref.watch(notebooksProvider);
     if (!_attached && (notebooks.hasValue || notebooks.hasError)) {
       _attached = true;

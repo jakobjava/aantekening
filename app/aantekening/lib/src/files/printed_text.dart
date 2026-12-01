@@ -6,7 +6,7 @@ library;
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 
-import '../ai/offscreen_text.dart';
+import 'offscreen_text.dart';
 
 /// A line of a printed page's text: what it says, where it lies on the
 /// page, in page units, and the element it is in — null for the page's
@@ -16,8 +16,8 @@ typedef PrintedLine = ({String text, Aabb box, String? elementId});
 /// The text of [document], with [header] at its top and [path] — the
 /// notebook and sections it is in — above that, in the order it is read.
 ///
-/// The title first, then what is on the page down it, as the in-app AI
-/// reads it (`PageDigest`): typed text a line at a time, a formula as its
+/// The title first, then what is on the page down it, as a machine reads
+/// it (`PageDigest`): typed text a line at a time, a formula as its
 /// LaTeX; a printout's own text, from [wordsOf], line by line as it stands,
 /// with what was typed onto it put where it stands and marked as typed
 /// (`SheetReading`); the text read out of a picture; a TikZ picture's

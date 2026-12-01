@@ -20,7 +20,6 @@ class NoteTab {
     this.sectionId,
     this.pageId,
     this.search = '',
-    this.ai = false,
   });
 
   /// Tells tabs apart for as long as they are open; not kept between
@@ -35,10 +34,6 @@ class NoteTab {
 
   /// What the tab is searching for.
   final String search;
-
-  /// Whether the tab shows the AI of what it has chosen — its page, or else
-  /// its section, or else its notebook — in place of the page.
-  final bool ai;
 
   /// Whether the tab has chosen anything: a notebook, a section, a page.
   bool get hasChoice =>
@@ -59,28 +54,19 @@ class NoteTab {
   );
 
   /// This tab with [notebookId], [sectionId] and [pageId] chosen, all at
-  /// once, and showing the AI of them if [ai] says so, or as it was.
+  /// once.
   NoteTab choosingAll({
     String? notebookId,
     String? sectionId,
     String? pageId,
-    bool? ai,
   }) =>
       notebookId == this.notebookId &&
           sectionId == this.sectionId &&
-          pageId == this.pageId &&
-          (ai ?? this.ai) == this.ai
+          pageId == this.pageId
       ? this
-      : _copy(
-          notebookId: notebookId,
-          sectionId: sectionId,
-          pageId: pageId,
-          ai: ai,
-        );
+      : _copy(notebookId: notebookId, sectionId: sectionId, pageId: pageId);
 
   NoteTab searching(String search) => _copy(search: search);
-
-  NoteTab inAi(bool ai) => ai == this.ai ? this : _copy(ai: ai);
 
   /// This tab as another, [id], opened again once this one was closed.
   NoteTab reopenedAs(int id) => NoteTab(
@@ -89,7 +75,6 @@ class NoteTab {
     sectionId: sectionId,
     pageId: pageId,
     search: search,
-    ai: ai,
   );
 
   /// This tab with nothing chosen of [ids] or of what lies in them.
@@ -112,14 +97,12 @@ class NoteTab {
     Object? sectionId = _same,
     Object? pageId = _same,
     String? search,
-    bool? ai,
   }) => NoteTab(
     id: id,
     notebookId: _or(notebookId, this.notebookId),
     sectionId: _or(sectionId, this.sectionId),
     pageId: _or(pageId, this.pageId),
     search: search ?? this.search,
-    ai: ai ?? this.ai,
   );
 
   static const Object _same = Object();
@@ -132,7 +115,6 @@ class NoteTab {
     if (notebookId != null) 'notebook': notebookId,
     if (sectionId != null) 'section': sectionId,
     if (pageId != null) 'page': pageId,
-    if (ai) 'ai': true,
   };
 
   static NoteTab fromJson(int id, Map<String, Object?> json) => NoteTab(
@@ -140,7 +122,6 @@ class NoteTab {
     notebookId: readStringOrNull(json, 'notebook'),
     sectionId: readStringOrNull(json, 'section'),
     pageId: readStringOrNull(json, 'page'),
-    ai: readBool(json, 'ai'),
   );
 }
 
@@ -360,13 +341,6 @@ class TabsController extends Notifier<TabsState> {
     back.add(from);
     if (back.length > _remembered) back.removeAt(0);
     _forward[tab.id]?.clear();
-  }
-
-  /// Shows the AI of what the tab showing has chosen in place of its page,
-  /// or the page again — so long as it has chosen something.
-  void toggleAi() {
-    if (!state.current.hasChoice) return;
-    updateCurrent((tab) => tab.inAi(!tab.ai));
   }
 
   /// Closes every tab but the one at [index], and shows that one. Each

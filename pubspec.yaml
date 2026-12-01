@@ -7,7 +7,6 @@ environment:
 
 workspace:
   - app/aantekening
-  - packages/aantekening_ai
   - packages/aantekening_canvas
   - packages/aantekening_core
   - packages/aantekening_interchange

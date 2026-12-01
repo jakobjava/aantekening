@@ -7,7 +7,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:aantekening/src/ai/ai_state.dart';
 import 'package:aantekening/src/files/notes_location.dart';
 import 'package:aantekening/src/graph/note_graph.dart';
 import 'package:aantekening/src/look/chooser.dart';
@@ -86,7 +85,7 @@ final class Reloads extends ProviderObserver {
 
 /// What the app runs on while it is measured: everything it keeps, kept in
 /// [folder], a temporary one — the notes and their index, the settings,
-/// the dictionaries — and no keychain read; the notes opened as the app
+/// the dictionaries; the notes opened as the app
 /// opens them. [reloads] counts the lists read; [more] is overridden too.
 ProviderContainer measuredContainer(
   String folder,
@@ -100,7 +99,6 @@ ProviderContainer measuredContainer(
     dictionaryFolderProvider.overrideWith(
       (ref) async => DictionaryFolder(Directory('$folder/words')),
     ),
-    aiSecretsProvider.overrideWithValue(MemorySecrets()),
     ...more,
   ],
   observers: <ProviderObserver>[reloads],

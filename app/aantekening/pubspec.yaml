@@ -15,7 +15,6 @@ dependencies:
   aantekening_store: ^0.1.0
   aantekening_canvas: ^0.1.0
   aantekening_math: ^0.1.0
-  aantekening_ai: ^0.1.0
   aantekening_spell: ^0.1.0
   aantekening_interchange: ^0.1.0
   crypto: ^3.0.7
@@ -25,11 +24,8 @@ dependencies:
   path: ^1.9.1
   pdfrx: ^2.6.1
   file_selector: ^1.1.0
-  flutter_secure_storage: ^11.2.0
   url_launcher: ^6.3.2
-  markdown: ^7.3.1
   desktop_drop: ^0.8.4
-  audioplayers: ^6.8.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -9,7 +9,7 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'worksheet_render_test.dart' show redPng, stroke;
+import 'pictures.dart';
 
 /// A page of a PDF, as a reader draws it: how large it is, in points, and
 /// its pictures' pixels put together, one under another.

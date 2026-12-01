@@ -1,6 +1,6 @@
 /// The modes the window is in, as in vim: what the keys do depends on
-/// whether the page is being moved about, typed on, drawn on, selected
-/// from, or asked about.
+/// whether the page is being moved about, typed on, drawn on or selected
+/// from.
 library;
 
 import 'package:flutter/material.dart';
@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../look/appearance.dart';
 import '../look/tones.dart';
-import '../shell/tabs.dart';
 
 /// What the keys do just now.
 enum EditorMode {
@@ -22,10 +21,7 @@ enum EditorMode {
   draw('Draw', Color(0xFFFF9500)),
 
   /// Picking out what is on the page, by lasso or by the keys.
-  select('Select', Color(0xFF9B51FF)),
-
-  /// Asking the AI about what is open, and studying it.
-  ai('AI', Color(0xFF00C27A));
+  select('Select', Color(0xFF9B51FF));
 
   const EditorMode(this.label, this._hue);
 
@@ -56,10 +52,7 @@ class PageMode extends Notifier<EditorMode> {
 
 final pageModeProvider = NotifierProvider<PageMode, EditorMode>(PageMode.new);
 
-/// The mode the window is in: the AI's while the tab shows it, else the
-/// page's.
+/// The mode the window is in: the page's.
 final editorModeProvider = Provider<EditorMode>(
-  (ref) => ref.watch(tabsProvider.select((tabs) => tabs.current.ai))
-      ? EditorMode.ai
-      : ref.watch(pageModeProvider),
+  (ref) => ref.watch(pageModeProvider),
 );

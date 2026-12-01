@@ -379,6 +379,28 @@ void main() {
     expect(store.mirror!.status.problem, contains('newer version'));
   });
 
+  test('what the AI the app once had kept in the folder is left alone, '
+      'neither read nor taken for damaged', () async {
+    final store = await computer('a');
+    addTearDown(store.close);
+    final (_, pageId) = await seed(store);
+    await store.mirror!.flush();
+    final kept = <File>[
+      File(p.join(notes, 'conversations', 'thread.json')),
+      File(p.join(notes, 'kept', 'item.json')),
+    ];
+    for (final file in kept) {
+      file
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{"kind":"thread","format":1,"row":{}}');
+    }
+
+    final changes = await store.mirror!.scan();
+    expect(changes.isEmpty, isTrue);
+    expect(await textOf(store, pageId), 'F = ma');
+    expect(kept.every((file) => file.existsSync()), isTrue);
+  });
+
   test('a damaged file is left alone, and the page kept', () async {
     final store = await computer('a');
     addTearDown(store.close);

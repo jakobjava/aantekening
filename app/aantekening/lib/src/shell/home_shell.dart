@@ -4,13 +4,11 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../ai/ai_state.dart';
 import '../commands/command_keys.dart';
 import '../commands/editor_keys.dart';
 import '../commands/key_chord.dart';
@@ -190,15 +188,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     );
   }
 }
-
-/// What [tab] asks the AI about, while it shows the AI.
-NoteLink? _aiScope(NoteTab tab) => tab.ai
-    ? aiScopeOf(
-        notebookId: tab.notebookId,
-        sectionId: tab.sectionId,
-        pageId: tab.pageId,
-      )
-    : null;
 
 /// How far the search line opens from the status line.
 const double _searchGap = 8;
@@ -434,12 +423,12 @@ class _Pane extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Only what the editor is given: a search, or another tab changing,
     // builds it no more.
-    final (pageId, aiScope, active) = ref.watch(
+    final (pageId, active) = ref.watch(
       tabsProvider.select((tabs) {
         // Watched until the panes are built again for fewer tabs.
-        if (index >= tabs.tabs.length) return (null, null, false);
+        if (index >= tabs.tabs.length) return (null, false);
         final tab = tabs.tabs[index];
-        return (tab.pageId, _aiScope(tab), index == tabs.active);
+        return (tab.pageId, index == tabs.active);
       }),
     );
     // The same page may be open in both panes, each looking at a part of
@@ -447,7 +436,6 @@ class _Pane extends ConsumerWidget {
     final editor = PageEditor(
       key: ValueKey<_Slot>(slot),
       pageId: pageId,
-      aiScope: aiScope,
       active: active,
       obscured: obscured,
     );

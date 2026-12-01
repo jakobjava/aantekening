@@ -3,7 +3,7 @@
 A note-taking app for Linux, Windows and Android, in the spirit of OneNote:
 an endless page to type, write and draw on anywhere — or sheets of ruled,
 squared or blank paper, one after another, as in GoodNotes — with real
-mathematics, PDFs to annotate, and an AI that studies your notes with you.
+mathematics and PDFs to annotate.
 
 Every note is a plain file in a folder you choose, so OneDrive, Dropbox or
 Syncthing can keep it on all your computers. A local search index keeps
@@ -40,16 +40,11 @@ thousands of pages instant.
 - **Organised like a notebook.** Notebooks, nested sections, pages and
   subpages, with tabs and split views, a bin with undo, and a graph of it
   all.
-- **Worked from the keyboard.** Modes as in vim — normal, insert, draw,
-  select and AI — and a menu a key away that shows what every key does.
+- **Worked from the keyboard.** Modes as in vim — normal, insert, draw
+  and select — and a menu a key away that shows what every key does.
   Nothing but the page and a line of glass until something is asked for.
 - **Fast to navigate.** Ranked full-text search with the matches marked on
   the page. Ctrl+P jumps anywhere; Ctrl+Shift+P runs any command.
-- **An AI of your own.** Summaries, flashcards with spaced repetition,
-  quizzes and answers from your notes, each linked to the sentence it came
-  from — and podcasts of them, two hosts talking your notes through, with
-  the models and voices you choose. It runs on your computer (Ollama, LM Studio) or with a provider you
-  choose, and nothing is sent until you ask.
 - **Safe with your notes.** Files are written whole or not at all. A clash
   between two computers keeps both versions. Daily backups can be restored.
 - **PDFs of the notes.** Save a page, section or notebook as a PDF, with
@@ -66,8 +61,8 @@ thousands of pages instant.
 - **Calm to look at.** Light and dark, one accent colour, and no animations:
   everything appears at once.
 
-For how to use it, including shortcuts, formula syntax and setting up the AI,
-see [docs/using.md](docs/using.md).
+For how to use it, including shortcuts and formula syntax, see
+[docs/using.md](docs/using.md).
 
 ## Getting it
 
@@ -78,7 +73,7 @@ From [the releases](https://github.com/jakobjava/aantekening/releases):
 - **Arch Linux:** `sudo pacman -U aantekening-…-x86_64.pkg.tar.zst`, then
   start it from the menu or with `aantekening`.
 - **Other Linux:** unpack `aantekening-…-linux-x64.tar.gz` and start
-  `aantekening/aantekening`; it needs GTK 3 and libsecret.
+  `aantekening/aantekening`; it needs GTK 3.
 
 A release is made by pushing a tag of the app's version — `v0.1.0` for
 `version: 0.1.0` in `app/aantekening/pubspec.yaml` — which builds these
@@ -114,7 +109,6 @@ packages/aantekening_store         the notes folder, SQLite index, search, backu
 packages/aantekening_interchange   importing from OneNote, Xournal++ and LaTeX; writing PDFs
 packages/aantekening_canvas        the canvas engine
 packages/aantekening_math          Simple syntax ⇄ LaTeX, typesetting
-packages/aantekening_ai            AI providers, citations, the note agent
 packages/aantekening_spell         spell checking, Hunspell ported to Dart
 app/aantekening                    the app
 third_party/flutter_math_fork      the TeX typesetter, patched (see its README)
@@ -134,7 +128,7 @@ To check everything:
 
 ```bash
 dart analyze
-for p in core store interchange ai spell; do (cd packages/aantekening_$p && dart test); done
+for p in core store interchange spell; do (cd packages/aantekening_$p && dart test); done
 for d in packages/aantekening_math packages/aantekening_canvas app/aantekening; do (cd $d && flutter test); done
 ```
 

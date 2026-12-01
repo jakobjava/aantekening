@@ -1,6 +1,6 @@
 /// The settings: how the app looks, how it is laid out, how the pen draws,
-/// its shortcuts, the languages spelling is checked in, the AI and
-/// where the notes are kept, each on a page of its own.
+/// its shortcuts, formulas, the languages spelling is checked in and where
+/// the notes are kept, each on a page of its own.
 library;
 
 import 'dart:math' as math;
@@ -16,14 +16,12 @@ import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/tones.dart';
 import 'about_settings.dart';
-import 'ai_settings.dart';
 import 'appearance_settings.dart';
 import 'files_settings.dart';
 import 'formula_settings.dart';
 import 'keyboard_settings.dart';
 import 'layout_settings.dart';
 import 'pen_settings.dart';
-import 'podcast_settings.dart';
 import 'spelling_settings.dart';
 
 /// A page of the settings.
@@ -45,16 +43,6 @@ enum SettingsPage {
     'Spelling',
     'Languages, dictionaries and your own words',
     AppIcon.spelling,
-  ),
-  ai(
-    'AI',
-    'Models, what they know of you, study profiles, the web',
-    AppIcon.ai,
-  ),
-  podcasts(
-    'Podcasts',
-    'Voices, who speaks, and the models that write them',
-    AppIcon.podcast,
   ),
   files(
     'Files',
@@ -278,8 +266,6 @@ class _PageBody extends StatelessWidget {
         SettingsPage.keyboard => const KeyboardSettings(),
         SettingsPage.formulas => const FormulaSettings(),
         SettingsPage.spelling => const SpellingSettingsPage(),
-        SettingsPage.ai => const AiSettingsPage(),
-        SettingsPage.podcasts => const PodcastSettingsPage(),
         SettingsPage.files => const FilesSettings(),
         SettingsPage.about => const AboutSettings(),
       },

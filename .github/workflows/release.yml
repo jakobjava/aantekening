@@ -41,7 +41,7 @@ jobs:
           cache: true
       - run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
       - run: flutter pub get
       - run: dart tool/check.dart
 
@@ -87,7 +87,7 @@ jobs:
           cache: true
       - run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
       - run: flutter pub get
       - working-directory: app/aantekening
         run: flutter build linux --release
@@ -154,4 +154,4 @@ jobs:
 
           **Arch Linux:** \`sudo pacman -U aantekening-$VERSION-1-x86_64.pkg.tar.zst\`, then start aantekening from the menu or with \`aantekening\`.
 
-          **Other Linux:** unpack \`aantekening-$VERSION-linux-x64.tar.gz\` and start \`aantekening/aantekening\`; it needs GTK 3 and libsecret."
+          **Other Linux:** unpack \`aantekening-$VERSION-linux-x64.tar.gz\` and start \`aantekening/aantekening\`; it needs GTK 3."

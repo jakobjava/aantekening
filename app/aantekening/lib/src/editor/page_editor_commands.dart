@@ -3,7 +3,7 @@ part of 'page_editor.dart';
 /// The page's commands and the keys that run them.
 extension _Commands on _PageEditorState {
   /// Whether a page is showing, for the page's commands to act on.
-  bool get _pageShowing => _ready && widget.aiScope == null;
+  bool get _pageShowing => _ready;
 
   /// Whether [pageId], open as something began that waits — on a dialog,
   /// the clipboard, a download — is open and read still, for what it

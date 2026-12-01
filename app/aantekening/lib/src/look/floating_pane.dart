@@ -1,4 +1,4 @@
-/// Panes that float over the notes — the menu, the picker, the AI — each
+/// Panes that float over the notes — the menu, the picker, the search — each
 /// moved and sized by hand as the person likes it, and kept where it was
 /// left the next time it opens.
 library;
@@ -16,7 +16,6 @@ enum Pane {
   menu('The menu'),
   picker('The notebooks and the graph'),
   search('The search line'),
-  ai('The AI'),
   cheatSheet('The cheat sheet'),
   minimap('The page drawn small'),
   chooser('Go to and Commands'),

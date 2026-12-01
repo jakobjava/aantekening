@@ -7,8 +7,8 @@ import 'package:meta/meta.dart';
 enum NoteLinkKind { notebook, section, page }
 
 /// A link to something in the workspace, written as a URI so it can sit
-/// wherever a web address can — in a text run's link, in an AI answer's
-/// citations, on the clipboard:
+/// wherever a web address can — in a text run's link, on the clipboard, in
+/// what another program hands back:
 ///
 /// * `aantekening://notebook/<id>`
 /// * `aantekening://section/<id>`

@@ -30,7 +30,6 @@ As in vim, what a key does depends on the mode:
 | **Insert** | i, or a click in text | Typing, as anywhere; Esc goes back to normal |
 | **Draw** | d | p pen, h highlighter, e eraser, s shapes, l lasso; 1–9 the palette's colours; [ and ] thinner and thicker; c any colour; - the line whole, dashed or dotted; f what shapes are filled with, o how strongly |
 | **Select** | v | The lasso; h j k l (or the arrows), and f, pick what is that way, or labelled, as well; d deletes, y copies, c cuts, m moves, a picks everything; s draws the ink picked another way |
-| **AI** | a, or Ctrl+J | o the overview; 1–9 a set to study; i the question; n a new conversation; c a conversation or an answer kept, by name; q a question ready to ask; h j k l (or the arrows) go to anything in it, ringed, Enter or Space pressing it; Esc lets go of it, and then goes back to the notes |
 
 **?** shows the keys of the mode the page is in. A pause in the middle of
 keys — after g, say — shows what can follow; typed on, nothing is shown.
@@ -107,7 +106,7 @@ and undone from either.
 ### Moving and sizing what floats
 
 Everything that floats over the page but the status line — the menu, the
-picker, the search line, the AI, the cheat sheet, the page drawn small, Go to
+picker, the search line, the cheat sheet, the page drawn small, Go to
 and Commands, the settings — is moved by dragging its top edge or its head,
 and sized by dragging any edge or corner. Each opens again where it was left;
 a double-click on its top edge puts it back, and **Settings → Layout → Panes**
@@ -116,9 +115,9 @@ columns.
 
 ### Glass and motion
 
-What floats over the page — the status line, the menu, the picker, the AI —
-is clear liquid glass the notes show through, their colours glowing through
-it, its edge catching the light. It holds still: the menu and the picker
+What floats over the page — the status line, the menu, the picker, the
+search line — is clear liquid glass the notes show through, their colours
+glowing through it, its edge catching the light. It holds still: the menu and the picker
 open in the same place each time, and grow to fit more without shrinking
 back as they show less. What is picked or showing is marked with a drop of
 the accent — a bar beneath a tab, beside a row — rather than a tint. **Settings → Appearance** makes it
@@ -286,7 +285,6 @@ which **?** lists.
 | Ctrl+T / Ctrl+W / Ctrl+Shift+T | New tab / close the tab / reopen the tab closed last |
 | Ctrl+Tab, Alt+1–9 | Next tab, show a tab |
 | Ctrl+Shift+E / Ctrl+F / Ctrl+Shift+G | The picker / the search line / the graph in the picker |
-| Ctrl+J | The AI of what is showing, and back |
 | Ctrl+, / Ctrl+Shift+D | Settings / light or dark |
 | Space, Ctrl+Space | The menu |
 | Shift+F10, Menu | The menu a right-click opens: for the text picked, or at the caret, where something is typed |
@@ -468,93 +466,13 @@ formulas typed here cannot (they would have no Simple syntax):
   the ranges and lists, units by name (`\kilo\metre\per\second\squared`,
   `\km`) or as written (`kg.m/s^2`).
 
-## The AI
+## Your notes and an AI
 
-Open any page's AI (**Ctrl+J**, or **a**) and **Choose a model**. Nothing is
-sent anywhere until you ask something.
-
-The AI floats on a pane of glass down the right of the page, the notes still
-in view beside it; a click on them, or Esc, goes back to them. Its overview
-lists the sets to study the page by, each on its digit — **Make** one, or
-open it — the questions ready to ask (**q**), and the conversations and
-answers kept (**c** finds one by name; a right-click deletes or renames it).
-The line to ask in is at its foot: **i** or Enter goes to it, Enter asks,
-**Web** lets the answer search the web, and the model's name opens the
-settings to choose another.
-
-Beneath an answer, what it cites is folded to a line for your notes and one
-for the web, each saying how many; a click opens it to the sentences quoted.
-Hovering over a small number shows the sentence it cites.
-
-To have part of an answer written again, select it and choose **Write this
-again…** from the menu of what is selected (a right-click, or a long press).
-The paragraphs, list items or formulas the selection touches are written
-again in their place, as you say — *simpler*, *with an example* — or just
-better if you say nothing; the rest of the answer stays as it was, and the
-conversation goes on from the answer as it now is.
-
-To keep everything on your computer, install [Ollama](https://ollama.com),
-pull a model that can use tools and see pictures, and add **Ollama** under
-*On this computer*:
-
-```bash
-ollama pull qwen3-vl:4b-instruct
-```
-
-Without a graphics card, a model that thinks first can take minutes: turn
-**Think before answering** off for it, or lower **Think for at most** (three
-minutes by default). Give a model more **Room** if it runs out before it
-answers; LM Studio and other servers that do not say how much they take need
-it set.
-
-Online providers keep their API key in the system's keychain. What each
-answer and study set cost is shown with it, reckoned from the model's price
-where the provider lists it (Requesty, OpenRouter, Anthropic); the model
-chooser shows each model's price a million tokens read and written. **Notes per
-question** sets how much of your notes goes with each question: 40k tokens by
-default, and never more than a third of what the model can take. Web search
-works by itself with Anthropic; with other providers, point the settings at a
-[SearXNG](https://docs.searxng.org) you run, or a Brave Search API key.
-
-**About you**, in the AI settings, goes with every question and study set:
-your school year, your course, the exams you are working towards ("I am in
-Q13 in Bavaria").
-
-What the AI makes to study from is a list of **study profiles**: the summary,
-flashcards, quiz and key terms, and any of your own. **Edit** on a profile
-changes its name, what it asks for, and **Anything else** (the language, how
-many, how hard), which wins where it differs from the rest; **Reset to the
-original** brings one of the app's own back. **New study profile…** describes
-something else to make, in the form of one of the app's own sets or as free
-text: exam tasks with worked solutions, a cheat sheet, a timeline. Free text
-cites your notes as answers do.
-
-### Podcasts
-
-Under **Listen**, the overview makes a podcast of the page, section or
-notebook to learn from by ear, as [Open Notebook](https://github.com/lfnovo/open-notebook)
-does: one model plans the episode in parts, a model writes what is said in
-each, and a voice provider speaks it, each speaker in their own voice. It
-appears as it is made; once spoken, it plays with its transcript beside it,
-the line being said marked — click a line to hear it from there — at up to
-twice the speed, and **Save audio…** saves it as a WAV file.
-
-Set it up under **Settings › Podcasts**:
-
-- **Voices** — what speaks: OpenAI or Requesty (`gpt-4o-mini-tts` speaks each speaker in
-  their manner), Google Gemini, ElevenLabs, or a speech server on this
-  computer, which keeps it all here: [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI)
-  (`docker run -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu`), or any other
-  that speaks OpenAI's `/audio/speech`. **Try it** says a sentence.
-- **Kinds of podcast** — each with what it is to be (the briefing), how many
-  parts, its language (the notes' own unless set), who speaks, and the model
-  that plans it and the one that writes it: the model in use, or any model of
-  any provider set up under AI.
-- **Who speaks** — one to four speakers, each with a name, a voice (the voice
-  provider's own, unless chosen), who they are and how they speak.
-
-The transcript is kept with the notes' AI, the sound on this computer only:
-on another computer, **Speak it** speaks the transcript again.
+The app has no AI of its own. To have one read your notes — to summarise a
+notebook, or to ask about it — save it as a PDF (below) and give it the PDF:
+its text is in it as text, formulas as their LaTeX, in the order it is
+read. Handwriting is only in the picture of each page, which a model that
+can see reads.
 
 ## Where notes live
 

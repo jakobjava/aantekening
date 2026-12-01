@@ -30,7 +30,7 @@ String pageTitleOrPlaceholder(String title) =>
 /// Shows what can be done to a notebook, section or page.
 ///
 /// The commands come in the same order whatever [node] is: opening it —
-/// a page in a tab of its own, or its AI — and copying a link to it first,
+/// a page in a tab of its own — and copying a link to it first,
 /// then making something new, then cutting, copying and pasting, then
 /// renaming and deleting.
 Future<void> showLibraryMenu(
@@ -116,15 +116,6 @@ Future<void> showLibraryMenu(
           ),
           icon: AppIcon.newTab,
         ),
-      MenuCommand(
-        'Ask AI',
-        reportedly(
-          context,
-          'The AI of the ${_kindOf(node)} could not be opened',
-          () => actions.openAi(node),
-        ),
-        icon: AppIcon.ai,
-      ),
       MenuCommand(
         'Copy link',
         () => unawaited(Clipboard.setData(ClipboardData(text: '$link'))),

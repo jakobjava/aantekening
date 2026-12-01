@@ -90,7 +90,6 @@ extension _Keys on _PageEditorState {
   /// set where on the page it was. With no page open, it offers what needs
   /// none.
   void _openMenu({bool clicked = false}) {
-    if (widget.aiScope != null) return;
     if (!clicked) _menuPoint = null;
     openKeyGuide(
       context,
@@ -143,7 +142,7 @@ extension _Keys on _PageEditorState {
   KeyLayer _modeKeys() => switch (_mode) {
     EditorMode.draw => _drawKeys(),
     EditorMode.select => _selectKeys(),
-    EditorMode.normal || EditorMode.insert || EditorMode.ai => _normalKeys(),
+    EditorMode.normal || EditorMode.insert => _normalKeys(),
   };
 
   // ----------------------------------------------------------------- menu
@@ -181,7 +180,6 @@ extension _Keys on _PageEditorState {
             KeyAction('z', 'View', layer: layers.view),
             KeyAction('r', 'Spelling', layer: layers.spelling),
           ],
-          layers.command('a', AppCommand.ai),
           layers.command(',', AppCommand.settings),
           KeyAction(
             '?',
@@ -337,7 +335,6 @@ extension _Keys on _PageEditorState {
         ),
         KeyAction('d', 'Draw', run: () => _selectTool(_lastInkTool)),
         KeyAction('v', 'Select', run: () => _selectTool(CanvasTool.lasso)),
-        layers.command('a', AppCommand.ai, label: 'Ask the AI'),
         KeyAction(ModeKey.space, 'Menu', layer: _menu),
       ]),
       KeyGroup(title: 'Move about', <KeyAction>[

@@ -12,8 +12,9 @@ import 'controls.dart';
 /// the window first shows, as it settles.
 ///
 /// Laying out a control's words the first time costs what the second time
-/// does not: laying out the AI pane as it first opened took 51 ms, nearly
-/// all of it its field and its button; with these laid out first, 14 ms.
+/// does not: laying out a pane of a field and a button as it first opened
+/// — the AI's, when the app had one — took 51 ms, nearly all of it its
+/// field and its button; with these laid out first, 14 ms.
 /// Paid here, as the window opens, nobody waits on it.
 void warmControls(BuildContext context) {
   if (_warmed) return;

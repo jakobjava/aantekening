@@ -67,14 +67,6 @@ extension _Writing on FolderMirror {
         (row) => SectionFile(LibraryRepository.sectionOf(row)),
       ),
       EntityKind.page => _pages.pageFile(id),
-      EntityKind.thread => _rows(
-        kind,
-        'ai_threads',
-        'ai_turns',
-        'thread_id',
-        id,
-      ),
-      EntityKind.item => _rows(kind, 'ai_items', 'ai_reviews', 'item_id', id),
     };
     return file ?? Tombstone(kind, id, now);
   }
@@ -83,28 +75,6 @@ extension _Writing on FolderMirror {
     final rows = _db.select(sql, <Object?>[id]);
     return rows.isEmpty ? null : read(rows.first);
   }
-
-  RowsFile? _rows(
-    EntityKind kind,
-    String table,
-    String children,
-    String column,
-    String id,
-  ) {
-    final rows = _db.select('SELECT * FROM $table WHERE id = ?', <Object?>[id]);
-    if (rows.isEmpty) return null;
-    return RowsFile(kind, _rowMap(rows.first), <Map<String, Object?>>[
-      for (final child in _db.select(
-        'SELECT * FROM $children WHERE $column = ?',
-        <Object?>[id],
-      ))
-        _rowMap(child),
-    ]);
-  }
-
-  static Map<String, Object?> _rowMap(Row row) => <String, Object?>{
-    for (final column in row.keys) column: row[column],
-  };
 
   Future<void> _write(EntityKind kind, String id) async {
     final file = _current(kind, id);

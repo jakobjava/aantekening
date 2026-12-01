@@ -16,8 +16,7 @@ url='https://github.com/jakobjava/aantekening'
 license=('MIT OR Apache-2.0')
 # The runner links Wayland's client library itself, for the trackpad's
 # gestures, as well as through GTK.
-depends=('gtk3' 'libsecret' 'libepoxy' 'fontconfig' 'glib2' 'gcc-libs' 'glibc'
-         'wayland' 'gstreamer' 'gst-plugins-base' 'gst-plugins-good')
+depends=('gtk3' 'libepoxy' 'fontconfig' 'glib2' 'gcc-libs' 'glibc' 'wayland')
 # Flutter's engine and the app are built stripped already.
 options=('!strip' '!debug')
 source=("aantekening-$pkgver-linux-x64.tar.gz"

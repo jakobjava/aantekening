@@ -202,43 +202,11 @@ A link to a note is a URI, and may be a text run's `link`:
 * `aantekening://notebook/<id>` and `aantekening://section/<id>`
 * `aantekening://page/<id>`, with a place on the page after `#`:
   `element=<id>`, and in a text box `&block=<n>` for its paragraph, counted
-  from zero, and `&from=<i>&to=<j>` for words of it — a sentence an answer
-  cites — as offsets into the paragraph's text, its runs' text joined.
+  from zero, and `&from=<i>&to=<j>` for words of it — a sentence, say — as
+  offsets into the paragraph's text, its runs' text joined.
 
 Identifiers are the workspace's own, so a link keeps pointing at the same
 thing however it is renamed or moved.
-
-## What the AI makes
-
-Nothing the AI writes is part of a page. What it makes is in tables of its
-own, beside the notes and never in them:
-
-* `ai_threads`: a conversation about a notebook, section or page, named by
-  `scope_kind` and `scope_id`.
-* `ai_turns`: each question, its answer as shown, and the turn as the model
-  had it, to go on from. An answer is JSON: its Markdown, in which `⟦1,3⟧`
-  after a stretch names the citations it draws on, counted from one; and
-  its citations, each with the link or web address cited — to the sentence,
-  for the notes — its title, whether it is from the notes or the web, and
-  the words cited. Flashcards and quizzes in an answer are fenced blocks in
-  the Markdown, marked `flashcards` and `quiz`, holding JSON lists. Its
-  `usage` is what it took: the tokens read (`input`, `cacheRead`,
-  `cacheWrite`), written (`output`), the web searches, how long it took
-  (`milliseconds`) and what it cost in US dollars (`dollars`), as the
-  provider said or reckoned from the model's price when it was asked.
-* `ai_items`: what was kept about a scope. A study set — `kind` `summary`,
-  `flashcards`, `quiz` or `terms` — holds JSON with `"study"` naming its
-  kind: a summary's `title`, `gist`, `sections` of `points`, `formulas` and
-  what goes `beyond` the notes; flashcards' `cards`; a quiz's `questions`;
-  the key `terms`. Each card, question and point carries the citations it
-  comes from, and each card and question an `id`. A kept answer (`kind`
-  `answer`) holds the answer's JSON. A study set's `usage` is what making
-  it last took and cost, as a turn's.
-* `ai_reviews`: how each card of a set of flashcards is learnt — by
-  `item_id` and `card_id`, its spaced-repetition state as JSON (when it is
-  due, the gap and ease of its reviews, how often it was forgotten) and
-  `due_at`. Kept apart from the set, so a card corrected or a set made
-  again keeps what was learnt of the cards that stay.
 
 ## Compatibility rules
 
@@ -260,8 +228,8 @@ someone out of their own notes.
 Titles, the date shown beneath a title (`created_at`), position among
 siblings and tags are properties of how a page sits among the notes rather
 than of its contents: they are the page's file's `page` and `tags`, beside
-its document. The search index and embeddings are the index's own, made
-again from the files. Attachments live in the content-addressed asset store;
+its document. The search index is the index's own, made again from the
+files. Attachments live in the content-addressed asset store;
 the page refers to them by `assetId`.
 
 ## The notes folder
@@ -272,7 +240,7 @@ syncs folders can keep them on several computers (ADR 19):
 ```
 aantekening.json          {"workspace": "<ULID>", …} — which notes these are
 notebooks/<id>.json       sections/<id>.json
-pages/<id>.json.gz        conversations/<id>.json   kept/<id>.json
+pages/<id>.json.gz
 assets/<ab>/<sha-256>     pictures, PDFs and files, by their contents
 ```
 
@@ -287,9 +255,8 @@ Every file is JSON — a page's gzipped — beginning with its `kind` and
   "document": { "formatVersion": 1, … } }   // the page document above
 ```
 
-A notebook's file holds `notebook`, a section's `section`; a conversation's
-and a kept item's hold its `row` and `children` as the index has them. A
-page's `assets` name the files in `assets/` its document refers to by
+A notebook's file holds `notebook`, a section's `section`. A page's
+`assets` name the files in `assets/` its document refers to by
 `assetId`, so another computer can find them by their SHA-256.
 
 A notebook, section or page in the bin has `deletedAt` set, and is
@@ -297,6 +264,8 @@ restored by clearing it. A thing deleted for good leaves a **tombstone** where i
 `{"kind": "page", "format": 1, "id": "01J…", "purgedAt": 1758…}` — so every
 computer lets it go. A file that is missing deletes nothing. A file of a
 `format` above this build's, or one that cannot be read, is left alone.
+So are the `conversations/` and `kept/` folders the app's AI once kept
+(ADR 53): nothing reads them, and they can be deleted.
 
 Files are written beside where they go (a name starting with `.`), flushed
 and moved over it. A sync service's copy of a page's file — any name that is

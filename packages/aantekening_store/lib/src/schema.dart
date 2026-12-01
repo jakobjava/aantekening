@@ -12,7 +12,7 @@ import 'files/folder_mirror.dart' show FolderMirror;
 /// same code path.
 abstract final class Schema {
   /// The schema version this build expects.
-  static const int version = 6;
+  static const int version = 7;
 
   /// Migrations indexed by the version they produce.
   ///
@@ -20,7 +20,7 @@ abstract final class Schema {
   /// self-contained; to change an existing table, create the new one, copy the
   /// rows across and drop the old one within the same migration.
   static final List<void Function(Database db)> _migrations =
-      <void Function(Database db)>[_v1, _v2, _v3, _v4, _v5, _v6];
+      <void Function(Database db)>[_v1, _v2, _v3, _v4, _v5, _v6, _v7];
 
   /// Brings [db] up to [version], running only the migrations it still needs.
   ///
@@ -352,8 +352,9 @@ abstract final class Schema {
     }
   }
 
-  /// The tables whose rows the notes folder keeps, with the kind of file
-  /// each row is part of and the column naming that file's thing.
+  /// The tables whose rows the notes folder kept when the outbox was made,
+  /// with the kind of file each row is part of and the column naming that
+  /// file's thing. The AI's went in version 7, with their triggers.
   static const List<(String, String, String)> _mirrored =
       <(String, String, String)>[
         ('notebooks', 'notebook', 'id'),
@@ -393,5 +394,27 @@ abstract final class Schema {
       'CREATE INDEX IF NOT EXISTS idx_mirror_outbox_seq '
       'ON mirror_outbox(seq, kind, id);',
     );
+  }
+
+  /// The AI taken out of the app (ADR 53): what it made, and the table
+  /// meant for semantic search that nothing ever filled, go, and with
+  /// them their triggers and anything waiting to be written of them. The
+  /// files the notes folder kept of them are left where they are, read by
+  /// nothing; a person can delete them.
+  static void _v7(Database db) {
+    // Children before what they belong to: dropping a table deletes its
+    // rows first, which the foreign keys would otherwise refuse.
+    for (final table in const <String>[
+      'ai_reviews',
+      'ai_items',
+      'ai_turns',
+      'ai_threads',
+      'embeddings',
+    ]) {
+      db.execute('DROP TABLE IF EXISTS $table;');
+    }
+    for (final table in const <String>['mirror_outbox', 'mirror_files']) {
+      db.execute("DELETE FROM $table WHERE kind IN ('thread', 'item');");
+    }
   }
 }

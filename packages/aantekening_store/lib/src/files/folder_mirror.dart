@@ -31,7 +31,6 @@ final class FolderChanges {
   const FolderChanges({
     this.pages = const <String>{},
     this.library = false,
-    this.ai = false,
     this.damaged = const <String>[],
   });
 
@@ -42,13 +41,10 @@ final class FolderChanges {
   /// deleted.
   final bool library;
 
-  /// Whether a conversation or kept item changed.
-  final bool ai;
-
   /// Files that could not be read, by path.
   final List<String> damaged;
 
-  bool get isEmpty => pages.isEmpty && !library && !ai && damaged.isEmpty;
+  bool get isEmpty => pages.isEmpty && !library && damaged.isEmpty;
 }
 
 /// How the folder is doing: how much is waiting to be written to it, and
@@ -65,8 +61,8 @@ final class MirrorStatus {
 /// every change another copy of the notes — on another computer, through
 /// a sync service — made to it.
 ///
-/// Writing: triggers put each notebook, section, page, conversation and
-/// kept item changed into an outbox in the transaction that changed it;
+/// Writing: triggers put each notebook, section and page changed into an
+/// outbox in the transaction that changed it;
 /// [flush] writes each one's file and takes it out. A file changed by
 /// someone else since it was last written or read is not written over
 /// blindly: a page in it that differs is kept, as a page of its own, first.
@@ -138,9 +134,6 @@ final class FolderMirror {
   /// What [scan] has found so far, handed on when it finishes.
   FolderChanges _found = const FolderChanges();
 
-  /// The columns of each table rows have been put into.
-  final Map<String, Set<String>> _columns = <String, Set<String>>{};
-
   /// Changes read from the folder, as they are.
   Stream<FolderChanges> get changes => _changes.stream;
 
@@ -164,8 +157,6 @@ final class FolderMirror {
         ('notebooks', 'notebook'),
         ('sections', 'section'),
         ('pages', 'page'),
-        ('ai_threads', 'thread'),
-        ('ai_items', 'item'),
       ]) {
         _db.run(
           'INSERT INTO mirror_outbox (kind, id, seq) '

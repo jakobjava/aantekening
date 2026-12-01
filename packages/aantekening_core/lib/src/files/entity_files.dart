@@ -1,7 +1,7 @@
-/// The files the notes folder keeps: one for each notebook, section, page,
-/// conversation with the AI and thing kept from one. They are here, beside
-/// the page format, rather than in the store that keeps them, so that what
-/// reads them from an export needs nothing of the store.
+/// The files the notes folder keeps: one for each notebook, section and
+/// page. They are here, beside the page format, rather than in the store
+/// that keeps them, so that what reads them from an export needs nothing
+/// of the store.
 library;
 
 import 'dart:convert';
@@ -28,9 +28,7 @@ const int heavyBytes = 128 * 1024;
 enum EntityKind {
   notebook('notebooks', compressed: false),
   section('sections', compressed: false),
-  page('pages', compressed: true),
-  thread('conversations', compressed: false),
-  item('kept', compressed: false);
+  page('pages', compressed: true);
 
   const EntityKind(this.folder, {required this.compressed});
 
@@ -104,11 +102,6 @@ sealed class EntityFile {
               AssetRef.fromJson(asset),
           ],
           tags: readStringList(json, 'tags'),
-        ),
-        EntityKind.thread || EntityKind.item => RowsFile(
-          kind,
-          readObject(json, 'row'),
-          readObjectList(json, 'children'),
         ),
       };
     } on Object {
@@ -252,25 +245,6 @@ final class PageFile extends EntityFile {
       '"tags":${jsonEncode(tags)},'
       '"assets":${jsonEncode(<Object?>[for (final asset in assets) asset.toJson()])},'
       '"document":';
-}
-
-/// A conversation with the AI and its turns, or a kept item and how its
-/// cards are being learnt: rows as the database has them.
-final class RowsFile extends EntityFile {
-  const RowsFile(this.kind, this.row, this.children);
-
-  @override
-  final EntityKind kind;
-  final Map<String, Object?> row;
-  final List<Map<String, Object?>> children;
-
-  @override
-  String get id => readString(row, 'id');
-
-  @override
-  String _json() =>
-      '${EntityFile._header(kind)},"row":${jsonEncode(row)},'
-      '"children":${jsonEncode(children)}}';
 }
 
 /// What is left of something deleted for good: that it was, and when, so

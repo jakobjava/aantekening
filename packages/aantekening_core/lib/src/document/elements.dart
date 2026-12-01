@@ -417,8 +417,9 @@ final class InkElement extends NoteElement {
 
   @override
   void writeSearchText(StringBuffer out) {
-    // Handwriting is indexed from recognised text supplied by the AI layer and
-    // stored alongside the page, not from the strokes themselves.
+    // Handwriting would be indexed from text recognised in it and kept
+    // beside the page, not from the strokes themselves; none is recognised
+    // yet (see the roadmap).
   }
 
   InkElement copyWith({

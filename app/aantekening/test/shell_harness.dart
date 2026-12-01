@@ -50,10 +50,6 @@ final Map<String, List<LogicalKeyboardKey>> panes =
         LogicalKeyboardKey.shiftLeft,
         LogicalKeyboardKey.keyG,
       ],
-      'the AI': <LogicalKeyboardKey>[
-        LogicalKeyboardKey.controlLeft,
-        LogicalKeyboardKey.keyJ,
-      ],
       'settings': <LogicalKeyboardKey>[
         LogicalKeyboardKey.controlLeft,
         LogicalKeyboardKey.comma,

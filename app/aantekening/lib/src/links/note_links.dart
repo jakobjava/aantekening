@@ -25,8 +25,8 @@ final revealRequestProvider = NotifierProvider<RevealRequest, NoteLink?>(
   RevealRequest.new,
 );
 
-/// Opens links wherever they are found: in a text box, in an AI answer's
-/// sources, on the clipboard.
+/// Opens links wherever they are found: in a text box, on the clipboard,
+/// from another program.
 class NoteLinks {
   const NoteLinks(this._ref);
 
@@ -80,7 +80,7 @@ class NoteLinks {
     final showing = _ref
         .read(tabsProvider)
         .tabs
-        .indexWhere((tab) => tab.pageId == pageId && pageId != null && !tab.ai);
+        .indexWhere((tab) => tab.pageId == pageId && pageId != null);
     if (newTab && showing >= 0) {
       tabs.activate(showing);
     } else if (newTab) {
@@ -92,12 +92,11 @@ class NoteLinks {
           notebookId: notebookId,
           sectionId: sectionId!,
           pageId: pageId,
-          ai: false,
         );
       } else if (sectionId != null) {
-        actions.openSection(notebookId, sectionId, ai: false);
+        actions.openSection(notebookId, sectionId);
       } else {
-        actions.openNotebook(notebookId, ai: false);
+        actions.openNotebook(notebookId);
       }
     }
     if (link.elementId != null) {

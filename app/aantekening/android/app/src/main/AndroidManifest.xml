@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Dictionaries are downloaded, and AI providers on the web asked. -->
+    <!-- Spelling dictionaries are downloaded. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="aantekening"
@@ -43,7 +43,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- Web pages an AI answer cites are opened in the browser. -->
+        <!-- Links to web pages in the notes are opened in the browser. -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>

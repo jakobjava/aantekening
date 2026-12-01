@@ -144,10 +144,6 @@ Map<AppCommand, CommandAction> windowCommands(
       () => unawaited(showPicker(context, ref, PickerView.graph)),
       enabled: notesThere,
     ),
-    AppCommand.ai: CommandAction(
-      () => tabs().toggleAi(),
-      enabled: () => tab().hasChoice,
-    ),
     AppCommand.newPage: CommandAction(
       () => unawaited(
         createChosenPage(context, ref, sectionId: tab().sectionId!),
@@ -174,12 +170,10 @@ Map<AppCommand, CommandAction> windowCommands(
     AppCommand.newNotebook: CommandAction(
       () => unawaited(createNamedNotebook(context, ref)),
     ),
-    AppCommand.renamePage: CommandAction(() {
-      final pageId = tab().pageId!;
-      // The title is on the page, so the page shows rather than its AI.
-      tabs().updateCurrent((tab) => tab.inAi(false));
-      ref.read(titleFocusProvider.notifier).request(pageId);
-    }, enabled: () => tab().pageId != null),
+    AppCommand.renamePage: CommandAction(
+      () => ref.read(titleFocusProvider.notifier).request(tab().pageId!),
+      enabled: () => tab().pageId != null,
+    ),
     AppCommand.deletePage: CommandAction(
       () => unawaited(deletePage()),
       enabled: () => tab().pageId != null,
@@ -198,7 +192,6 @@ Map<AppCommand, CommandAction> windowCommands(
     }),
     AppCommand.settings: settings(SettingsPage.appearance),
     AppCommand.keyboardShortcuts: settings(SettingsPage.keyboard),
-    AppCommand.aiSettings: settings(SettingsPage.ai),
     AppCommand.dictionaries: settings(SettingsPage.spelling),
     AppCommand.files: settings(SettingsPage.files),
     AppCommand.importNotes: settings(SettingsPage.files),

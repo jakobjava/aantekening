@@ -1,8 +1,7 @@
-/// Measures how smoothly, and at what cost, a heavy page scrolls and zooms,
-/// and the AI floats over it on glass, opened, moved and sized: the time
-/// each frame takes to build and to draw, and the processor time spent,
-/// thread by thread, while a wheel, a touchpad, a pinch and the mouse move
-/// them — and while nothing does.
+/// Measures how smoothly, and at what cost, a heavy page scrolls and
+/// zooms: the time each frame takes to build and to draw, and the
+/// processor time spent, thread by thread, while a wheel, a touchpad, a
+/// pinch and the mouse move it — and while nothing does.
 ///
 /// Built and run in profile mode, on the desktop it is to measure:
 ///
@@ -17,11 +16,11 @@
 /// (`.onepkg`) or a notes folder, whose heaviest page is used instead, or
 /// the page whose title holds `AANTEKENING_BENCH_PAGE`. A notes folder is
 /// copied first, and the copy opened. Nothing is read from or written to the
-/// notes, the settings or the keychain: the page is kept in memory, its
+/// notes or the settings: the page is kept in memory, its
 /// files in a temporary folder. With `AANTEKENING_BENCH_LAYOUT=pages` the
 /// page is shown as pages, cut into sheets.
 ///
-/// `AANTEKENING_BENCH_ONLY=AI` measures only what its name holds;
+/// `AANTEKENING_BENCH_ONLY=zoom` measures only what its name holds;
 /// `AANTEKENING_BENCH_TRACE=1` puts each widget's building, laying out and
 /// drawing in the timeline, and `AANTEKENING_BENCH_HOLD=30` keeps the app
 /// open that many seconds at the end, for the timeline to be read.
@@ -31,15 +30,12 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui';
 
-import 'package:aantekening/src/ai/ai_state.dart';
-import 'package:aantekening/src/ai/ai_view.dart';
 import 'package:aantekening/src/app.dart';
 import 'package:aantekening/src/editor/trackpad.dart';
 import 'package:aantekening/src/files/notes_location.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/shell/library_actions.dart';
-import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening/src/spelling/dictionaries.dart';
 import 'package:aantekening/src/spelling/spelling.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
@@ -86,8 +82,8 @@ Future<void> main() async {
   SchedulerBinding.instance.addTimingsCallback(timings.addAll);
   Battery.start();
   // The whole window, as it is used: sidebar, tabs and ribbon about the
-  // page. Settings are kept in memory, this computer's folder for the app
-  // is the temporary one, and no keychain is read.
+  // page. Settings are kept in memory, and this computer's folder for the
+  // app is the temporary one.
   final container = ProviderContainer(
     overrides: [
       storeProvider.overrideWith((ref) async => store),
@@ -96,7 +92,6 @@ Future<void> main() async {
       dictionaryFolderProvider.overrideWith(
         (ref) async => DictionaryFolder(Directory('${folder.path}/words')),
       ),
-      aiSecretsProvider.overrideWithValue(MemorySecrets()),
     ],
   );
   runApp(
@@ -118,14 +113,11 @@ Future<void> main() async {
   await wait(const Duration(seconds: 4));
   final input = Input(_canvasRect());
   final runs = <Run>[];
-  // Only the measures whose names hold AANTEKENING_BENCH_ONLY, if set — the
-  // AI pane's, say — what comes before them done but not measured.
+  // Only the measures whose names hold AANTEKENING_BENCH_ONLY, if set —
+  // the zooming's, say.
   final only = Platform.environment['AANTEKENING_BENCH_ONLY'] ?? '';
   Future<void> measure(String name, Future<void> Function() action) async {
-    if (!name.contains(only)) {
-      if (name.startsWith('AI')) await action();
-      return;
-    }
+    if (!name.contains(only)) return;
     final run = Run.begin(name);
     await action();
     // Coasting, gliding and rendering what the move uncovered.
@@ -216,38 +208,6 @@ Future<void> main() async {
     );
   });
   await measure('idle, zoomed in', () => wait(const Duration(seconds: 3)));
-
-  // The AI, floating over the page on glass: opened, moved by its head and
-  // sized by its edge, and left open.
-  await measure('AI pane opening', () async {
-    container.read(tabsProvider.notifier).toggleAi();
-    await wait(const Duration(milliseconds: 600));
-  });
-  // Closed, and opened again: what of opening is paid each time, and what
-  // only the first.
-  container.read(tabsProvider.notifier).toggleAi();
-  await wait(const Duration(seconds: 1));
-  await measure('AI pane opening again', () async {
-    container.read(tabsProvider.notifier).toggleAi();
-    await wait(const Duration(milliseconds: 600));
-  });
-  final pane = rectOf<AiView>();
-  await measure('AI pane moved', () async {
-    await input.drag(
-      Offset(pane.center.dx, pane.top + 20),
-      const Offset(-400, 60),
-      const Duration(seconds: 2),
-    );
-  });
-  await measure('AI pane sized', () async {
-    final moved = rectOf<AiView>();
-    await input.drag(
-      Offset(moved.left + 2, moved.center.dy),
-      const Offset(-300, 0),
-      const Duration(seconds: 2),
-    );
-  });
-  await measure('idle, AI pane open', () => wait(const Duration(seconds: 4)));
 
   // The last timings are handed over once a frame is drawn after a while.
   await wait(const Duration(milliseconds: 1100));

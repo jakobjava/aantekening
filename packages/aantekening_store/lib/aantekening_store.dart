@@ -16,12 +16,10 @@ export 'package:aantekening_core/aantekening_core.dart'
         EntityKind,
         NotebookFile,
         PageFile,
-        RowsFile,
         SectionFile,
         Tombstone,
         pageCompression;
 
-export 'src/ai_repository.dart';
 export 'src/archive_export.dart';
 export 'src/asset_store.dart';
 export 'src/backups.dart';

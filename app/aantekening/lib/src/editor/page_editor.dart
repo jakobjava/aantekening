@@ -18,7 +18,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../ai/ai_view.dart';
 import '../command_menu.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
@@ -40,7 +39,6 @@ import '../modes/mode_keys.dart';
 import '../providers.dart';
 import '../search/search_session.dart';
 import '../shell/library_actions.dart';
-import '../shell/tabs.dart';
 import '../spelling/proofreader.dart';
 import '../spelling/spelling.dart';
 import 'drop_import.dart';
@@ -96,7 +94,6 @@ part 'page_editor_twin.dart';
 class PageEditor extends ConsumerStatefulWidget {
   const PageEditor({
     required this.pageId,
-    this.aiScope,
     this.active = true,
     this.obscured = EdgeInsets.zero,
     super.key,
@@ -114,10 +111,6 @@ class PageEditor extends ConsumerStatefulWidget {
 
   /// The page open, or null for none.
   final String? pageId;
-
-  /// What the AI is being asked about, when it is shown in place of the
-  /// page — or null while the page is.
-  final NoteLink? aiScope;
 
   @override
   ConsumerState<PageEditor> createState() => _PageEditorState();
@@ -185,10 +178,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
   late final Map<AppCommand, CommandAction> _pageCommands =
       <AppCommand, CommandAction>{
         AppCommand.save: CommandAction(_saveNow, enabled: () => _ready),
-        AppCommand.menu: CommandAction(
-          _openMenu,
-          enabled: () => widget.aiScope == null,
-        ),
+        AppCommand.menu: CommandAction(_openMenu),
         AppCommand.pickedMenu: CommandAction(
           _openPickedMenu,
           enabled: () => _pageShowing,
@@ -505,10 +495,6 @@ class _PageEditorState extends ConsumerState<PageEditor> {
         if (!_disposed) _controller.obscured = _underGlass;
       });
     }
-    if (old.aiScope != null && widget.aiScope == null && widget.active) {
-      // Back from the AI, the keys are the page's again.
-      _takeKeysBack();
-    }
     if (old.pageId == widget.pageId) return;
     // Leaving a page must never lose what is on it: its last changes are
     // saved to it before the next page is read.
@@ -530,7 +516,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     _syncMode();
     if (widget.pageId != null) {
       unawaited(_load());
-    } else if (widget.active && widget.aiScope == null) {
+    } else if (widget.active) {
       // A page closed, the tab without one has the keys, for Space and the
       // rest.
       _takeKeysBack();
@@ -597,11 +583,11 @@ class _PageEditorState extends ConsumerState<PageEditor> {
 
     // A stack even while the cheat sheet is closed, so opening it leaves the
     // page, and the formula being typed on it, as it is. It floats on glass
-    // down the right of the page, as the AI does.
+    // down the right of the page.
     const margin = 8.0;
     return Stack(
       children: <Widget>[
-        Positioned.fill(child: _withAi(_page(highlight))),
+        Positioned.fill(child: _page(highlight)),
         if (widget.active && ref.watch(cheatSheetProvider))
           Positioned.fill(
             child: Padding(
@@ -621,30 +607,6 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     );
   }
 
-  /// [page], and the tab's AI over it while it shows: a pane of glass
-  /// along its right, the notes beside it. A click on them goes back to
-  /// them.
-  Widget _withAi(Widget page) {
-    final scope = widget.aiScope;
-    if (scope == null) return page;
-    return Stack(
-      children: <Widget>[
-        Positioned.fill(child: page),
-        Positioned.fill(
-          child: Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: (_) {
-              if (widget.active) ref.read(tabsProvider.notifier).toggleAi();
-            },
-          ),
-        ),
-        Positioned.fill(
-          child: AiPane(scope: scope, obscured: widget.obscured),
-        ),
-      ],
-    );
-  }
-
   Widget _page(SearchTerms? highlight) {
     final pageId = widget.pageId;
     Widget clear(Widget child) =>
@@ -654,9 +616,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
         Focus(
           focusNode: _emptyFocus,
           autofocus:
-              widget.active &&
-              widget.aiScope == null &&
-              (ModalRoute.of(context)?.isCurrent ?? true),
+              widget.active && (ModalRoute.of(context)?.isCurrent ?? true),
           onKeyEvent: _onEmptyKey,
           child: const _NoPageSelected(),
         ),
@@ -747,10 +707,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
         // Not from under what is open over the window — the picker, whose
         // search opens pages as it is typed — nor beside the one that has
         // the keys.
-        autofocus:
-            widget.active &&
-            widget.aiScope == null &&
-            (ModalRoute.of(context)?.isCurrent ?? true),
+        autofocus: widget.active && (ModalRoute.of(context)?.isCurrent ?? true),
         onKeyEvent: _onModeKey,
         child: MenuExtras(
           extras: _menuExtras,
