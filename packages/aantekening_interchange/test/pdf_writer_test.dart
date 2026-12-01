@@ -317,7 +317,8 @@ void main() {
         expect(out.exitCode, 0, reason: '${out.stderr}');
         expect(out.stderr, isEmpty);
         expect(
-          (out.stdout as String).trim(),
+          // Poppler ends its lines as the system does: \r\n on Windows.
+          (out.stdout as String).replaceAll('\r\n', '\n').trim(),
           'Kreisbewegung\nName: ⟦Max⟧ — \$\\omega = 2\\pi f\$ 😀',
         );
       }, skip: tools['pdftotext']! ? false : 'pdftotext is not installed');
