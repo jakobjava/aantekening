@@ -43,14 +43,15 @@ final class NoteTools {
       'aantekening is a note-taking app. Its notes are notebooks, which hold '
       'sections (nested), which hold pages (with subpages). These tools read '
       'the notes and make new pages in them. Find things with '
-      'list_notebooks, list_pages and search_notes; read them with '
+      'list_notebooks, list_pages, search_notes and list_tags; read them with '
       'read_notes; make a page with create_page, which writes LaTeX. A page '
       'made is an ordinary page: it shows in the app as any other does. '
       'Most notes are printouts — worksheets, slides, scripts — written on: '
       'read_notes gives a printout\'s text with what was typed onto it in '
       'its place, and pictures of every printout with handwriting or '
       'drawing on it, of handwriting, and of pictures. Look at them: what '
-      'is written by hand is only in them.';
+      'is written by hand is only in them. Pages may be tagged (#exam): '
+      'list_tags gives the tags and the pages of one.';
 
   List<McpTool> get tools => <McpTool>[
     McpTool(
@@ -113,6 +114,21 @@ final class NoteTools {
           limit: _int(arguments, 'limit') ?? 20,
         ),
       ),
+    ),
+    McpTool(
+      name: 'list_tags',
+      title: 'List tags',
+      description:
+          'Without a tag, every tag the pages are given, with how many pages '
+          'have each. With one, the pages that have it, the latest first by '
+          'the date beneath their title, each with where it is and its id.',
+      parameters: const <String, Map<String, Object?>>{
+        'tag': <String, Object?>{
+          'type': 'string',
+          'description': 'The tag whose pages to list, with or without #.',
+        },
+      },
+      call: (arguments) => _fresh(() => _tags(_stringOrNull(arguments, 'tag'))),
     ),
     McpTool(
       name: 'read_notes',
@@ -187,6 +203,13 @@ final class NoteTools {
               'The id of a page of the section to put it beneath, as a '
               'subpage; at the end of the section if not given.',
         },
+        'tags': <String, Object?>{
+          'type': 'array',
+          'items': <String, Object?>{'type': 'string'},
+          'description':
+              'Tags to give the page, as list_tags names them; none if '
+              'not given.',
+        },
       },
       required: const <String>['section_id', 'title', 'content'],
       readOnly: false,
@@ -196,6 +219,10 @@ final class NoteTools {
           title: _string(arguments, 'title'),
           content: _string(arguments, 'content'),
           parentId: _stringOrNull(arguments, 'parent_page_id'),
+          tags: <String>[
+            if (arguments['tags'] case final List<Object?> tags)
+              ...tags.whereType<String>(),
+          ],
         ),
       ),
     ),
@@ -241,11 +268,49 @@ final class NoteTools {
     final section = await _section(sectionId);
     final pages = PageRef.hierarchy(await _store.pages.listPages(section.id));
     if (pages.isEmpty) return 'The section ${await _pathOf(section)} is empty.';
+    final tags = await _store.tags.tagsByPage();
     final out = StringBuffer('Pages of ${await _pathOf(section)}:\n');
     for (final entry in pages.walk()) {
       out.writeln(
         '${'  ' * entry.depth}- ${_title(entry.item.title)}  '
-        '(page ${entry.id}, ${PageReader.dayOf(_day(entry.item.createdAt))})',
+        '(page ${entry.id}, ${PageReader.dayOf(_day(entry.item.createdAt))}'
+        '${_tagged(tags[entry.id])})',
+      );
+    }
+    return out.toString();
+  }
+
+  Future<String> _tags(String? typed) async {
+    final tags = await _store.tags.listTags();
+    if (typed == null) {
+      if (tags.isEmpty) return 'No page is tagged.';
+      return <String>[
+        for (final (:name, :pages) in tags)
+          '#$name  (${_count(pages, 'page')})',
+      ].join('\n');
+    }
+    final wanted = (TagRepository.normalize(typed) ?? '').toLowerCase();
+    final tag = tags
+        .where((each) => each.name.toLowerCase() == wanted)
+        .firstOrNull
+        ?.name;
+    if (tag == null) {
+      return 'No page is tagged #${TagRepository.normalize(typed) ?? typed}.';
+    }
+    final byPage = await _store.tags.tagsByPage();
+    final pages = <PageRef>[
+      for (final page in await _store.pages.listAllPages())
+        if (byPage[page.id]?.any((each) => each.toLowerCase() == wanted) ??
+            false)
+          page,
+    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final out = StringBuffer('Pages tagged #$tag, the latest first:\n');
+    for (final page in pages) {
+      final section = await _store.library.findSection(page.sectionId);
+      final path = section == null ? '' : ' — ${await _pathOf(section)}';
+      out.writeln(
+        '- ${_title(page.title)}$path  (page ${page.id}, '
+        '${PageReader.dayOf(_day(page.createdAt))}${_tagged(byPage[page.id])})',
       );
     }
     return out.toString();
@@ -416,6 +481,7 @@ final class NoteTools {
       title: page.title,
       path: section == null ? '' : await _pathOf(section),
       made: _day(page.createdAt),
+      tags: await _store.tags.tagsOf(page.id),
     );
   }
 
@@ -426,6 +492,7 @@ final class NoteTools {
     required String title,
     required String content,
     String? parentId,
+    List<String> tags = const <String>[],
   }) async {
     final section = await _section(sectionId);
     if (title.trim().isEmpty) throw const ToolFailure('The title is empty.');
@@ -456,6 +523,7 @@ final class NoteTools {
         at: _clock().millisecondsSinceEpoch,
       ),
     );
+    if (tags.isNotEmpty) await _store.tags.setTags(page.id, tags);
     // Written to the notes folder now, for the app to read.
     await _store.pages.idle;
     await _store.mirror?.flush();
@@ -496,6 +564,11 @@ final class NoteTools {
 
   static DateTime _day(int millisecondsSinceEpoch) =>
       DateTime.fromMillisecondsSinceEpoch(millisecondsSinceEpoch);
+
+  /// [tags], after what is said of a page, if it has any.
+  static String _tagged(List<String>? tags) => tags == null || tags.isEmpty
+      ? ''
+      : ', ${tags.map((tag) => '#$tag').join(' ')}';
 
   static String _count(int n, String thing) =>
       n == 1 ? '1 $thing' : '$n ${thing}s';

@@ -383,12 +383,15 @@ class _PickerRow extends StatelessWidget {
 
 /// The keys the picker answers to most, along its foot.
 class _Footer extends StatelessWidget {
-  const _Footer({required this.layer});
+  const _Footer({required this.layer, required this.most});
 
   final KeyLayer layer;
 
   /// The keys shown, and what they are called here, where shorter.
-  static const List<(String, String?)> _most = <(String, String?)>[
+  final List<(String, String?)> most;
+
+  /// The columns' keys shown.
+  static const List<(String, String?)> columns = <(String, String?)>[
     ('j', 'k  up and down'),
     ('h', 'l  between columns'),
     (ModeKey.enter, null),
@@ -399,6 +402,16 @@ class _Footer extends StatelessWidget {
     ('/', null),
   ];
 
+  /// The timeline's keys shown.
+  static const List<(String, String?)> timeline = <(String, String?)>[
+    ('j', 'k  up and down'),
+    ('h', 'l  between tags'),
+    (ModeKey.enter, null),
+    ('#', 'Tags'),
+    ('o', null),
+    (ModeKey.space, null),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
@@ -407,7 +420,7 @@ class _Footer extends StatelessWidget {
       spacing: 14,
       runSpacing: 4,
       children: <Widget>[
-        for (final (key, called) in _most)
+        for (final (key, called) in most)
           if (layer.actionFor(key) case final action?)
             Row(
               mainAxisSize: MainAxisSize.min,

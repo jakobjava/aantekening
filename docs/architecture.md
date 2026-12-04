@@ -29,7 +29,7 @@ three of them. Dependencies point in one direction only.
 * **`aantekening_store`** — the notes folder (a file for each notebook,
   section and page, ADR 19) and the SQLite index beside it that keeps them
   in step both ways; full-text search, the content-addressed asset store,
-  the bin, backups and exports.
+  the bin, backups and exports, and the tags pages are given.
 * **`aantekening_interchange`** — pure Dart: reading notes kept by other
   programs into drafts the store keeps whole (ADR 20), needing nothing of
   the store itself. OneNote's `.onepkg` cabinets (LZX), its revision store
@@ -55,7 +55,8 @@ three of them. Dependencies point in one direction only.
   palette that finds them and the keys that run them, `modes/` the modes,
   their layers of keys, the guide that shows them and the catching of keys
 ahead of the focus, so none typed fast is lost (ADR 40), `shell/` the
-  status line, the picker and the split window, and `settings/` the settings
+  status line, the picker and the split window, `timeline/` the timeline
+  of the pages and their tags (ADR 55), and `settings/` the settings
   window.
 
 The reason for the split is not tidiness. `_core` having no Flutter dependency

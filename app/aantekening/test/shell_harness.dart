@@ -50,6 +50,11 @@ final Map<String, List<LogicalKeyboardKey>> panes =
         LogicalKeyboardKey.shiftLeft,
         LogicalKeyboardKey.keyG,
       ],
+      'the timeline': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.shiftLeft,
+        LogicalKeyboardKey.keyO,
+      ],
       'settings': <LogicalKeyboardKey>[
         LogicalKeyboardKey.controlLeft,
         LogicalKeyboardKey.comma,
@@ -108,6 +113,12 @@ Future<void> openLongLibrary(
           ),
         ),
   );
+
+  // Tagged at length, so the tags are laid out wherever they show.
+  await store.tags.setTags(page.id, <String>[
+    'tentamen',
+    'klassieke mechanica en analytische dynamica',
+  ]);
 
   tester.view.physicalSize = window;
   tester.view.devicePixelRatio = 1;

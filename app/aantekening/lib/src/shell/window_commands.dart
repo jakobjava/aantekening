@@ -19,6 +19,7 @@ import '../providers.dart';
 import '../search/search_line.dart';
 import '../settings/settings_view.dart';
 import '../spelling/spelling.dart';
+import '../timeline/tags_dialog.dart';
 import 'library_actions.dart';
 import 'library_menu.dart';
 import 'new_page_dialog.dart';
@@ -77,6 +78,14 @@ Map<AppCommand, CommandAction> windowCommands(
     final page = await ref.read(pageProvider(pageId).future);
     if (page == null || !context.mounted) return;
     await deleteToBin(context, ref, page);
+  }
+
+  Future<void> tagPage() async {
+    final pageId = tab().pageId;
+    if (pageId == null) return;
+    final page = await ref.read(pageProvider(pageId).future);
+    if (page == null || !context.mounted) return;
+    await editPageTags(context, ref, pageId: page.id, title: page.title);
   }
 
   return <AppCommand, CommandAction>{
@@ -144,6 +153,10 @@ Map<AppCommand, CommandAction> windowCommands(
       () => unawaited(showPicker(context, ref, PickerView.graph)),
       enabled: notesThere,
     ),
+    AppCommand.timeline: CommandAction(
+      () => unawaited(showPicker(context, ref, PickerView.timeline)),
+      enabled: notesThere,
+    ),
     AppCommand.newPage: CommandAction(
       () => unawaited(
         createChosenPage(context, ref, sectionId: tab().sectionId!),
@@ -172,6 +185,10 @@ Map<AppCommand, CommandAction> windowCommands(
     ),
     AppCommand.renamePage: CommandAction(
       () => ref.read(titleFocusProvider.notifier).request(tab().pageId!),
+      enabled: () => tab().pageId != null,
+    ),
+    AppCommand.pageTags: CommandAction(
+      () => unawaited(tagPage()),
       enabled: () => tab().pageId != null,
     ),
     AppCommand.deletePage: CommandAction(

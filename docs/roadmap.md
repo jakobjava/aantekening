@@ -69,6 +69,9 @@ with them, and makes pages. It does not yet
   have no links between them yet. Its layout compares every dot with every
   other, comfortable for a thousand or so pages; a Barnes–Hut quadtree would
   take it further.
+* Tags are not found by the search line, nor printed in a PDF of the
+  notes; the timeline lists pages, not the notebooks and sections made
+  (ADR 55).
 * The modes' keys are fixed; only commands' shortcuts can be changed in the
   settings.
 * Touch has no way of its own to the menu yet, beyond a long press.

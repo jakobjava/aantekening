@@ -165,6 +165,12 @@ enum AppCommand {
     'Every notebook, section and page, and how they nest',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyG, control: true, shift: true)],
   ),
+  timeline(
+    'Timeline',
+    CommandGroup.find,
+    'Every page, the latest first, or those with a tag',
+    <KeyChord>[KeyChord(LogicalKeyboardKey.keyO, control: true, shift: true)],
+  ),
   newPage(
     'New page',
     CommandGroup.library,
@@ -189,6 +195,12 @@ enum AppCommand {
     CommandGroup.library,
     'The keyboard in the page’s title',
     <KeyChord>[KeyChord(LogicalKeyboardKey.f2)],
+  ),
+  pageTags(
+    'Tags of the page…',
+    CommandGroup.library,
+    'Gives the page open tags, or takes them away',
+    <KeyChord>[],
   ),
   deletePage(
     'Delete page',

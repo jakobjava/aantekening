@@ -15,6 +15,8 @@ import '../look/date_time_dialogs.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../shell/library_actions.dart';
+import '../timeline/tags_dialog.dart';
+import '../timeline/timeline.dart';
 import 'text/text_styles.dart';
 
 /// A page's title with its date and time beneath, at the top-left of the
@@ -72,6 +74,10 @@ class _PageTitleState extends ConsumerState<PageTitle> {
 
   /// A title typed but not yet saved.
   String? _typed;
+
+  /// The page's tags, as they were when the title was last built.
+  List<String> _tagList = const <String>[];
+
   Timer? _typing;
 
   @override
@@ -163,9 +169,17 @@ class _PageTitleState extends ConsumerState<PageTitle> {
     );
   }
 
+  Future<void> _editTags() =>
+      editPageTags(context, ref, pageId: widget.pageId, title: _title.text);
+
   @override
   Widget build(BuildContext context) {
     final page = _page;
+    // Watched here, as the title is built, and not where the date's line
+    // is laid out — after the build, where a change to them would never
+    // reach it.
+    _tagList =
+        ref.watch(pageTagsProvider(widget.pageId)).value ?? const <String>[];
     final date = page == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(page.createdAt);
@@ -257,32 +271,108 @@ class _PageTitleState extends ConsumerState<PageTitle> {
           // Transparent, so the pickers' buttons show their ink on the paper.
           Material(
             type: MaterialType.transparency,
-            // The time beneath the date where both do not fit on a line.
-            child: Wrap(
-              spacing: 12,
-              children: <Widget>[
-                _DateButton(
-                  label: localizations.formatFullDate(date),
-                  tooltip: 'Change the date',
-                  style: muted,
-                  onPressed: () => _pickDate(date),
-                ),
-                _DateButton(
-                  label: localizations.formatTimeOfDay(
-                    TimeOfDay.fromDateTime(date),
-                    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(
-                      context,
+            // One line, however many tags there are, and however large
+            // the words: what is written on the page begins just beneath
+            // the title, as it always has. The date and time come first,
+            // the date cut short only where they alone do not fit; the
+            // tags have what is left, and the + to change them is kept.
+            child: LayoutBuilder(
+              builder: (context, constraints) => Row(
+                children: <Widget>[
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: math.max(
+                        0,
+                        constraints.maxWidth - _plusRoom(muted),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Flexible(
+                          child: _DateButton(
+                            label: localizations.formatFullDate(date),
+                            tooltip: 'Change the date',
+                            style: muted,
+                            onPressed: () => _pickDate(date),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        _DateButton(
+                          label: localizations.formatTimeOfDay(
+                            TimeOfDay.fromDateTime(date),
+                            alwaysUse24HourFormat:
+                                MediaQuery.alwaysUse24HourFormatOf(context),
+                          ),
+                          tooltip: 'Change the time',
+                          style: muted,
+                          onPressed: () => _pickTime(date),
+                        ),
+                      ],
                     ),
                   ),
-                  tooltip: 'Change the time',
-                  style: muted,
-                  onPressed: () => _pickTime(date),
-                ),
-              ],
+                  ..._tags(muted),
+                ],
+              ),
             ),
           ),
       ],
     );
+  }
+}
+
+extension on _PageTitleState {
+  String get _plusLabel => _tagList.isEmpty ? '+ Tag' : '+';
+
+  /// How much of the date's line the + that changes the tags takes, with
+  /// the space before it, and a little of the tags: kept for them past the
+  /// date and time, at any size of the words.
+  double _plusRoom(TextStyle muted) {
+    final label = TextPainter(
+      text: TextSpan(
+        text: _plusLabel,
+        // Measured as the button sets it.
+        style: DefaultTextStyle.of(context).style.merge(muted),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = label.width;
+    label.dispose();
+    // With tags, the gap before them and enough of them to see they are
+    // there.
+    final tags = _tagList.isEmpty ? 0 : 12 + 48;
+    return width + _DateButton.padding.horizontal + 6 + tags + 1;
+  }
+
+  /// The page's tags, after its date and time on their line — as many as
+  /// fit, the rest left off after an ellipsis — and a button to tag it,
+  /// each opening the tags to change.
+  List<Widget> _tags(TextStyle muted) {
+    final tags = _tagList;
+    return <Widget>[
+      if (tags.isNotEmpty) ...<Widget>[
+        const SizedBox(width: 12),
+        Flexible(
+          child: _DateButton(
+            label: tags.map((tag) => '#$tag').join('  '),
+            tooltip: 'Change the tags',
+            style: muted.copyWith(color: context.tones.paperEmphasis),
+            onPressed: () => unawaited(_editTags()),
+          ),
+        ),
+      ],
+      const SizedBox(width: 6),
+      _DateButton(
+        label: _plusLabel,
+        tooltip: tags.isEmpty ? 'Tag the page' : 'Change the tags',
+        style: muted.copyWith(
+          color: RichTextStyles.inkMuted.withValues(alpha: 0.6),
+        ),
+        onPressed: () => unawaited(_editTags()),
+      ),
+    ];
   }
 }
 
@@ -348,6 +438,12 @@ class _DateButton extends StatelessWidget {
   final TextStyle style;
   final VoidCallback onPressed;
 
+  /// Around its label.
+  static const EdgeInsets padding = EdgeInsets.symmetric(
+    horizontal: 2,
+    vertical: 1,
+  );
+
   @override
   Widget build(BuildContext context) => Tooltip(
     message: tooltip,
@@ -358,8 +454,14 @@ class _DateButton extends StatelessWidget {
       hoverColor: RichTextStyles.paperHover,
       highlightColor: context.tones.paperEmphasis.withValues(alpha: 0.12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-        child: Text(label, style: style),
+        padding: padding,
+        child: Text(
+          label,
+          style: style,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
     ),
   );
@@ -437,7 +539,7 @@ class PrintedTitle extends StatelessWidget {
           for (final part in date)
             Padding(
               // As much room round it as round the button it is on the page.
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+              padding: _DateButton.padding,
               child: Text(
                 part,
                 style: RichTextStyles.paperType.copyWith(

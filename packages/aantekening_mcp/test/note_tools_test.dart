@@ -148,6 +148,7 @@ void main() {
           'list_notebooks',
           'list_pages',
           'search_notes',
+          'list_tags',
           'read_notes',
           'create_page',
         ],
@@ -274,6 +275,38 @@ void main() {
       expect(text, contains('No page, section or notebook has the id'));
     });
 
+    test('the tags the app gives pages are listed, with their pages, and '
+        'read with them', () async {
+      await app.tags.setTags(forces.id, <String>['exam', 'Newton']);
+      await app.mirror!.flush();
+
+      final (tags, _) = await call('list_tags');
+      expect(tags, '#exam  (1 page)\n#Newton  (1 page)');
+      final (tagged, _) = await call('list_tags', <String, Object?>{
+        'tag': '#Exam',
+      });
+      expect(tagged, contains('Pages tagged #exam'));
+      expect(
+        tagged,
+        contains('- Forces — Physics › Mechanics  (page ${forces.id}'),
+      );
+      expect(tagged, isNot(contains('Strings')));
+      final (none, error) = await call('list_tags', <String, Object?>{
+        'tag': 'optics',
+      });
+      expect(error, isFalse);
+      expect(none, 'No page is tagged #optics.');
+
+      final (pages, _) = await call('list_pages', <String, Object?>{
+        'section_id': mechanics.id,
+      });
+      expect(pages, contains('#exam #Newton)'));
+      final (read, _) = await call('read_notes', <String, Object?>{
+        'id': forces.id,
+      });
+      expect(read, contains(' · #exam #Newton · '));
+    });
+
     test('what the app writes after the server opened is read', () async {
       final later = await app.pages.createPage(
         sectionId: mechanics.id,
@@ -328,6 +361,18 @@ void main() {
         blocks.where((block) => block.kind == TextBlockKind.bulleted),
         hasLength(2),
       );
+    });
+
+    test('is given the tags asked for', () async {
+      final (text, _) = await call('create_page', <String, Object?>{
+        'section_id': mechanics.id,
+        'title': 'Revision',
+        'content': 'Everything for the exam.',
+        'tags': <Object?>['exam', 'summary'],
+      });
+      final id = RegExp(r'page (\w+),').firstMatch(text)!.group(1)!;
+      await app.mirror!.scan();
+      expect(await app.tags.tagsOf(id), <String>['exam', 'summary']);
     });
 
     test('goes beneath a page of the section as its subpage', () async {

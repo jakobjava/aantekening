@@ -38,8 +38,8 @@ thousands of pages instant.
   zoom, their text is searchable and selected as in a PDF reader, and
   their links open with Ctrl+click.
 - **Organised like a notebook.** Notebooks, nested sections, pages and
-  subpages, with tabs and split views, a bin with undo, and a graph of it
-  all.
+  subpages, with tabs and split views, a bin with undo, tags, a
+  timeline of every page and a graph of it all.
 - **Worked from the keyboard.** Modes as in vim — normal, insert, draw
   and select — and a menu a key away that shows what every key does.
   Nothing but the page and a line of glass until something is asked for.

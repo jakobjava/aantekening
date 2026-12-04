@@ -30,12 +30,13 @@ final class PageReader {
   final VisualDrawing _drawing;
 
   /// [document], titled [title], in [path] — the notebook and sections it
-  /// is in — and made on [made].
+  /// is in — made on [made] and tagged [tags].
   Future<PageReading> read(
     PageDocument document, {
     required String title,
     required String path,
     required DateTime made,
+    List<String> tags = const <String>[],
   }) async {
     final digest = PageDigest.of(document, title: title);
     final elements = <String, NoteElement>{
@@ -114,7 +115,14 @@ final class PageReader {
     final heading = title.trim().isEmpty ? 'Untitled' : title.trim();
     final out = StringBuffer()
       ..writeln('# $heading')
-      ..writeln('$path · ${dayOf(made)} · ${digest.link}');
+      ..writeln(
+        <String>[
+          path,
+          dayOf(made),
+          if (tags.isNotEmpty) tags.map((tag) => '#$tag').join(' '),
+          '${digest.link}',
+        ].join(' · '),
+      );
     if (body.isEmpty) {
       out
         ..writeln()

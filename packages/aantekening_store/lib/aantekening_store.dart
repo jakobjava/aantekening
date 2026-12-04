@@ -35,3 +35,4 @@ export 'src/rescue.dart';
 export 'src/schema.dart';
 export 'src/search_repository.dart';
 export 'src/store.dart';
+export 'src/tag_repository.dart';

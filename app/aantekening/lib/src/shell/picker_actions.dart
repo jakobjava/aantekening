@@ -86,10 +86,10 @@ extension _Actions on _PickerState {
     ref.read(searchLineProvider.notifier).open();
   }
 
+  /// Shows the view after this one, and the first after the last.
   void _toggleView() => _update(
-    () => _view = _view == PickerView.library
-        ? PickerView.graph
-        : PickerView.library,
+    () =>
+        _view = PickerView.values[(_view.index + 1) % PickerView.values.length],
   );
 
   /// Takes the picker away, from under any dialog it opened too.

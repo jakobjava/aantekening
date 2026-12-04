@@ -20,6 +20,7 @@ import 'library_repository.dart';
 import 'page_repository.dart';
 import 'rescue.dart';
 import 'search_repository.dart';
+import 'tag_repository.dart';
 
 /// The notes are open in another window of the app already.
 final class NotesInUse implements Exception {
@@ -62,6 +63,7 @@ class AantekeningStore {
     required this.library,
     required this.pages,
     required this.search,
+    required this.tags,
     required this.assets,
     required this.bin,
     required this.drafts,
@@ -180,6 +182,7 @@ class AantekeningStore {
       library: library,
       pages: pages,
       search: SearchRepository(database),
+      tags: TagRepository(database),
       assets: assets,
       bin: bin,
       drafts: DraftStoring(database, library, pages, assets),
@@ -265,6 +268,9 @@ class AantekeningStore {
 
   /// Full-text search.
   final SearchRepository search;
+
+  /// The tags pages are given.
+  final TagRepository tags;
 
   /// Imported images and PDFs.
   final AssetStore assets;

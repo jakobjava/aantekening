@@ -456,6 +456,29 @@ class LibraryActions {
     _changed();
   }
 
+  // ------------------------------------------------------------------ tags
+
+  /// Gives page [pageId] the tags [tags], and no others.
+  Future<void> setTags(String pageId, Iterable<String> tags) async {
+    final store = await _store;
+    await store.tags.setTags(pageId, tags);
+    _changed();
+  }
+
+  /// Calls the tag [from] [to] on every page that has it.
+  Future<void> renameTag(String from, String to) async {
+    final store = await _store;
+    await store.tags.renameTag(from, to);
+    _changed();
+  }
+
+  /// Takes the tag [tag] off every page that has it.
+  Future<void> removeTag(String tag) async {
+    final store = await _store;
+    await store.tags.removeTag(tag);
+    _changed();
+  }
+
   /// Moves a notebook, section or page, and everything in it, to the bin.
   Future<void> delete(TreeNode node) async {
     final store = await _store;

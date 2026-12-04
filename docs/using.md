@@ -75,10 +75,42 @@ and over a folded section, its subsections. **o** orders the notebooks, the sect
 by when they were made, when they last changed or by name, either way round
 — or as you arranged them; moving one in a list ordered otherwise keeps the list as it
 is shown, as arranged from then on. b opens the bin, Tab turns
-to the **graph** of everything, ? shows every key and Esc puts it away. It
+to the **graph** of everything and on to the **timeline**, ? shows every
+key and Esc puts it away. It
 goes once a page is picked; a new page opens with the caret in its title.
 A title too long for one line goes on over more, pushing the date down.
 **Space P** (Ctrl+P) finds a page by a few letters of its name.
+
+### Tags and the timeline
+
+A page can be given **tags** — *exam*, *lab*, *homework* — a word or a few
+each, beside its date rather than in its text. Click **+ Tag** after the
+date and time beneath the title, or **Space #**, or **Tags…** in a page's
+right-click menu: type a tag and Enter (or a comma), and Tab takes the tag
+offered first of those there are as you type; what is still typed when
+the dialog closes is added too. Backspace on an empty line takes the
+last one away. The tags show on the date's line, followed by a
+**+** to change them; it stays one line, so what is written on the page
+begins where it did, and tags that do not fit end in an ellipsis. A
+click on them opens them too. Tags are told apart without regard to
+case, so *Exam* where *exam* is a tag already is *exam*. They are kept in
+the page's file, and go wherever it goes: to other computers, into
+exports, to a copy of the page.
+
+The **timeline** — **Space o**, Ctrl+Shift+O, or Tab in the picker after
+the graph — is every page, the latest first, down a line marked with
+when: Today, Yesterday, the days of the week before, then each month.
+Each row has its time or day, its title, its notebook and section and how
+it begins, and its tags. Along its top are the tags, each with how many
+pages have it: click one, or step to it with h and l, to see only its
+pages; **All** (or a) shows every page again, and it opens again on the
+tag it was left on. j and k go down and up, g and G to the latest and the
+oldest, Enter opens the page and t opens it in a new tab, # changes its
+tags and Space shows what else can be done to it. **o** puts the pages by
+the date beneath their titles — when each was made, or the day it is
+about, as set there — or by when each last changed. **R** renames the tag
+shown on every page that has it, joining it to another of that name, and
+**X** takes it off every page; a right-click on a tag does either.
 
 **/** (Ctrl+F) opens the **search line**: the best match opens as it is
 typed, the words found marked on the page, and the pages found are listed
@@ -284,7 +316,7 @@ which **?** lists.
 | Ctrl+N, F2 | New page, rename the page |
 | Ctrl+T / Ctrl+W / Ctrl+Shift+T | New tab / close the tab / reopen the tab closed last |
 | Ctrl+Tab, Alt+1–9 | Next tab, show a tab |
-| Ctrl+Shift+E / Ctrl+F / Ctrl+Shift+G | The picker / the search line / the graph in the picker |
+| Ctrl+Shift+E / Ctrl+F / Ctrl+Shift+G / Ctrl+Shift+O | The picker / the search line / the graph / the timeline in the picker |
 | Ctrl+, / Ctrl+Shift+D | Settings / light or dark |
 | Space, Ctrl+Space | The menu |
 | Shift+F10, Menu | The menu a right-click opens: for the text picked, or at the caret, where something is typed |
@@ -491,7 +523,8 @@ in its blanks, as a PDF of the page has it; and pictures of every
 printout you wrote or drew on, of handwriting and of pictures, which it
 looks at. Then it makes a page at the end of the section, which shows in
 the app a moment later. It is an ordinary page: edit, move or delete it
-as any other.
+as any other. It sees the pages' tags too — *"Make a revision sheet of
+everything tagged exam"* — and can tag a page it makes.
 
 It opens the notes folder the app opens; `--notes FOLDER` names another.
 It keeps its own index of the notes in `~/.cache/aantekening-mcp` (on

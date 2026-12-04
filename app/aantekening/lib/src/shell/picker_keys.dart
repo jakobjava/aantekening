@@ -109,9 +109,9 @@ extension _Keys on _PickerState {
     _Column.pages => 'page',
   };
 
-  /// The graph's keys: back to the columns, and away.
+  /// The graph's keys: on to the timeline, and away.
   KeyLayer _graphKeys() => KeyLayer.of('Graph', <KeyAction>[
-    KeyAction(ModeKey.tab, 'The notebooks', run: _toggleView),
+    KeyAction(ModeKey.tab, 'The timeline', run: _toggleView),
     KeyAction(
       ModeKey.escape,
       'Close',
@@ -125,7 +125,11 @@ extension _Keys on _PickerState {
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) {
       return false;
     }
-    final layer = _view == PickerView.library ? _keys() : _graphKeys();
+    final layer = switch (_view) {
+      PickerView.library => _keys(),
+      PickerView.graph => _graphKeys(),
+      PickerView.timeline => _timelineKeys(),
+    };
     final action = layer.actionFor(pressed);
     if (action == null || !action.enabled) return false;
     if (action.layer case final next?) {

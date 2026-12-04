@@ -1,22 +1,26 @@
 /// The picker: the notebooks, their sections and the sections' pages in
 /// three columns on one pane of glass summoned over the page, gone again
 /// once a page is picked — worked from the keys as a file manager's columns
-/// are, or with the pointer — and the graph of them all.
+/// are, or with the pointer — the graph of them all, and the timeline of
+/// the pages, all of them or those with a tag.
 library;
 
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:aantekening_core/aantekening_core.dart';
+import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../command_menu.dart';
 import '../files/bin_view.dart';
 import '../graph/graph_panel.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
 import '../look/floating_pane.dart';
 import '../look/glass.dart';
+import '../look/icons.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/tones.dart';
@@ -24,7 +28,11 @@ import '../modes/key_catch.dart';
 import '../modes/key_guide.dart';
 import '../modes/mode_keys.dart';
 import '../providers.dart';
+import '../reported.dart';
 import '../search/search_line.dart';
+import '../timeline/tags_dialog.dart';
+import '../timeline/timeline.dart';
+import '../timeline/timeline_view.dart';
 import 'arranging.dart';
 import 'library_actions.dart';
 import 'library_menu.dart';
@@ -37,11 +45,13 @@ part 'picker_actions.dart';
 part 'picker_columns.dart';
 part 'picker_keys.dart';
 part 'picker_rows.dart';
+part 'picker_timeline.dart';
 
 /// What the picker shows.
 enum PickerView {
   library('Notebooks'),
-  graph('Graph');
+  graph('Graph'),
+  timeline('Timeline');
 
   const PickerView(this.label);
 
@@ -114,7 +124,7 @@ typedef _Listing = ({
 });
 
 /// The picker itself: its views named along the top, and the one showing
-/// beneath — the columns, or the graph.
+/// beneath — the columns, the graph or the timeline.
 class Picker extends ConsumerStatefulWidget {
   const Picker({
     required this.keys,
@@ -146,6 +156,10 @@ class _PickerState extends ConsumerState<Picker> {
   String? _notebook;
   String? _section;
   String? _page;
+
+  /// The page the cursor is on in the timeline, by id; the page open, or
+  /// the latest, while it is on none there is.
+  String? _entry;
 
   /// Each column as it was last listed, kept until what it is listed from
   /// changes, so the keys and a build list each once.
@@ -207,11 +221,12 @@ class _PickerState extends ConsumerState<Picker> {
       PickerView.library =>
         _ColumnView.chrome +
             longest * CursorList.scaled(context, _PickerRow.height),
-      PickerView.graph => _graphHeight,
+      PickerView.graph || PickerView.timeline => _graphHeight,
     });
     final shown = switch (_view) {
       PickerView.library => _columns(),
       PickerView.graph => const GraphPanel(),
+      PickerView.timeline => _timeline(),
     };
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -245,7 +260,10 @@ class _PickerState extends ConsumerState<Picker> {
                   Flexible(
                     child: SizedBox(height: _tallest, child: shown),
                   ),
-                if (_view == PickerView.library) _Footer(layer: _keys()),
+                if (_view == PickerView.library)
+                  _Footer(layer: _keys(), most: _Footer.columns)
+                else if (_view == PickerView.timeline)
+                  _Footer(layer: _timelineKeys(), most: _Footer.timeline),
               ],
             ),
           ),

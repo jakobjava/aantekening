@@ -15,6 +15,7 @@ import '../look/glass.dart';
 import '../look/icons.dart';
 import '../look/motion.dart';
 import '../reported.dart';
+import '../timeline/tags_dialog.dart';
 import 'library_actions.dart';
 import 'new_page_dialog.dart';
 
@@ -145,6 +146,13 @@ Future<void> showLibraryMenu(
       ),
     ],
     <MenuCommand>[
+      if (node is PageRef)
+        MenuCommand(
+          'Tags…',
+          () => unawaited(
+            editPageTags(context, ref, pageId: node.id, title: node.title),
+          ),
+        ),
       MenuCommand('Rename', rename, icon: AppIcon.rename),
       MenuCommand('Delete', delete, icon: AppIcon.bin),
     ],

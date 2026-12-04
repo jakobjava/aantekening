@@ -169,6 +169,7 @@ extension _Keys on _PageEditorState {
       layers.command('P', AppCommand.goTo, label: 'A page by name…'),
       layers.command('/', AppCommand.search),
       layers.command('g', AppCommand.graph),
+      layers.command('o', AppCommand.timeline),
       layers.command(':', AppCommand.commands, label: 'Commands…'),
       KeyAction('t', 'Tabs', layer: _tabKeys),
     ]);
@@ -203,6 +204,7 @@ extension _Keys on _PageEditorState {
         KeyAction('d', 'Draw', layer: layers.draw),
         KeyAction('m', 'Formulas', layer: layers.math),
         KeyAction('s', 'Sheets', layer: layers.sheets),
+        layers.command('#', AppCommand.pageTags, label: 'Tags…'),
       ]),
       KeyGroup(title: 'Edit', <KeyAction>[
         KeyAction(
