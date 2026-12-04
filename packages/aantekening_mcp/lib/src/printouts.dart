@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 import 'package:image/image.dart' as img;
+import 'package:path/path.dart' as p;
 import 'package:pdfrx_engine/pdfrx_engine.dart';
 
 /// Reads and draws the printouts and pictures in [_assets] (see the library
@@ -28,6 +29,10 @@ final class Printouts {
   /// them, and are not drawn.
   static Future<bool> get pdfium => _pdfium ??= () async {
     try {
+      // Built by `dart build cli`, PDFium is beside the program, where
+      // nothing else looks for it: elsewhere it is found as `dart run`
+      // and `dart test` leave it.
+      Pdfrx.pdfiumModulePath ??= bundledPdfium(Platform.resolvedExecutable);
       await pdfrxInitialize();
       return true;
     } on Object catch (error) {
@@ -36,6 +41,19 @@ final class Printouts {
     }
   }();
   static Future<bool>? _pdfium;
+
+  /// The PDFium a program at [executable] was built with, in the `lib`
+  /// folder beside its `bin`, as `dart build cli` lays it out; null if
+  /// there is none there.
+  static String? bundledPdfium(String executable) {
+    final name = Platform.isWindows
+        ? 'pdfium.dll'
+        : Platform.isMacOS
+        ? 'libpdfium.dylib'
+        : 'libpdfium.so';
+    final file = File(p.join(p.dirname(p.dirname(executable)), 'lib', name));
+    return file.existsSync() ? file.path : null;
+  }
 
   final Map<String, Future<PdfDocument?>> _documents =
       <String, Future<PdfDocument?>>{};

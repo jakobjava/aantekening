@@ -131,6 +131,20 @@ void main() {
     ],
   );
 
+  test('a program built with PDFium finds it beside itself', () {
+    final bundle = Directory(p.join(root.path, 'bundle'));
+    final program = p.join(bundle.path, 'bin', 'aantekening_mcp');
+    expect(Printouts.bundledPdfium(program), isNull, reason: 'none there');
+    final name = Platform.isWindows
+        ? 'pdfium.dll'
+        : Platform.isMacOS
+        ? 'libpdfium.dylib'
+        : 'libpdfium.so';
+    final library = File(p.join(bundle.path, 'lib', name))
+      ..createSync(recursive: true);
+    expect(Printouts.bundledPdfium(program), library.path);
+  });
+
   test('what was typed onto a printout is read in its blanks', () async {
     final id = await page('Arbeitsblatt', <NoteElement>[
       printout('sheet'),
