@@ -267,6 +267,7 @@ extension _Keys on _PageEditorState {
       KeyAction('f', 'Formula', run: _insertFormula),
       KeyAction('l', 'LaTeX…', run: _commands.onInsertLatex),
       layers.command('s', AppCommand.addSheet),
+      layers.command('g', AppCommand.plotter, label: 'Plot…'),
     ]);
   }
 

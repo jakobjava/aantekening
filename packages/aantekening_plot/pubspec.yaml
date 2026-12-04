@@ -1,0 +1,21 @@
+name: aantekening_plot
+description: Functions plotted for aantekening — typed as formulas are, evaluated many values at a time, and drawn.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.3
+  flutter: ">=3.27.0"
+
+dependencies:
+  aantekening_canvas: ^0.1.0
+  aantekening_core: ^0.1.0
+  aantekening_math: ^0.1.0
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

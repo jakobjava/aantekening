@@ -276,6 +276,12 @@ enum AppCommand {
     <KeyChord>[],
   ),
   eraser('Eraser', CommandGroup.tools, 'Removes whole strokes', <KeyChord>[]),
+  plotter(
+    'Plotter',
+    CommandGroup.tools,
+    'Functions typed as formulas are, drawn as they are typed',
+    <KeyChord>[],
+  ),
   zoomIn('Zoom in', CommandGroup.view, 'Or Ctrl and scroll', <KeyChord>[
     KeyChord(LogicalKeyboardKey.equal, control: true),
     KeyChord(LogicalKeyboardKey.add, control: true),

@@ -1,0 +1,154 @@
+import 'dart:math' as math;
+
+import 'package:aantekening/src/look/theme.dart';
+import 'package:aantekening/src/plotter/plotter.dart';
+import 'package:aantekening/src/preferences.dart';
+import 'package:aantekening_core/aantekening_core.dart';
+import 'package:aantekening_math/aantekening_math.dart';
+import 'package:aantekening_plot/aantekening_plot.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  /// The plotter opened in a window large enough for it, over [saved]
+  /// preferences.
+  Future<ProviderContainer> openPlotter(
+    WidgetTester tester, [
+    Map<String, Object?> saved = const <String, Object?>{},
+  ]) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final preferences = Preferences.inMemory(Map<String, Object?>.of(saved));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [preferencesProvider.overrideWith((_) => preferences)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showPlotter(context),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    return ProviderScope.containerOf(tester.element(find.byType(Plotter)));
+  }
+
+  testWidgets('a formula typed is kept as LaTeX and drawn', (tester) async {
+    final container = await openPlotter(tester);
+    expect(find.byType(PlotView), findsOneWidget);
+    // The first row has the keys as the plotter opens.
+    await tester.enterText(find.byType(TextField).first, 'y = x^2');
+    await tester.pump();
+    final data = container.read(plotterProvider);
+    expect(data.entries.single.latex, LinearMath.translate('y = x^2').latex);
+    final view = tester.widget<PlotView>(find.byType(PlotView));
+    expect(view.graph.items.single.kind, PlotKind.graphOfX);
+  });
+
+  testWidgets('Enter adds a row, which has the keys', (tester) async {
+    final container = await openPlotter(tester);
+    await tester.enterText(find.byType(TextField).first, 'sin x');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(container.read(plotterProvider).entries, hasLength(2));
+    // The first typeset again, the second typed in.
+    final fields = find.byType(TextField, skipOffstage: false);
+    expect(fields, findsNWidgets(2));
+    final second = tester.widget<TextField>(fields.at(1));
+    expect(second.focusNode!.hasFocus, isTrue);
+  });
+
+  testWidgets('a name nothing sets is offered as a slider, which moves the '
+      'plot', (tester) async {
+    final container = await openPlotter(tester);
+    await tester.enterText(find.byType(TextField).first, 'y = a x');
+    await tester.pump();
+    expect(find.text('Sliders:'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'a'));
+    await tester.pumpAndSettle();
+    final entries = container.read(plotterProvider).entries;
+    expect(entries.map((entry) => entry.latex).last, 'a=1');
+    expect(entries, hasLength(2));
+    expect(find.text('Sliders:'), findsNothing);
+    // Its colour is another.
+    expect(entries[1].color, isNot(entries[0].color));
+  });
+
+  testWidgets('the plot is there again the next time', (tester) async {
+    await openPlotter(tester, <String, Object?>{
+      'plotter.plot': const PlotData(
+        entries: <PlotEntry>[PlotEntry(latex: r'\cos x', color: 0xFFC0392B)],
+      ).toJson(),
+    });
+    expect(
+      tester
+          .widget<TextField>(find.byType(TextField, skipOffstage: false).first)
+          .controller!
+          .text,
+      'cos x',
+    );
+  });
+
+  testWidgets('a formula that is a number shows what it is', (tester) async {
+    await openPlotter(tester, <String, Object?>{
+      'plotter.plot': const PlotData(
+        entries: <PlotEntry>[
+          PlotEntry(latex: 'f(x)=x^2', color: 0xFF2D70B3),
+          PlotEntry(latex: r'\int_3^6 f(x) d x', color: 0xFFC0392B),
+        ],
+      ).toJson(),
+    });
+    expect(find.text('= 63'), findsOneWidget);
+  });
+
+  testWidgets('a formula is typeset until it is clicked, and again once '
+      'it is left', (tester) async {
+    await openPlotter(tester, <String, Object?>{
+      'plotter.plot': const PlotData(
+        entries: <PlotEntry>[PlotEntry(latex: 'y=x^{2}', color: 0xFF2D70B3)],
+      ).toJson(),
+    });
+    // Typeset, large and in full, as a formula set apart is; nothing to
+    // type in.
+    final view = tester.widget<MathView>(find.byType(MathView));
+    expect(view.textStyle!.fontSize, greaterThanOrEqualTo(20));
+    expect(view.displayStyle, isTrue);
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.byType(MathView));
+    await tester.pump();
+    expect(find.byType(MathView), findsNothing);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, 'y = x^2');
+    expect(field.decoration!.hintText, isNull);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.byType(MathView), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+  });
+
+  test('results are written to seven digits', () {
+    expect(plotResult(62.99999999999987), '63');
+    expect(plotResult(math.pi), '3.141593');
+    expect(plotResult(-0.25), '−0.25');
+    expect(plotResult(6.02e23), '6.02·10^23');
+    expect(plotResult(double.nan), 'undefined');
+  });
+
+  test('numbers are written short', () {
+    expect(plotNumber(2), '2');
+    expect(plotNumber(-0.5), '-0.5');
+    expect(plotNumber(1.239), '1.24');
+    expect(plotNumber(-0.001), '0');
+  });
+}

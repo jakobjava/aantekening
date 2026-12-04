@@ -23,6 +23,7 @@ import 'lasso.dart';
 import 'page_space.dart';
 import 'selection_handles.dart';
 import 'tools.dart';
+import 'trackpad_gesture.dart';
 
 part 'infinite_canvas_gestures.dart';
 part 'infinite_canvas_hover.dart';
@@ -229,36 +230,6 @@ class _TransformGesture {
   final double startAngle;
 }
 
-/// A trackpad pan-and-zoom in progress.
-///
-/// Applied event by event, each step checked before it is used. Platforms do
-/// not all report a clean stream: on Linux a two-finger scroll and a pinch are
-/// separate streams on one device, each reporting its own running total, so a
-/// pinch event can say the pan is zero in the middle of a scroll, and a pinch
-/// that pauses and resumes restarts its scale at 1. Taking those totals at
-/// face value moves the page by the difference between the streams — it jumps
-/// across the screen and back. Here a step no finger movement could make is
-/// treated as a new starting point instead.
-class _TrackpadGesture {
-  _TrackpadGesture({this.lastPan = Offset.zero, this.lastScale = 1})
-    : pinchBase = lastScale;
-
-  /// The platform's running pan and scale as of the last event used.
-  Offset lastPan;
-  double lastScale;
-
-  /// The scale a pinch is measured from until it clears the slop.
-  double pinchBase;
-
-  /// Whether the fingers have spread or closed far enough to be a pinch.
-  bool pinching = false;
-
-  bool zoomed = false;
-
-  /// Recent pan steps, for the momentum when the fingers lift.
-  final List<(Duration, Offset)> steps = <(Duration, Offset)>[];
-}
-
 class _InfiniteCanvasState extends State<InfiniteCanvas>
     with SingleTickerProviderStateMixin {
   _PointerAction _action = _PointerAction.none;
@@ -314,7 +285,7 @@ class _InfiniteCanvasState extends State<InfiniteCanvas>
   final Map<int, Offset> _touches = <int, Offset>{};
   VelocityTracker? _touchVelocity;
 
-  _TrackpadGesture? _trackpad;
+  TrackpadGesture? _trackpad;
 
   late final CanvasMotion _motion = CanvasMotion(
     () => _controller,

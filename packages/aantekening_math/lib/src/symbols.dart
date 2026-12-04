@@ -102,6 +102,11 @@ const List<String> operatorNames = <String>[
   'erf',
   'Var',
   'Cov',
+  'round',
+  'sign',
+  'lcm',
+  'nCr',
+  'nPr',
 ];
 
 /// The LaTeX for operator [name].

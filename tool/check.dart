@@ -21,6 +21,7 @@ const List<(String, String, bool)> _packages = <(String, String, bool)>[
   ('mcp', 'packages/aantekening_mcp', false),
   ('spell', 'packages/aantekening_spell', false),
   ('math', 'packages/aantekening_math', true),
+  ('plot', 'packages/aantekening_plot', true),
   ('canvas', 'packages/aantekening_canvas', true),
   ('app', 'app/aantekening', true),
 ];

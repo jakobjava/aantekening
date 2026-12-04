@@ -13,6 +13,7 @@ export 'src/document/ink.dart';
 export 'src/document/ink_shape.dart';
 export 'src/document/note_colors.dart';
 export 'src/document/page_document.dart';
+export 'src/document/plot_data.dart';
 export 'src/document/rich_text.dart';
 export 'src/document/rich_text_editing.dart';
 export 'src/document/shape_recognizer.dart';

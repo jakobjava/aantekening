@@ -23,4 +23,5 @@ export 'src/placed_content.dart';
 export 'src/selection_handles.dart';
 export 'src/sheet_painter.dart' show SheetThumbnail, paintSheet;
 export 'src/tools.dart';
+export 'src/trackpad_gesture.dart';
 export 'src/zoom_snapshot.dart' show ZoomSnapshot;

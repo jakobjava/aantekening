@@ -12,6 +12,7 @@ workspace:
   - packages/aantekening_interchange
   - packages/aantekening_math
   - packages/aantekening_mcp
+  - packages/aantekening_plot
   - packages/aantekening_spell
   - packages/aantekening_store
 
