@@ -27,14 +27,8 @@ import '../look/tones.dart';
 import '../preferences.dart';
 
 /// The colours formulas are drawn in, one after another as they are added.
-const List<Color> plotColors = <Color>[
-  Color(0xFF2D70B3),
-  Color(0xFFC0392B),
-  Color(0xFF2E8B57),
-  Color(0xFF7D3C98),
-  Color(0xFFE67E22),
-  Color(0xFF16A085),
-  Color(0xFF000000),
+final List<Color> plotColors = <Color>[
+  for (final color in PlotEntry.palette) Color(color),
 ];
 
 /// The plot the plotter shows, kept between sessions: what was being

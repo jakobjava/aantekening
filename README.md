@@ -61,8 +61,8 @@ thousands of pages instant.
   are attached.
 - **Open to agents.** `aantekening-mcp`, which comes with the app, lets an
   agent such as Claude Code find, search and read the notes, and make
-  pages in them — a summary of a section, say — that are pages like any
-  other.
+  pages in them — a summary of a section, say, with plots of its
+  functions — that are pages like any other.
 - **Import.** OneNote notebooks (`.onepkg`, `.one`) and Xournal++ documents
   (`.xopp`), with their layout, formatting, handwriting and equations; LaTeX
   documents (`.tex`), or LaTeX pasted in, as text and typeset formulas, with

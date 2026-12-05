@@ -44,7 +44,8 @@ final class NoteTools {
       'sections (nested), which hold pages (with subpages). These tools read '
       'the notes and make new pages in them. Find things with '
       'list_notebooks, list_pages, search_notes and list_tags; read them with '
-      'read_notes; make a page with create_page, which writes LaTeX. A page '
+      'read_notes; make a page with create_page, which writes LaTeX and '
+      'can put live plots of functions beside it. A page '
       'made is an ordinary page: it shows in the app as any other does. '
       'Most notes are printouts — worksheets, slides, scripts — written on: '
       'read_notes gives a printout\'s text with what was typed onto it in '
@@ -183,8 +184,10 @@ final class NoteTools {
           'enumerate; tabular; \\textbf, \\emph, \\underline, \\href; '
           r'formulas as $...$ in the text and \[...\] or align on their own '
           'line; tikzpicture for drawings. Formulas are typeset, the rest '
-          'is ordinary text on the page.',
-      parameters: const <String, Map<String, Object?>>{
+          'is ordinary text on the page. Functions to be plotted go in '
+          'plots: each is a live plot, drawn from its formulas and opened '
+          'in the app\'s plotter with a double click, set beside the text.',
+      parameters: <String, Map<String, Object?>>{
         'section_id': <String, Object?>{
           'type': 'string',
           'description': 'The id of the section the page goes into.',
@@ -210,6 +213,48 @@ final class NoteTools {
               'Tags to give the page, as list_tags names them; none if '
               'not given.',
         },
+        'plots': <String, Object?>{
+          'type': 'array',
+          'description':
+              'Plots to put on the page, beside the text, one beneath '
+              'another; none if not given.',
+          'items': <String, Object?>{
+            'type': 'object',
+            'properties': <String, Object?>{
+              'formulas': <String, Object?>{
+                'type': 'array',
+                'items': <String, Object?>{'type': 'string'},
+                'description':
+                    'The formulas plotted, each LaTeX, each drawn in a '
+                    'colour of its own. In the plane: y = x^2 (a curve of '
+                    'x), x = y^2, r = 1 + \\cos\\theta (polar), '
+                    '(\\cos t, \\sin t) (a curve in t from 0 to 2π), '
+                    'x^2 + y^2 = 4 (an equation), y < x^2 (a region), '
+                    '(1, 2) (a point), f(x) = e^{-x^2} (a function the '
+                    'others use), a = 2 (a slider, from -10 to 10, which a '
+                    'letter nothing else sets wants). Derivatives '
+                    '(\\frac{d}{dx}, f\'(x)), integrals, sums, products '
+                    'and cases may be used. In space: z = x^2 - y^2, '
+                    '(\\cos u, \\sin u, v) (u and v from 0 to 2π), '
+                    '(\\cos t, \\sin t, t/4), x^2 + y^2 + z^2 = 4 (a '
+                    'surface), z <= 1 - x^2 - y^2 (a solid).',
+              },
+              'in_space': <String, Object?>{
+                'type': 'boolean',
+                'description':
+                    'Whether it is plotted in three dimensions, in a box; '
+                    'in the plane if not given.',
+              },
+              'x': _range('x', 'from -10 to 10, or -5 to 5 in space'),
+              'y': _range(
+                'y',
+                'about 0, at the scale of x, or -5 to 5 in space',
+              ),
+              'z': _range('z', 'from -5 to 5; in space only'),
+            },
+            'required': <String>['formulas'],
+          },
+        },
       },
       required: const <String>['section_id', 'title', 'content'],
       readOnly: false,
@@ -223,6 +268,7 @@ final class NoteTools {
             if (arguments['tags'] case final List<Object?> tags)
               ...tags.whereType<String>(),
           ],
+          plots: _plots(arguments['plots']),
         ),
       ),
     ),
@@ -493,6 +539,7 @@ final class NoteTools {
     required String content,
     String? parentId,
     List<String> tags = const <String>[],
+    List<PlotData> plots = const <PlotData>[],
   }) async {
     final section = await _section(sectionId);
     if (title.trim().isEmpty) throw const ToolFailure('The title is empty.');
@@ -515,22 +562,144 @@ final class NoteTools {
       title: title.trim(),
       parentId: parentId,
     );
+    final at = _clock().millisecondsSinceEpoch;
+    final document = LatexImporter.documentOf(latex, id: page.id, at: at);
     await _store.pages.saveDocument(
       page.id,
-      LatexImporter.documentOf(
-        latex,
-        id: page.id,
-        at: _clock().millisecondsSinceEpoch,
-      ),
+      _placed(plots, at: at).fold(document, (page, plot) {
+        return page.withElementAdded(plot);
+      }),
     );
     if (tags.isNotEmpty) await _store.tags.setTags(page.id, tags);
     // Written to the notes folder now, for the app to read.
     await _store.pages.idle;
     await _store.mirror?.flush();
+    final plotted = plots.isEmpty
+        ? ''
+        : ', with ${_count(plots.length, 'plot')}';
     return 'Made the page ${title.trim()} in ${await _pathOf(section)} '
-        '(page ${page.id}, ${NoteLink.page(page.id)}). The app shows it '
-        'within a moment.';
+        '(page ${page.id}, ${NoteLink.page(page.id)})$plotted. The app '
+        'shows it within a moment.';
   }
+
+  /// How wide a plot is put on a page, and how far apart plots are.
+  static const double plotWidth = 480;
+  static const double plotGap = 24;
+
+  /// [plots] as elements on a page: to the right of the text, which grows
+  /// downward as the app lays it out, one beneath another — each as tall
+  /// as its view needs at the same scale both ways, within reason, or, in
+  /// space, about square.
+  static List<NoteElement> _placed(List<PlotData> plots, {required int at}) {
+    const text = LatexImporter.boxFrame;
+    final x = text.x + text.width + 40;
+    var y = text.y;
+    final placed = <NoteElement>[];
+    for (final plot in plots) {
+      final window = plot.window;
+      final height = plot.inSpace
+          ? plotWidth * 0.85
+          : (plotWidth * window.height / window.width).clamp(200.0, 720.0);
+      placed.add(
+        PlotElement(
+          id: Ulid.generate(),
+          frame: Frame(x: x, y: y, width: plotWidth, height: height),
+          createdAt: at,
+          updatedAt: at,
+          plot: plot,
+        ),
+      );
+      y += height + plotGap;
+    }
+    return placed;
+  }
+
+  /// The plots asked for in [value], `create_page`'s `plots`.
+  static List<PlotData> _plots(Object? value) {
+    if (value == null) return const <PlotData>[];
+    if (value is! List<Object?>) {
+      throw const ToolFailure('plots is a list of plots.');
+    }
+    return <PlotData>[
+      for (final (index, plot) in value.indexed) _plot(plot, index + 1),
+    ];
+  }
+
+  static PlotData _plot(Object? value, int number) {
+    if (value is! Map<String, Object?>) {
+      throw ToolFailure('Plot $number is not an object with its formulas.');
+    }
+    final formulas = <String>[
+      if (value['formulas'] case final List<Object?> formulas)
+        for (final formula in formulas)
+          if (formula is String && formula.trim().isNotEmpty) formula.trim(),
+    ];
+    if (formulas.isEmpty) {
+      throw ToolFailure('Plot $number has no formulas.');
+    }
+    final palette = PlotEntry.palette;
+    final entries = <PlotEntry>[
+      for (final (index, formula) in formulas.indexed)
+        PlotEntry(latex: formula, color: palette[index % palette.length]),
+    ];
+    final x = _rangeOf(value, 'x', number);
+    final y = _rangeOf(value, 'y', number);
+    if (value['in_space'] == true) {
+      const standard = PlotBox.standard;
+      final z = _rangeOf(value, 'z', number);
+      return PlotData(
+        entries: entries,
+        inSpace: true,
+        box: PlotBox(
+          xMin: x?.$1 ?? standard.xMin,
+          xMax: x?.$2 ?? standard.xMax,
+          yMin: y?.$1 ?? standard.yMin,
+          yMax: y?.$2 ?? standard.yMax,
+          zMin: z?.$1 ?? standard.zMin,
+          zMax: z?.$2 ?? standard.zMax,
+        ),
+      );
+    }
+    const standard = PlotWindow.standard;
+    final (xMin, xMax) = x ?? (standard.xMin, standard.xMax);
+    // As tall as the standard view, for the width asked for.
+    final half = (xMax - xMin) * standard.height / standard.width / 2;
+    final (yMin, yMax) = y ?? (-half, half);
+    return PlotData(
+      entries: entries,
+      window: PlotWindow(xMin: xMin, xMax: xMax, yMin: yMin, yMax: yMax),
+    );
+  }
+
+  /// The range [name] of a plot, if it gives one.
+  static (double, double)? _rangeOf(
+    Map<String, Object?> plot,
+    String name,
+    int number,
+  ) {
+    final value = plot[name];
+    if (value == null) return null;
+    if (value case [final num low, final num high]
+        when low.isFinite && high.isFinite && low < high) {
+      return (low.toDouble(), high.toDouble());
+    }
+    throw ToolFailure(
+      'Plot $number\'s $name is [from, to], two numbers, the first the '
+      'smaller.',
+    );
+  }
+
+  /// The schema of a plot's range along [axis].
+  static Map<String, Object?> _range(String axis, String otherwise) =>
+      <String, Object?>{
+        'type': 'array',
+        'items': <String, Object?>{'type': 'number'},
+        'minItems': 2,
+        'maxItems': 2,
+        'description':
+            'How far along $axis it shows, [from, to]; $otherwise '
+            'if not given.',
+      };
 
   // --------------------------------------------------------------- helpers
 

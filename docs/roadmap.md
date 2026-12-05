@@ -40,7 +40,8 @@ with them, and makes pages. It does not yet
 * draw typed text onto its pictures, so text typed onto a drawing — the
   labels of a scale — is read in order but not seen where it stands;
 * recognise handwriting as text: an agent reads it off the pictures;
-* change a page it did not make, or make one as sheets.
+* change a page it did not make, or make one as sheets;
+* place a plot where the text refers to it: plots go beside the text.
 
 ### Smaller gaps
 * Pictures inside a text box grow no wider than the box, as a table's

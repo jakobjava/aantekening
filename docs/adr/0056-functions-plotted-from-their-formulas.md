@@ -108,6 +108,11 @@ instead, as large as it was shown, for a plot that should never change.
   page taken apart for machines (`PageDigest`), a plot is a picture
   that says whether it is in the plane or in space and lists its
   formulas, so `aantekening-mcp` reads it.
+* **Made by an agent too.** `aantekening-mcp`'s `create_page` takes
+  `plots`: each its formulas as LaTeX, whether it is in space, and the
+  ranges along x, y and z. They are put to the right of the page's text,
+  one beneath another, since the text box grows downward once the app
+  lays it out and nothing knows how tall it will be before then.
 
 All of it is a package of its own, `aantekening_plot`: the compiler, the
 sampler, the view in the plane and in space, and painting a plot onto

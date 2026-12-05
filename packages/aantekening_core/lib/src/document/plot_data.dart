@@ -16,6 +16,17 @@ final class PlotEntry {
     this.hidden = false,
   });
 
+  /// The colours formulas are given in turn, as ARGB.
+  static const List<int> palette = <int>[
+    0xFF2D70B3,
+    0xFFC0392B,
+    0xFF2E8B57,
+    0xFF7D3C98,
+    0xFFE67E22,
+    0xFF16A085,
+    0xFF000000,
+  ];
+
   final String latex;
 
   /// Its colour, as ARGB.
@@ -36,7 +47,7 @@ final class PlotEntry {
 
   static PlotEntry fromJson(Map<String, Object?> json) => PlotEntry(
     latex: readString(json, 'latex'),
-    color: readInt(json, 'color', 0xFF2D70B3),
+    color: readInt(json, 'color', palette.first),
     hidden: readBool(json, 'hidden'),
   );
 

@@ -591,7 +591,9 @@ printout you wrote or drew on, of handwriting and of pictures, which it
 looks at. Then it makes a page at the end of the section, which shows in
 the app a moment later. It is an ordinary page: edit, move or delete it
 as any other. It sees the pages' tags too — *"Make a revision sheet of
-everything tagged exam"* — and can tag a page it makes.
+everything tagged exam"* — and can tag a page it makes. It can put plots
+on a page it makes, in the plane or in space, beside the text: plots as
+the plotter makes them, which a double click opens there.
 
 It opens the notes folder the app opens; `--notes FOLDER` names another.
 It keeps its own index of the notes in `~/.cache/aantekening-mcp` (on

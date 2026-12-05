@@ -375,6 +375,89 @@ void main() {
       expect(await app.tags.tagsOf(id), <String>['exam', 'summary']);
     });
 
+    test('holds the plots asked for, beside its text, read back as their '
+        'formulas', () async {
+      final (text, error) = await call('create_page', <String, Object?>{
+        'section_id': mechanics.id,
+        'title': 'Parabolas',
+        'content': r'A parabola: $y = ax^2$.',
+        'plots': <Object?>[
+          <String, Object?>{
+            'formulas': <Object?>['y = a x^2', 'a = 2'],
+            'x': <Object?>[-4, 4],
+          },
+          <String, Object?>{
+            'formulas': <Object?>['z = x^2 - y^2'],
+            'in_space': true,
+            'z': <Object?>[-10, 10],
+          },
+        ],
+      });
+      expect(error, isFalse, reason: text);
+      expect(text, contains('with 2 plots'));
+      final id = RegExp(r'page (\w+),').firstMatch(text)!.group(1)!;
+      await app.mirror!.scan();
+      final document = (await app.pages.loadDocument(id))!;
+      final box = document.elements.whereType<TextElement>().single;
+      final plots = document.elements.whereType<PlotElement>().toList();
+      expect(plots, hasLength(2));
+
+      final plane = plots.first;
+      expect(plane.plot.inSpace, isFalse);
+      expect(
+        <String>[for (final entry in plane.plot.entries) entry.latex],
+        <String>['y = a x^2', 'a = 2'],
+      );
+      expect(
+        plane.plot.entries.first.color,
+        isNot(plane.plot.entries[1].color),
+      );
+      expect(plane.plot.window.xMin, -4);
+      expect(plane.plot.window.xMax, 4);
+      // At the standard view's proportions about 0, and as tall on the
+      // page.
+      expect(plane.plot.window.yMax, closeTo(2.4, 1e-9));
+      expect(plane.frame.height / plane.frame.width, closeTo(0.6, 1e-9));
+      // Beside the text, which grows downward; the second beneath it.
+      expect(plane.frame.x, greaterThan(box.frame.x + box.frame.width));
+      expect(plots[1].frame.y, greaterThan(plane.frame.y + plane.frame.height));
+
+      final space = plots[1];
+      expect(space.plot.inSpace, isTrue);
+      expect(space.plot.box.zMax, 10);
+      expect(space.plot.box.xMax, PlotBox.standard.xMax);
+
+      // Read back by an agent as their formulas.
+      final (read, _) = await call('read_notes', <String, Object?>{'id': id});
+      expect(read, contains('y = a x^2'));
+      expect(read, contains('z = x^2 - y^2'));
+    });
+
+    test('is not made for a plot without formulas, or with a range back '
+        'to front', () async {
+      for (final plot in <Map<String, Object?>>[
+        <String, Object?>{'formulas': <Object?>[]},
+        <String, Object?>{
+          'formulas': <Object?>['y = x'],
+          'x': <Object?>[3, 1],
+        },
+      ]) {
+        final (text, error) = await call('create_page', <String, Object?>{
+          'section_id': mechanics.id,
+          'title': 'Wrong',
+          'content': 'Text.',
+          'plots': <Object?>[plot],
+        });
+        expect(error, isTrue);
+        expect(text, contains('Plot 1'));
+      }
+      await app.mirror!.scan();
+      expect(
+        (await app.pages.listPages(mechanics.id)).map((page) => page.title),
+        isNot(contains('Wrong')),
+      );
+    });
+
     test('goes beneath a page of the section as its subpage', () async {
       final (text, _) = await call('create_page', <String, Object?>{
         'section_id': mechanics.id,
