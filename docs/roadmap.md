@@ -72,6 +72,12 @@ with them, and makes pages. It does not yet
 * Tags are not found by the search line, nor printed in a PDF of the
   notes; the timeline lists pages, not the notebooks and sections made
   (ADR 55).
+* The plotter's sliders go from −10 to 10, and parametric curves and
+  surfaces from 0 to 2π, with no way yet to set another range. In space
+  nothing is traced, and curves and points are drawn over surfaces even
+  where they pass behind them. Crossings are found between curves of x
+  only. A plot in a PDF is a picture drawn at its resolution, not paths
+  (ADR 56).
 * The modes' keys are fixed; only commands' shortcuts can be changed in the
   settings.
 * Touch has no way of its own to the menu yet, beyond a long press.

@@ -139,7 +139,7 @@ and undone from either.
 
 Everything that floats over the page but the status line — the menu, the
 picker, the search line, the cheat sheet, the page drawn small, Go to
-and Commands, the settings — is moved by dragging its top edge or its head,
+and Commands, the plotter, the settings — is moved by dragging its top edge or its head,
 and sized by dragging any edge or corner. Each opens again where it was left;
 a double-click on its top edge puts it back, and **Settings → Layout → Panes**
 puts back any or all of them. A menu made narrower sets its keys out in fewer
@@ -498,6 +498,73 @@ formulas typed here cannot (they would have no Simple syntax):
   the ranges and lists, units by name (`\kilo\metre\per\second\squared`,
   `\km`) or as written (`kg.m/s^2`).
 
+## Plotting functions
+
+**Space i g** (or **Plotter** in the command palette) opens the
+**plotter**: formulas down its left side, one to a row, and their plot
+beside them, drawn again as you type. Type a formula as you would on a
+page, in the Simple syntax or LaTeX as the switch at its top chooses.
+Each row shows its formula typeset; click it to change it, and Esc shows
+it typeset again. Enter starts a new row, the arrows go up and down the
+rows, and Ctrl+Shift+Backspace takes a row away, as does the × beside it.
+A click on a row's coloured dot hides or shows what it draws, and a
+right-click gives it another colour. **Clear all** takes every formula
+away. **Notation** lists what can be typed. What you plot is still there
+the next time the plotter opens.
+
+What a formula draws follows from how it is written:
+
+| Typed | Drawn |
+| --- | --- |
+| `y = x^2 sin x`, `x = y^2`, `r = 1 + cos θ` | A curve of x, of y, polar |
+| `(cos t, sin t)` | A curve in t, from 0 to 2π |
+| `x^2 + y^2 = 4` | Where the equation holds |
+| `y < x^2`, `x^2 + y^2 <= 4` | The region, shaded; its edge dashed where `<` leaves it out |
+| `(1, 2), (3, 4)`, `A = (1, 2)` | Points |
+| `f(x) = e^(-x^2)` | A function, which the other rows can use |
+| `a = 2` | A slider |
+| `int_0^3 x^2 dx` | Nothing: its value, `= 9`, beside it |
+
+A name that nothing sets — the `a` in `y = a x^2` — is offered as a
+slider beneath the formula: click it, or **All**. A slider goes from −10
+to 10, and dragging it moves the plot as you drag. It can work out
+derivatives (`d/dx x^3`, `d^2/dx^2 f(x)`, `f'(x)`), integrals, to
+infinity too (`int_0^oo e^(-t) dt`), sums and products, formulas in
+pieces (`{x < 0: -x, x}`) and restricted to a part (`x^2 {x > 0}`),
+`mod`, `gcd`, `lcm`, `nCr`, `nPr`, `n!`, `floor`, `round`, `sign`, Γ,
+`erf` and the usual functions.
+
+The plot moves as a page does: scroll or slide two fingers to move it,
+and Ctrl and scroll, or pinch, to zoom about the pointer; the buttons in
+its corner zoom too, or go back to the whole view. The pointer's
+coordinates show in its lower left corner. Press on a curve to take hold
+of a point on it and drag it along the curve, its coordinates beside it.
+The curve
+pressed shows its zeros, the points where it turns, where it crosses the
+y-axis and the other curves, as grey dots; point at one for its
+coordinates, or press near one to take it. Click empty space to let go.
+
+**3D**, at the top, plots in space, with plots of its own: surfaces over
+two axes (`z = x^2 - y^2`, `x = y z`, `f(x, y) = …`), surfaces in u and
+v (`(cos u sin v, sin u sin v, cos v)`, each from 0 to 2π), curves in t
+(`(cos t, sin t, t/4)`), points, and, from an equation in x, y and z,
+its surface (`x^2 + y^2 + z^2 = 4`), or from an inequality the solid
+where it holds (`5cos(x) + 3cos(y) + cos(z) > 7`, `z <= 1 - x^2 - y^2`).
+They are drawn in a box from −5 to 5 each way: drag it, or slide two
+fingers, to turn it, and scroll or pinch to zoom.
+
+### Plots on the page
+
+**Put on page** puts the plot on the page open, in the middle of the
+view, as a plot: drawn from its formulas, so it is sharp at any zoom,
+and moved, sized and turned as a picture is. Double-click it, or choose
+**Edit plot** (T) in its menu, to open it in the plotter again: what you
+change there changes it on the page as you type, and **Done** closes
+it, with one undo for all of it. **As picture** puts a picture of the
+plot there instead, as it was shown, which no longer changes. A plot's
+formulas are found by search, are in its PDF's text, and are read by an
+agent.
+
 ## Your notes and an AI
 
 The app has no AI of its own. An AI reads your notes in one of two ways.
@@ -518,7 +585,7 @@ Built from source, it is made by `dart build cli` in
 
 Then ask, say, *"Summarise my notes on the Sun in a new page in that
 section."* The agent finds the section and reads its pages: typed text
-and formulas as LaTeX; each printout's text with what you typed onto it
+and formulas as LaTeX, and plots as their formulas; each printout's text with what you typed onto it
 in its blanks, as a PDF of the page has it; and pictures of every
 printout you wrote or drew on, of handwriting and of pictures, which it
 looks at. Then it makes a page at the end of the section, which shows in
@@ -571,7 +638,8 @@ out. A sheet is turned on its side where what is on it is wide, and made
 smaller only where it is too wide for that too. Choose **One long page**
 instead to have the whole page on a single page, as it looks on the screen.
 **Sharpness** sets how fine the pages are drawn: **Sharp** for printing,
-**Small** for a smaller file.
+**Small** for a smaller file. A plot is drawn from its formulas at that
+sharpness.
 
 The pages are drawn as they look, and their text lies over them, unseen,
 to select, search and copy, and for an AI to read: typed text where it

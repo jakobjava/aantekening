@@ -29,6 +29,11 @@ thousands of pages instant.
   (`sum_(i=1)^n i^2`, `mat(1, 2; 3, 4)`) and it is typeset in its place as
   you write, its source in a strip beneath, or a window of its own once
   it is long.
+- **A plotter.** Plot functions typed as formulas are — curves,
+  equations, regions, points, sliders, derivatives and integrals — and
+  surfaces and solids in 3D, drawn as you type. Put a plot on the page,
+  where it stays sharp at any zoom and opens in the plotter again with a
+  double click.
 - **TikZ pictures.** Draw with TikZ and its libraries — shapes, arrows,
   decorations, patterns, angles, matrices and pgfplots graphs — as
   pictures in the text, resized like photos, their source a right-click

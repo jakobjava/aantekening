@@ -61,6 +61,8 @@ picked, moved or erased until it is taken out of the background again.
 | `ink` | `strokes`: `{tool, color, width, line?, fill?, points}` |
 | `image` | `assetId`, `fit`, `altText?`, `recognizedText?` |
 | `pdf` | `assetId`, `pageIndex`, `extractedText?` |
+| `tikz` | `source`: the picture's LaTeX |
+| `plot` | `plot`: see below |
 
 An image's `fit` is `contain`, `cover` or `stretch`; a picture stretched out
 of its proportions by a side of its selection box becomes `stretch`, so it
@@ -72,6 +74,16 @@ and `group` elements (`childIds`). A `math` or `table` element is read as a
 text box holding the formula or the table, where it was, and written as one
 the next time the page is saved; a `group` is left out, its members
 staying.
+
+A `plot` is drawn again from its formulas whenever it is shown (ADR 56).
+Its `plot` is `{entries, sliders?, window, inSpace?, box?, camera?}`:
+`entries` are the formulas, each `{latex, color, hidden?}`; `sliders`
+are `{name, min, max}`, a slider's value being in its formula, `a=2`;
+`window` is the part of the plane shown, `{xMin, xMax, yMin, yMax}`. A
+plot in space has `inSpace: true`, the `box` it is drawn in,
+`{xMin, xMax, yMin, yMax, zMin, zMax}`, and the `camera` it is seen
+from, `{yaw, pitch}` in radians. Plots are new after 0.1.22: a build of
+0.1.22 or before leaves them out, and loses them if it saves the page.
 
 A highlighter stroke's `width` is the height of its chisel nib, and its
 translucency is in its `color`'s alpha.

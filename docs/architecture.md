@@ -2,16 +2,18 @@
 
 ## Shape of the system
 
-`aantekening` is a pub workspace: one Flutter application over six Dart
+`aantekening` is a pub workspace: one Flutter application over seven Dart
 packages, and beside it one command-line program, `aantekening-mcp`, over
 three of them. Dependencies point in one direction only.
 
 ```
                  app/aantekening             Flutter app: shell, modes, editor
                          │                          _mcp   aantekening-mcp
-     ┌───────────┬───────┼──────────┬──────────┐    │      (command line)
-     ▼           │       ▼          ▼          ▼    │
- _canvas         │     _math     _spell   _interchange   feature
+     ┌─────┬─────┬───────┼──────────┬──────────┐    │      (command line)
+     │     ▼     │       │          │          │    │
+     │   _plot ──┼──────►│          │          │    │
+     ▼     │     │       ▼          ▼          ▼    │
+ _canvas ◄─┘     │     _math     _spell   _interchange   feature
      │           ▼       │                     │          packages
      │        _store ◄───┼─────────────────────┼────┘
      └───────────┴───┬───┴─────────────────────┘
@@ -40,6 +42,13 @@ three of them. Dependencies point in one direction only.
   painted layers; and the same page folded into sheets on a desk, as pages
   (ADR 32). Knows nothing about maths or PDFs.
 * **`aantekening_math`** — linear-input parsing and LaTeX rendering.
+* **`aantekening_plot`** — functions plotted (ADR 56): formulas read
+  from their LaTeX and compiled into programs worked out over many values
+  at once, derivatives worked out by rule, curves sampled to the pixel,
+  equations traced, surfaces and solids built in space, and the views
+  that show them in the plane and in space — and a plot painted onto any
+  canvas, for the page, a printout or a picture. Depends on `_core`,
+  `_math` and `_canvas`.
 * **`aantekening_mcp`** — pure Dart: `aantekening-mcp`, the notes served
   to agents over the Model Context Protocol (ADR 54), and the tools it
   serves: listing, searching and reading the notes — printouts read with
@@ -56,7 +65,8 @@ three of them. Dependencies point in one direction only.
   their layers of keys, the guide that shows them and the catching of keys
 ahead of the focus, so none typed fast is lost (ADR 40), `shell/` the
   status line, the picker and the split window, `timeline/` the timeline
-  of the pages and their tags (ADR 55), and `settings/` the settings
+  of the pages and their tags (ADR 55), `plotter/` the plotter (ADR 56),
+  and `settings/` the settings
   window.
 
 The reason for the split is not tidiness. `_core` having no Flutter dependency
