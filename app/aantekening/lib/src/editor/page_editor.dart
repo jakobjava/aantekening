@@ -3,12 +3,14 @@ library;
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_interchange/aantekening_interchange.dart'
     show LatexText;
 import 'package:aantekening_math/aantekening_math.dart';
+import 'package:aantekening_plot/aantekening_plot.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
@@ -36,6 +38,7 @@ import '../modes/editor_mode.dart';
 import '../modes/key_catch.dart';
 import '../modes/key_guide.dart';
 import '../modes/mode_keys.dart';
+import '../plotter/plotter.dart';
 import '../providers.dart';
 import '../search/search_session.dart';
 import '../shell/library_actions.dart';
@@ -80,6 +83,7 @@ part 'page_editor_keys.dart';
 part 'page_editor_media.dart';
 part 'page_editor_modes.dart';
 part 'page_editor_pdf_text.dart';
+part 'page_editor_plots.dart';
 part 'page_editor_storage.dart';
 part 'page_editor_text.dart';
 part 'page_editor_twin.dart';
@@ -204,6 +208,8 @@ class _PageEditorState extends ConsumerState<PageEditor> {
           _commands.onInsertLatex,
           enabled: () => _pageShowing,
         ),
+        // Here rather than with the window's: it puts plots on this page.
+        AppCommand.plotter: CommandAction(_openPlotter),
         AppCommand.zoomIn: CommandAction(
           _commands.onZoomIn,
           enabled: () => _pageShowing,
@@ -391,6 +397,9 @@ class _PageEditorState extends ConsumerState<PageEditor> {
   /// Held in fields rather than read through `ref` when saving, because the
   /// final save runs from [dispose], where `ref` may no longer be used.
   AantekeningStore? _store;
+
+  /// The plot last pressed, and when: pressed again soon, it opens.
+  (String, int)? _plotPressed;
   late final Revision _libraryRevision;
   late final Revision _contentsRevision;
   VoidCallback? _unregisterCommands;

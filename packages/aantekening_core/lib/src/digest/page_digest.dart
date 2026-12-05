@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import '../document/elements.dart';
 import '../document/ink.dart';
 import '../document/page_document.dart';
+import '../document/plot_data.dart';
 import '../document/rich_text.dart';
 import '../document/text_tables.dart';
 import '../link/note_link.dart';
@@ -325,6 +326,17 @@ class _DigestBuilder {
   /// A TikZ picture, told of as it is written.
   static String _tikz(String source) => '[TikZ picture]\n$source';
 
+  /// A plot, as its formulas: what it shows, as LaTeX.
+  static String _plot(PlotData plot) {
+    final formulas = <String>[
+      for (final entry in plot.entries)
+        if (entry.latex.trim().isNotEmpty) entry.latex,
+    ];
+    final where = plot.inSpace ? 'in space' : 'in the plane';
+    return '[Plot $where of ${formulas.length == 1 ? 'one formula' : '${formulas.length} formulas'}]\n'
+        '${formulas.join('\n')}';
+  }
+
   DigestItem? _describe(NoteElement element) {
     final link = NoteLink.page(document.id, elementId: element.id);
     final background = element.locked
@@ -368,6 +380,15 @@ class _DigestBuilder {
                 link,
               ),
           ],
+          notes: <String>[...background, ...written],
+        );
+      case PlotElement(:final plot):
+        return DigestItem(
+          elementId: element.id,
+          kind: DigestKind.picture,
+          bounds: element.bounds,
+          visualIds: <String>[?sheet?.id],
+          passages: <DigestPassage>[DigestPassage(_plot(plot), link)],
           notes: <String>[...background, ...written],
         );
       case TikzElement(:final source):

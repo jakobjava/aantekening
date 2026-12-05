@@ -160,27 +160,164 @@ final class PlotWindow {
   int get hashCode => Object.hash(xMin, xMax, yMin, yMax);
 }
 
-/// A plot: its formulas, its sliders and what it shows.
+/// The part of space a plot in three dimensions shows: a box, which what
+/// is plotted is cut off at.
+@immutable
+final class PlotBox {
+  const PlotBox({
+    required this.xMin,
+    required this.xMax,
+    required this.yMin,
+    required this.yMax,
+    required this.zMin,
+    required this.zMax,
+  });
+
+  /// −5 to 5 each way.
+  static const PlotBox standard = PlotBox(
+    xMin: -5,
+    xMax: 5,
+    yMin: -5,
+    yMax: 5,
+    zMin: -5,
+    zMax: 5,
+  );
+
+  final double xMin;
+  final double xMax;
+  final double yMin;
+  final double yMax;
+  final double zMin;
+  final double zMax;
+
+  double get width => xMax - xMin;
+  double get depth => yMax - yMin;
+  double get height => zMax - zMin;
+
+  /// Made [factor] times as large about its middle: smaller than 1, closer
+  /// in.
+  PlotBox zoomed(double factor) {
+    double low(double min, double max) =>
+        (min + max) / 2 + (min - max) / 2 * factor;
+    double high(double min, double max) =>
+        (min + max) / 2 + (max - min) / 2 * factor;
+    return PlotBox(
+      xMin: low(xMin, xMax),
+      xMax: high(xMin, xMax),
+      yMin: low(yMin, yMax),
+      yMax: high(yMin, yMax),
+      zMin: low(zMin, zMax),
+      zMax: high(zMin, zMax),
+    );
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'xMin': xMin,
+    'xMax': xMax,
+    'yMin': yMin,
+    'yMax': yMax,
+    'zMin': zMin,
+    'zMax': zMax,
+  };
+
+  static PlotBox fromJson(Map<String, Object?>? json) {
+    if (json == null) return standard;
+    double read(String name, double fallback) =>
+        readDouble(json, name, fallback);
+    final box = PlotBox(
+      xMin: read('xMin', standard.xMin),
+      xMax: read('xMax', standard.xMax),
+      yMin: read('yMin', standard.yMin),
+      yMax: read('yMax', standard.yMax),
+      zMin: read('zMin', standard.zMin),
+      zMax: read('zMax', standard.zMax),
+    );
+    return box.width > 0 && box.depth > 0 && box.height > 0 ? box : standard;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlotBox &&
+      other.xMin == xMin &&
+      other.xMax == xMax &&
+      other.yMin == yMin &&
+      other.yMax == yMax &&
+      other.zMin == zMin &&
+      other.zMax == zMax;
+
+  @override
+  int get hashCode => Object.hash(xMin, xMax, yMin, yMax, zMin, zMax);
+}
+
+/// Which way a plot in three dimensions is looked at: turned [yaw] about
+/// the z axis, and tilted [pitch] down from level, both in radians.
+@immutable
+final class PlotCamera {
+  const PlotCamera({required this.yaw, required this.pitch});
+
+  /// From in front and to the right, a little from above.
+  static const PlotCamera standard = PlotCamera(yaw: -2.2, pitch: 0.45);
+
+  final double yaw;
+  final double pitch;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'yaw': yaw,
+    'pitch': pitch,
+  };
+
+  static PlotCamera fromJson(Map<String, Object?>? json) => json == null
+      ? standard
+      : PlotCamera(
+          yaw: readDouble(json, 'yaw', standard.yaw),
+          pitch: readDouble(json, 'pitch', standard.pitch),
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlotCamera && other.yaw == yaw && other.pitch == pitch;
+
+  @override
+  int get hashCode => Object.hash(yaw, pitch);
+}
+
+/// A plot: its formulas, its sliders and what it shows — in the plane, or
+/// in space.
 @immutable
 final class PlotData {
   const PlotData({
     this.entries = const <PlotEntry>[],
     this.sliders = const <PlotSlider>[],
     this.window = PlotWindow.standard,
+    this.inSpace = false,
+    this.box = PlotBox.standard,
+    this.camera = PlotCamera.standard,
   });
 
   final List<PlotEntry> entries;
   final List<PlotSlider> sliders;
   final PlotWindow window;
 
+  /// Whether it is plotted in three dimensions, in [box] as seen from
+  /// [camera], rather than in [window] of the plane.
+  final bool inSpace;
+  final PlotBox box;
+  final PlotCamera camera;
+
   PlotData copyWith({
     List<PlotEntry>? entries,
     List<PlotSlider>? sliders,
     PlotWindow? window,
+    bool? inSpace,
+    PlotBox? box,
+    PlotCamera? camera,
   }) => PlotData(
     entries: entries ?? this.entries,
     sliders: sliders ?? this.sliders,
     window: window ?? this.window,
+    inSpace: inSpace ?? this.inSpace,
+    box: box ?? this.box,
+    camera: camera ?? this.camera,
   );
 
   /// The slider called [name], if there is one.
@@ -196,6 +333,11 @@ final class PlotData {
     if (sliders.isNotEmpty)
       'sliders': <Object?>[for (final slider in sliders) slider.toJson()],
     'window': window.toJson(),
+    if (inSpace) ...<String, Object?>{
+      'inSpace': true,
+      'box': box.toJson(),
+      'camera': camera.toJson(),
+    },
   };
 
   static PlotData fromJson(Map<String, Object?> json) => PlotData(
@@ -208,6 +350,9 @@ final class PlotData {
         PlotSlider.fromJson(slider),
     ],
     window: PlotWindow.fromJson(readObjectOrNull(json, 'window')),
+    inSpace: readBool(json, 'inSpace'),
+    box: PlotBox.fromJson(readObjectOrNull(json, 'box')),
+    camera: PlotCamera.fromJson(readObjectOrNull(json, 'camera')),
   );
 
   @override
@@ -215,11 +360,20 @@ final class PlotData {
       other is PlotData &&
       _same(other.entries, entries) &&
       _same(other.sliders, sliders) &&
-      other.window == window;
+      other.window == window &&
+      other.inSpace == inSpace &&
+      other.box == box &&
+      other.camera == camera;
 
   @override
-  int get hashCode =>
-      Object.hash(Object.hashAll(entries), Object.hashAll(sliders), window);
+  int get hashCode => Object.hash(
+    Object.hashAll(entries),
+    Object.hashAll(sliders),
+    window,
+    inSpace,
+    box,
+    camera,
+  );
 
   static bool _same<T>(List<T> a, List<T> b) {
     if (a.length != b.length) return false;

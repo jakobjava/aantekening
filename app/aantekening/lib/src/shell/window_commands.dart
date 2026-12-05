@@ -15,7 +15,6 @@ import '../files/backup_settings.dart';
 import '../files/bin_view.dart';
 import '../files/pdf_export.dart';
 import '../look/appearance.dart';
-import '../plotter/plotter.dart';
 import '../providers.dart';
 import '../search/search_line.dart';
 import '../settings/settings_view.dart';
@@ -158,7 +157,6 @@ Map<AppCommand, CommandAction> windowCommands(
       () => unawaited(showPicker(context, ref, PickerView.timeline)),
       enabled: notesThere,
     ),
-    AppCommand.plotter: CommandAction(() => unawaited(showPlotter(context))),
     AppCommand.newPage: CommandAction(
       () => unawaited(
         createChosenPage(context, ref, sectionId: tab().sectionId!),

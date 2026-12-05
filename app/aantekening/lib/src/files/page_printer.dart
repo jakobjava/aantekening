@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
+import 'package:aantekening_plot/aantekening_plot.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -315,6 +316,15 @@ class PagePrinter {
             if (image != null) {
               layers.add(_Layer.media(element, image, MediaFit.stretch));
             }
+          case PlotElement(:final plot, :final frame):
+            await drawTogether();
+            // Drawn from its formulas at the printout's own resolution.
+            final image = await plotImage(
+              plot,
+              Size(frame.width, frame.height),
+              pixelRatio: scale,
+            );
+            layers.add(_Layer.media(element, image, MediaFit.stretch));
           case InkElement():
             break;
         }

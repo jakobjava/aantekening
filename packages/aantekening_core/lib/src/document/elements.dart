@@ -12,6 +12,7 @@ import '../util/geometry.dart';
 import '../util/json_read.dart';
 import '../util/ulid.dart';
 import 'ink.dart';
+import 'plot_data.dart';
 import 'rich_text.dart';
 
 /// How an image or PDF fills its frame.
@@ -146,6 +147,7 @@ sealed class NoteElement {
       'image' => ImageElement.fromJson(json),
       'pdf' => PdfElement.fromJson(json),
       'tikz' => TikzElement.fromJson(json),
+      'plot' => PlotElement.fromJson(json),
       // A formula or a table on the page by itself, from before they were
       // written in text boxes, is read as a text box holding it; a group,
       // which nothing made, is left out, its members staying.
@@ -824,6 +826,78 @@ final class TikzElement extends NoteElement {
     createdAt: readInt(json, 'createdAt'),
     updatedAt: readInt(json, 'updatedAt'),
     source: readString(json, 'source'),
+    z: readInt(json, 'z'),
+    locked: readBool(json, 'locked'),
+  );
+}
+
+/// A plot on the page: functions drawn from their formulas, in the plane or
+/// in space, filling its frame — drawn again from [plot] whenever it is
+/// shown, so it is as sharp at any size, and opened in the plotter to be
+/// changed.
+final class PlotElement extends NoteElement {
+  const PlotElement({
+    required super.id,
+    required super.frame,
+    required super.createdAt,
+    required super.updatedAt,
+    required this.plot,
+    super.z,
+    super.locked,
+  });
+
+  final PlotData plot;
+
+  @override
+  String get type => 'plot';
+
+  @override
+  void writeSearchText(StringBuffer out) {
+    for (final entry in plot.entries) {
+      if (entry.latex.trim().isNotEmpty) out.writeln(entry.latex);
+    }
+  }
+
+  PlotElement copyWith({
+    Frame? frame,
+    int? z,
+    bool? locked,
+    int? updatedAt,
+    PlotData? plot,
+  }) => PlotElement(
+    id: id,
+    frame: frame ?? this.frame,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    plot: plot ?? this.plot,
+    z: z ?? this.z,
+    locked: locked ?? this.locked,
+  );
+
+  @override
+  PlotElement withFrame(Frame frame) => copyWith(frame: frame);
+
+  @override
+  PlotElement withZ(int z) => copyWith(z: z);
+
+  @override
+  PlotElement withLocked(bool locked) => copyWith(locked: locked);
+
+  @override
+  PlotElement touch(int timestamp) => copyWith(updatedAt: timestamp);
+
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{
+    ...baseJson(),
+    'plot': plot.toJson(),
+  };
+
+  static PlotElement fromJson(Map<String, Object?> json) => PlotElement(
+    id: readString(json, 'id'),
+    frame: Frame.fromJson(readObject(json, 'frame')),
+    createdAt: readInt(json, 'createdAt'),
+    updatedAt: readInt(json, 'updatedAt'),
+    plot: PlotData.fromJson(readObjectOrNull(json, 'plot') ?? const {}),
     z: readInt(json, 'z'),
     locked: readBool(json, 'locked'),
   );

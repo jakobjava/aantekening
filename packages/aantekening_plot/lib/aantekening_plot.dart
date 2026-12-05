@@ -10,4 +10,6 @@ export 'src/plot_graph.dart';
 export 'src/plot_view.dart';
 export 'src/program.dart';
 export 'src/sampler.dart';
+export 'src/space.dart';
+export 'src/space_view.dart';
 export 'src/trace.dart';

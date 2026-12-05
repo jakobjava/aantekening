@@ -47,6 +47,27 @@ enum PlotKind {
   /// `y < x²`, `x ≥ 1`, `x² + y² ≤ 4`: the region where it holds, shaded
   /// within its edge, which is dashed where the edge is not in it.
   inequality,
+
+  /// In space, `z = f(x, y)` — or x of y and z, or y of x and z, as
+  /// [PlotItem.axis] says.
+  surface,
+
+  /// In space, `(x(u, v), y(u, v), z(u, v))`.
+  surfaceOfUV,
+
+  /// In space, `(x(t), y(t), z(t))`.
+  curveInSpace,
+
+  /// In space, `(1, 2, 3)`, or several.
+  pointsInSpace,
+
+  /// In space, an equation in x, y and z: `x² + y² + z² = 4`, drawn where
+  /// its two sides are equal.
+  surfaceOfEquation,
+
+  /// In space, the solid where an inequality holds: `x² + y² + z² < 4`,
+  /// within the surface where its sides are equal and the box's walls.
+  volume,
 }
 
 /// How an inequality is drawn: as a curve of x with the region above or
@@ -82,6 +103,9 @@ final class PlotItem {
     this.value,
     this.error,
     this.inequality,
+    this.third,
+    this.axis = 2,
+    this.pointsInSpace = const <(Expr, Expr, Expr)>[],
   });
 
   /// Its place among the plot's entries.
@@ -109,8 +133,20 @@ final class PlotItem {
   /// How it is drawn, for an inequality.
   final PlotInequality? inequality;
 
+  /// z of t, or of u and v, in space.
+  final Program? third;
+
+  /// Which coordinate a surface's formula gives — 0 for x, 1 for y, 2 for
+  /// z — over the other two, in order.
+  final int axis;
+
+  /// Its points, in space.
+  final List<(Expr, Expr, Expr)> pointsInSpace;
+
   bool get draws =>
-      program != null || (kind == PlotKind.points && points.isNotEmpty);
+      program != null ||
+      (kind == PlotKind.points && points.isNotEmpty) ||
+      (kind == PlotKind.pointsInSpace && pointsInSpace.isNotEmpty);
 }
 
 /// The slots of the variables a plot is worked out over, before its
@@ -121,8 +157,13 @@ abstract final class PlotSlots {
   static const int t = 2;
   static const int theta = 3;
 
+  /// In space: z, and what a surface's u and v are.
+  static const int z = 4;
+  static const int u = 5;
+  static const int v = 6;
+
   /// The first slider's.
-  static const int sliders = 4;
+  static const int sliders = 7;
 }
 
 /// A plot's formulas, read and compiled, and the sliders' values to work
@@ -150,7 +191,10 @@ final class PlotGraph {
   int get slots => PlotSlots.sliders + sliderValues.length;
 
   /// Every variable's value: 0 for those plotted over, the sliders'.
-  List<double> get values => <double>[0, 0, 0, 0, ...sliderValues];
+  List<double> get values => <double>[
+    for (var slot = 0; slot < PlotSlots.sliders; slot++) 0,
+    ...sliderValues,
+  ];
 
   /// Sets the slider [name] to [value], saying whether there is one.
   bool setSlider(String name, double value) {
@@ -200,7 +244,13 @@ final class _Reader {
   final Map<String, Expr> _compiled = <String, Expr>{};
   final Set<String> _compiling = <String>{};
 
-  static const Set<String> _plotted = <String>{'x', 'y', 'r', 't', 'θ'};
+  /// The names plotted over, which are never sliders.
+  late final Set<String> _plotted = data.inSpace
+      ? const <String>{'x', 'y', 'z', 't', 'u', 'v'}
+      : const <String>{'x', 'y', 'r', 't', 'θ'};
+
+  /// How many coordinates a point has.
+  late final int _coordinates = data.inSpace ? 3 : 2;
 
   PlotGraph read() {
     for (final entry in data.entries) {
@@ -235,7 +285,10 @@ final class _Reader {
       }
       final name = nameOf(left);
       if (name == null || _plotted.contains(name)) return;
-      if (_mentionsPlotted(right) || isPoints(right)) return;
+      if (_mentionsPlotted(right) ||
+          isPoints(right, coordinates: _coordinates)) {
+        return;
+      }
       final literal = literalOf(right);
       if (literal != null && !_sliderNames.contains(name)) {
         _sliderNames.add(name);
@@ -359,7 +412,8 @@ final class _Reader {
   }
 
   PlotItem _read(int index, MathNode tree) {
-    tree = pointsIn(tree);
+    tree = pointsIn(tree, coordinates: _coordinates);
+    if (data.inSpace) return _inSpace(index, tree);
     Expr compile(MathNode node, Map<String, int> plotted) =>
         Compiler(_scope(plotted)).compile(node);
     const ofX = <String, int>{'x': PlotSlots.x};
@@ -403,31 +457,10 @@ final class _Reader {
         final rightName = nameOf(right);
         final leftNames = namesIn(left);
         final rightNames = namesIn(right);
-        if (leftName != null && !_plotted.contains(leftName)) {
-          if (!_mentionsPlotted(right)) {
-            if (_sliderNames.contains(leftName) && literalOf(right) != null) {
-              return PlotItem(
-                index: index,
-                kind: PlotKind.slider,
-                name: leftName,
-                value: Var(
-                  PlotSlots.sliders + _sliderNames.indexOf(leftName),
-                  leftName,
-                ),
-              );
-            }
-            final value = _value(leftName);
-            if (value == null) {
-              // Compiled again for its error.
-              compile(right, const <String, int>{});
-            }
-            return PlotItem(
-              index: index,
-              kind: PlotKind.value,
-              name: leftName,
-              value: value,
-            );
-          }
+        if (leftName != null &&
+            !_plotted.contains(leftName) &&
+            !_mentionsPlotted(right)) {
+          return _setting(index, leftName, right);
         }
         if (leftName == 'y' && !rightNames.contains('y')) {
           return _graph(index, PlotKind.graphOfX, compile(right, ofX));
@@ -476,6 +509,211 @@ final class _Reader {
         final value = compile(tree, const <String, int>{});
         return PlotItem(index: index, kind: PlotKind.value, value: value);
     }
+  }
+
+  /// `a = 2`, a slider, or `b = 2a`, a value.
+  PlotItem _setting(int index, String name, MathNode right) {
+    if (_sliderNames.contains(name) && literalOf(right) != null) {
+      return PlotItem(
+        index: index,
+        kind: PlotKind.slider,
+        name: name,
+        value: Var(PlotSlots.sliders + _sliderNames.indexOf(name), name),
+      );
+    }
+    final value = _value(name);
+    if (value == null) {
+      // Compiled again for its error.
+      Compiler(_scope(const <String, int>{})).compile(right);
+    }
+    return PlotItem(
+      index: index,
+      kind: PlotKind.value,
+      name: name,
+      value: value,
+    );
+  }
+
+  /// A formula of a plot in space.
+  PlotItem _inSpace(int index, MathNode tree) {
+    Expr compile(MathNode node, Map<String, int> plotted) =>
+        Compiler(_scope(plotted)).compile(node);
+    const ofXY = <String, int>{'x': PlotSlots.x, 'y': PlotSlots.y};
+    const ofYZ = <String, int>{'y': PlotSlots.y, 'z': PlotSlots.z};
+    const ofXZ = <String, int>{'x': PlotSlots.x, 'z': PlotSlots.z};
+    PlotItem surface(int axis, Expr expr, {String? name}) => PlotItem(
+      index: index,
+      kind: PlotKind.surface,
+      axis: axis,
+      name: name,
+      program: _program(expr),
+    );
+
+    switch (tree) {
+      case BinaryNode(operatorLatex: '=', :final left, :final right):
+        if (_functionHead(left) case (final name, final parameters)?) {
+          if (parameters.length != 2) {
+            return PlotItem(index: index, kind: PlotKind.function, name: name);
+          }
+          // Drawn over x and y, whatever its parameters are called.
+          final body = Compiler(
+            _scope(ofXY).binding(<String, Expr>{
+              parameters[0]: const Var(PlotSlots.x, 'x'),
+              parameters[1]: const Var(PlotSlots.y, 'y'),
+            }),
+          ).compile(right);
+          return surface(2, body, name: name);
+        }
+        final leftName = nameOf(left);
+        if (leftName != null &&
+            !_plotted.contains(leftName) &&
+            isPoints(right, coordinates: 3)) {
+          final named = _inSpace(index, pointsIn(right, coordinates: 3));
+          return PlotItem(
+            index: index,
+            kind: named.kind,
+            name: leftName,
+            program: named.program,
+            second: named.second,
+            third: named.third,
+            pointsInSpace: named.pointsInSpace,
+          );
+        }
+        if (leftName != null &&
+            !_plotted.contains(leftName) &&
+            !namesIn(right).any(_plotted.contains)) {
+          return _setting(index, leftName, right);
+        }
+        final rightName = nameOf(right);
+        final leftNames = namesIn(left);
+        final rightNames = namesIn(right);
+        for (final (axis, name, over)
+            in const <(int, String, Map<String, int>)>[
+              (2, 'z', ofXY),
+              (0, 'x', ofYZ),
+              (1, 'y', ofXZ),
+            ]) {
+          if (leftName == name && !rightNames.contains(name)) {
+            return surface(axis, compile(right, over));
+          }
+          if (rightName == name && !leftNames.contains(name)) {
+            return surface(axis, compile(left, over));
+          }
+        }
+        const ofXYZ = <String, int>{
+          'x': PlotSlots.x,
+          'y': PlotSlots.y,
+          'z': PlotSlots.z,
+        };
+        return PlotItem(
+          index: index,
+          kind: PlotKind.surfaceOfEquation,
+          program: _program(
+            op2(Fn2.sub, compile(left, ofXYZ), compile(right, ofXYZ)),
+          ),
+        );
+      case BinaryNode(:final operatorLatex, :final left, :final right)
+          when _inequalities.containsKey(operatorLatex):
+        if (isComparison(left) || isComparison(right)) {
+          throw const PlotError(
+            'An inequality has two sides: z < x², not 0 < z < x².',
+          );
+        }
+        final (strict, leftSmaller) = _inequalities[operatorLatex]!;
+        final (small, large) = leftSmaller ? (left, right) : (right, left);
+        const ofXYZ = <String, int>{
+          'x': PlotSlots.x,
+          'y': PlotSlots.y,
+          'z': PlotSlots.z,
+        };
+        // Within it, the smaller side less the larger is below 0.
+        return PlotItem(
+          index: index,
+          kind: PlotKind.volume,
+          program: _program(
+            op2(Fn2.sub, compile(small, ofXYZ), compile(large, ofXYZ)),
+          ),
+          inequality: PlotInequality(
+            along: PlotKind.surfaceOfEquation,
+            below: true,
+            strict: strict,
+          ),
+        );
+      case FencedNode(left: '(', child: ListNode()):
+        return _triples(index, <MathNode>[tree]);
+      case ListNode(:final items)
+          when items.every(
+            (item) => item is FencedNode && item.child is ListNode,
+          ):
+        return _triples(index, items);
+      default:
+        final names = namesIn(tree);
+        if (names.contains('z')) {
+          throw const PlotError('A surface is z = f(x, y): put = in it.');
+        }
+        if (names.contains('x') || names.contains('y')) {
+          return surface(2, compile(tree, ofXY));
+        }
+        final value = compile(tree, const <String, int>{});
+        return PlotItem(index: index, kind: PlotKind.value, value: value);
+    }
+  }
+
+  /// `(x(t), y(t), z(t))`, `(x(u, v), y(u, v), z(u, v))`, or points in
+  /// space.
+  PlotItem _triples(int index, List<MathNode> groups) {
+    final items = <List<MathNode>>[
+      for (final group in groups)
+        switch (group) {
+          FencedNode(child: ListNode(:final items)) => items,
+          _ => const <MathNode>[],
+        },
+    ];
+    if (items.any((triple) => triple.length != 3)) {
+      throw const PlotError(
+        'A point in space has three coordinates: (1, 2, 3).',
+      );
+    }
+    bool uses(String name) => items.any(
+      (triple) => triple.any((part) => namesIn(part).contains(name)),
+    );
+    final Map<String, int> over;
+    final PlotKind kind;
+    if (uses('u') || uses('v')) {
+      over = const <String, int>{'u': PlotSlots.u, 'v': PlotSlots.v};
+      kind = PlotKind.surfaceOfUV;
+    } else if (uses('t')) {
+      over = const <String, int>{'t': PlotSlots.t};
+      kind = PlotKind.curveInSpace;
+    } else {
+      final scope = _scope(const <String, int>{});
+      return PlotItem(
+        index: index,
+        kind: PlotKind.pointsInSpace,
+        pointsInSpace: <(Expr, Expr, Expr)>[
+          for (final triple in items)
+            (
+              Compiler(scope).compile(triple[0]),
+              Compiler(scope).compile(triple[1]),
+              Compiler(scope).compile(triple[2]),
+            ),
+        ],
+      );
+    }
+    if (items.length != 1) {
+      throw const PlotError(
+        'A curve or a surface is one triple: (cos t, sin t, t).',
+      );
+    }
+    final triple = items.single;
+    Program part(int i) => _program(Compiler(_scope(over)).compile(triple[i]));
+    return PlotItem(
+      index: index,
+      kind: kind,
+      program: part(0),
+      second: part(1),
+      third: part(2),
+    );
   }
 
   /// The inequalities, by their LaTeX: whether each is strict, and whether
@@ -697,25 +935,30 @@ void _walkSequence(
   }
 }
 
-/// [node] with a point typed with a comma and no space, `(1,2)`, read as a
-/// point — where a point is what is typed: the whole formula, a list of
-/// points, or what a name is set to. The maths typing reads `1,2` as the
-/// number 1.2, as a decimal comma, which elsewhere it is.
-MathNode pointsIn(MathNode node) {
+/// [node] with a point typed with commas and no spaces, `(1,2)`, read as
+/// a point of [coordinates] — where a point is what is typed: the whole
+/// formula, a list of points, or what a name is set to. The maths typing
+/// reads `1,2` as the number 1.2, as a decimal comma, which elsewhere it
+/// is; within a point, only where that makes the point as long as it is.
+MathNode pointsIn(MathNode node, {int coordinates = 2}) {
   MathNode one(MathNode node) {
-    if (node case FencedNode(
-      left: '(',
-      :final right,
-      child: NumberNode(:final text),
-    )) {
-      final parts = text.split(',');
-      if (parts.length == 2 &&
-          parts.every((part) => double.tryParse(part) != null)) {
-        return FencedNode(
-          '(',
-          right,
-          ListNode(<MathNode>[NumberNode(parts[0]), NumberNode(parts[1])]),
-        );
+    if (node case FencedNode(left: '(', :final right, :final child)) {
+      final items = child is ListNode ? child.items : <MathNode>[child];
+      if (items.length == coordinates) return node;
+      final split = <MathNode>[];
+      for (final item in items) {
+        if (item case NumberNode(:final text) when text.contains(',')) {
+          final parts = text.split(',');
+          if (!parts.every((part) => double.tryParse(part) != null)) {
+            return node;
+          }
+          split.addAll(parts.map(NumberNode.new));
+        } else {
+          split.add(item);
+        }
+      }
+      if (split.length == coordinates) {
+        return FencedNode('(', right, ListNode(split));
       }
     }
     return node;
@@ -728,10 +971,11 @@ MathNode pointsIn(MathNode node) {
 }
 
 /// Whether [node] is a point or points: `(1, 2)`, `(a, b), (3, 4)`.
-bool isPoints(MathNode node) {
-  final points = pointsIn(node);
+bool isPoints(MathNode node, {int coordinates = 2}) {
+  final points = pointsIn(node, coordinates: coordinates);
   return switch (points) {
-    FencedNode(left: '(', child: ListNode(:final items)) => items.length == 2,
+    FencedNode(left: '(', child: ListNode(:final items)) =>
+      items.length == coordinates,
     ListNode(:final items) => items.every(
       (item) => item is FencedNode && item.child is ListNode,
     ),

@@ -238,6 +238,12 @@ extension _Keys on _PageEditorState {
             'Edit TikZ source',
             run: () => unawaited(_editTikz(picture.id)),
           ),
+        if (selected.length == 1 && selected.single is PlotElement)
+          KeyAction(
+            'T',
+            'Edit plot',
+            run: () => unawaited(_editPlot(selected.single.id)),
+          ),
         if (pictures.isNotEmpty)
           KeyAction(
             'B',

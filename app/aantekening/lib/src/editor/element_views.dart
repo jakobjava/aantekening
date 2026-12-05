@@ -3,6 +3,7 @@ library;
 
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_math/aantekening_math.dart';
+import 'package:aantekening_plot/aantekening_plot.dart';
 import 'package:flutter/material.dart';
 
 import 'media_views.dart';
@@ -34,6 +35,7 @@ class CanvasElementView extends StatelessWidget {
         (final ImageElement a, final ImageElement b) =>
           a.assetId == b.assetId && a.fit == b.fit,
         (final TikzElement a, final TikzElement b) => a.source == b.source,
+        (final PlotElement a, final PlotElement b) => a.plot == b.plot,
         _ => false,
       };
 
@@ -63,6 +65,10 @@ class CanvasElementView extends StatelessWidget {
             ),
           ),
         ),
+      ),
+      // Drawn again from its formulas, as sharp at any size.
+      PlotElement(:final plot) => RepaintBoundary(
+        child: PlotPicture(data: plot),
       ),
       // Text boxes are built by the page editor; ink is painted by the
       // canvas.

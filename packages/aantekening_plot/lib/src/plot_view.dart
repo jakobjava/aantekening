@@ -18,6 +18,7 @@ import 'package:flutter/widgets.dart';
 import 'interest.dart';
 import 'plot_graph.dart';
 import 'sampler.dart';
+import 'space_view.dart';
 import 'trace.dart';
 
 /// [window] made as tall, for [size], as its x and y are drawn at the same
@@ -72,6 +73,127 @@ final class PlotColors {
 /// rests, so nothing else is built again at each frame of it.
 ///
 /// [repaint] redraws it without anything built again: a slider dragged.
+/// [data] painted onto [canvas] in [size], in the plane or in space, as its
+/// view draws it where it was left — read as [graph], if it has been: for a
+/// page printed, or a picture.
+void paintPlot(
+  Canvas canvas,
+  Size size,
+  PlotData data, {
+  PlotGraph? graph,
+  PlotColors colors = PlotColors.paperColors,
+  TextScaler textScaler = TextScaler.noScaling,
+}) {
+  final read = graph ?? PlotGraph.of(data);
+  if (data.inSpace) {
+    paintSpace(
+      canvas,
+      size,
+      data,
+      read,
+      colors: colors,
+      textScaler: textScaler,
+    );
+    return;
+  }
+  final labels = _Labels();
+  _PlotPainter(
+    drawn: PlotDrawn(),
+    data: data,
+    graph: read,
+    window: squareWindow(data.window, size),
+    sampler: PlotSampler(),
+    labels: labels,
+    colors: colors,
+    textScaler: textScaler,
+  ).paint(canvas, size);
+  labels.dispose();
+}
+
+/// [data] as a picture [size] large, [pixelRatio] pixels to each unit of
+/// it.
+Future<ui.Image> plotImage(
+  PlotData data,
+  Size size, {
+  double pixelRatio = 2,
+  PlotColors colors = PlotColors.paperColors,
+}) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)..scale(pixelRatio);
+  paintPlot(canvas, size, data, colors: colors);
+  final picture = recorder.endRecording();
+  try {
+    return await picture.toImage(
+      (size.width * pixelRatio).ceil(),
+      (size.height * pixelRatio).ceil(),
+    );
+  } finally {
+    picture.dispose();
+  }
+}
+
+/// A plot of [data] that is only looked at, as it stands on a page: drawn
+/// where it was left, in the plane or in space, read again only as its
+/// formulas change.
+class PlotPicture extends StatefulWidget {
+  const PlotPicture({
+    required this.data,
+    this.colors = PlotColors.paperColors,
+    super.key,
+  });
+
+  final PlotData data;
+  final PlotColors colors;
+
+  @override
+  State<PlotPicture> createState() => _PlotPictureState();
+}
+
+class _PlotPictureState extends State<PlotPicture> {
+  PlotGraph? _graph;
+  PlotData? _readFrom;
+
+  PlotGraph get _read {
+    final data = widget.data;
+    final read = _readFrom;
+    if (_graph == null ||
+        read == null ||
+        read.inSpace != data.inSpace ||
+        !identical(read.entries, data.entries) &&
+            !_sameEntries(read.entries, data.entries)) {
+      _graph = PlotGraph.of(data);
+    }
+    _readFrom = data;
+    return _graph!;
+  }
+
+  static bool _sameEntries(List<PlotEntry> a, List<PlotEntry> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final graph = _read;
+    return widget.data.inSpace
+        ? SpaceView(
+            data: widget.data,
+            graph: graph,
+            colors: widget.colors,
+            interactive: false,
+          )
+        : PlotView(
+            data: widget.data,
+            graph: graph,
+            colors: widget.colors,
+            interactive: false,
+          );
+  }
+}
+
 /// Moves a [PlotView] from outside it: its zoom buttons.
 class PlotViewController {
   _PlotViewState? _view;

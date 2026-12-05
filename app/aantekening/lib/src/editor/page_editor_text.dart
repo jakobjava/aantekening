@@ -101,6 +101,7 @@ extension _TextEditing on _PageEditorState {
   }
 
   void _onCanvasPress(NoteElement? hit) {
+    _pressedForPlot(hit);
     // Pressed anywhere, what was picked of a PDF page's text is let go of.
     _pdfPick.value = null;
     // Paper pressed with the select tool is not yet known to leave the box: a

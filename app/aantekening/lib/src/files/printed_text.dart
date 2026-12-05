@@ -144,6 +144,16 @@ Future<List<PrintedLine>> printedText(
           ]);
       case TikzElement(:final source):
         out.addAll(_stacked(source, element));
+      case PlotElement(:final plot):
+        out.addAll(
+          _stacked(
+            <String>[
+              for (final entry in plot.entries)
+                if (entry.latex.trim().isNotEmpty) entry.latex,
+            ].join('\n'),
+            element,
+          ),
+        );
       case TextElement():
         out.addAll(linesOf[id] ?? const <PrintedLine>[]);
       case InkElement() || null:

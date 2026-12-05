@@ -184,6 +184,7 @@ abstract final class SelectionHandles {
     ImageElement() ||
     PdfElement() ||
     TikzElement() ||
+    PlotElement() ||
     InkElement() => ResizeBehavior.proportional,
   };
 

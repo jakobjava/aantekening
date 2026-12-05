@@ -38,9 +38,14 @@ const List<Color> plotColors = <Color>[
 ];
 
 /// The plot the plotter shows, kept between sessions: what was being
-/// plotted is there again the next time it opens.
+/// plotted is there again the next time it opens — in the plane and in
+/// space each, and which of them was shown.
 class PlotterController extends Notifier<PlotData> {
-  static const String _key = 'plotter.plot';
+  static const String _planeKey = 'plotter.plot';
+  static const String _spaceKey = 'plotter.space';
+  static const String _inSpaceKey = 'plotter.inSpace';
+
+  static String _keyOf(PlotData data) => data.inSpace ? _spaceKey : _planeKey;
 
   /// How long after the last change it is saved.
   static const Duration _settle = Duration(milliseconds: 400);
@@ -51,13 +56,38 @@ class PlotterController extends Notifier<PlotData> {
     entries: <PlotEntry>[PlotEntry(latex: '', color: 0xFF2D70B3)],
   );
 
+  /// One empty formula, in space.
+  static const PlotData blankInSpace = PlotData(
+    entries: <PlotEntry>[PlotEntry(latex: '', color: 0xFF2D70B3)],
+    inSpace: true,
+  );
+
   @override
   PlotData build() {
     ref.onDispose(() => _saving?.cancel());
-    final saved = ref.preference(_key);
-    if (saved is! Map) return blank;
+    final inSpace = ref.preference(_inSpaceKey) == true;
+    return _read(ref.preference(inSpace ? _spaceKey : _planeKey), inSpace);
+  }
+
+  static PlotData _read(Object? saved, bool inSpace) {
+    final empty = inSpace ? blankInSpace : blank;
+    if (saved is! Map) return empty;
     final data = PlotData.fromJson(saved.cast<String, Object?>());
-    return data.entries.isEmpty ? blank : data;
+    return data.entries.isEmpty ? empty : data.copyWith(inSpace: inSpace);
+  }
+
+  /// Shows the plot in space, or the one in the plane: each as it was
+  /// left.
+  void setInSpace(bool inSpace) {
+    if (state.inSpace == inSpace) return;
+    _saving?.cancel();
+    ref
+      ..savePreference(_keyOf(state), state.toJson())
+      ..savePreference(_inSpaceKey, inSpace ? true : null);
+    final saved = ref
+        .read(preferencesProvider)
+        .value?[inSpace ? _spaceKey : _planeKey];
+    state = _read(saved, inSpace);
   }
 
   /// Makes [data] the plot, saved once changes settle — a plot panned is
@@ -65,7 +95,10 @@ class PlotterController extends Notifier<PlotData> {
   void _set(PlotData data) {
     state = data;
     _saving?.cancel();
-    _saving = Timer(_settle, () => ref.savePreference(_key, data.toJson()));
+    _saving = Timer(
+      _settle,
+      () => ref.savePreference(_keyOf(data), data.toJson()),
+    );
   }
 
   void _entries(List<PlotEntry> Function(List<PlotEntry> entries) change) =>
@@ -125,7 +158,11 @@ class PlotterController extends Notifier<PlotData> {
   );
 
   /// Everything taken away: one empty formula, the plane as it starts.
-  void clear() => _set(blank);
+  void clear() => _set(state.inSpace ? blankInSpace : blank);
+
+  /// The box and the view of a plot in space.
+  void setSpace(PlotBox box, PlotCamera camera) =>
+      _set(state.copyWith(box: box, camera: camera));
 
   /// The colour least used among [entries], the first of those.
   static Color nextColor(List<PlotEntry> entries) {
@@ -148,8 +185,63 @@ final plotterProvider = NotifierProvider<PlotterController, PlotData>(
 );
 
 /// Opens the plotter.
-Future<void> showPlotter(BuildContext context) =>
-    showAppDialog<void>(context: context, builder: (_) => const Plotter());
+/// Puts a plot on the page: drawn from its formulas, or, [asPicture], as a
+/// picture of it as it is shown, [size] large.
+typedef PlotInsert = Future<void> Function(
+  PlotData plot, {
+  required bool asPicture,
+  required Size size,
+});
+
+/// Opens the plotter; with [onInsert], what is plotted can be put on the
+/// page.
+Future<void> showPlotter(BuildContext context, {PlotInsert? onInsert}) =>
+    showAppDialog<void>(
+      context: context,
+      builder: (_) => Plotter(onInsert: onInsert),
+    );
+
+/// Opens [plot], a plot on the page, in the plotter, telling [onChanged]
+/// of every change made to it there.
+Future<void> editPlot(
+  BuildContext context, {
+  required PlotData plot,
+  required ValueChanged<PlotData> onChanged,
+}) => showAppDialog<void>(
+  context: context,
+  builder: (_) => ProviderScope(
+    overrides: [
+      plotterProvider.overrideWith(() => _PlotOnPage(plot, onChanged)),
+    ],
+    child: const Plotter(onPage: true),
+  ),
+);
+
+/// The plot of an element on the page, in the plotter: changed there, it
+/// is changed on the page, rather than kept as the plotter's own.
+class _PlotOnPage extends PlotterController {
+  _PlotOnPage(this._plot, this._onChanged);
+
+  final PlotData _plot;
+  final ValueChanged<PlotData> _onChanged;
+
+  @override
+  PlotData build() => _plot.entries.isEmpty
+      ? (_plot.inSpace
+            ? PlotterController.blankInSpace
+            : PlotterController.blank)
+      : _plot;
+
+  @override
+  void _set(PlotData data) {
+    state = data;
+    _onChanged(data);
+  }
+
+  /// The same formulas, drawn in the plane or in space.
+  @override
+  void setInSpace(bool inSpace) => _set(state.copyWith(inSpace: inSpace));
+}
 
 /// [latex] as it is typed in [syntax].
 String plotSourceOf(String latex, MathMode syntax) =>
@@ -196,7 +288,13 @@ String plotResult(double value) {
 
 /// The plotter itself: the formulas down its side, the plot beside them.
 class Plotter extends ConsumerStatefulWidget {
-  const Plotter({super.key});
+  const Plotter({this.onInsert, this.onPage = false, super.key});
+
+  /// Puts what is plotted on the page; null where there is no page.
+  final PlotInsert? onInsert;
+
+  /// Whether it shows a plot on the page, which it changes there.
+  final bool onPage;
 
   @override
   ConsumerState<Plotter> createState() => _PlotterState();
@@ -231,11 +329,35 @@ class _PlotterState extends ConsumerState<Plotter> {
     super.dispose();
   }
 
+  /// How large the plot is shown.
+  Size _viewSize = const Size(640, 400);
+
+  /// Puts [data] on the page — as it is shown, with the view where it was
+  /// left — and goes.
+  Future<void> _insert(
+    PlotInsert insert,
+    PlotData data, {
+    required bool asPicture,
+  }) async {
+    // A view moved a moment ago is not yet told.
+    final shown = ref.read(plotterProvider);
+    final navigator = Navigator.of(context);
+    await insert(shown, asPicture: asPicture, size: _viewSize);
+    if (mounted) navigator.pop();
+  }
+
   /// Zooms the plot from its buttons.
   final PlotViewController _view = PlotViewController();
 
   /// Whether what can be typed is shown over the plot.
   bool _reference = false;
+
+  /// Zooms the plot in space from its buttons.
+  final SpaceViewController _space = SpaceViewController();
+
+  /// Whether the plot shown is in space: its rows are made again when it
+  /// changes.
+  bool? _shownInSpace;
 
   /// How far a touchpad's pan moves the plot, as it moves the page.
   final double _trackpadPanScale = trackpadPanScale();
@@ -315,6 +437,16 @@ class _PlotterState extends ConsumerState<Plotter> {
   Widget build(BuildContext context) {
     final data = ref.watch(plotterProvider);
     final syntax = ref.watch(mathSyntaxProvider);
+    if (data.inSpace != _shownInSpace) {
+      // Another plot's rows: none of the last one's stays.
+      _shownInSpace = data.inSpace;
+      _ids.clear();
+      for (final node in _focus.values) {
+        node.dispose();
+      }
+      _focus.clear();
+      _dragging = null;
+    }
     _fit(data.entries.length);
     final graph = _read(data);
     final tones = context.tones;
@@ -338,8 +470,25 @@ class _PlotterState extends ConsumerState<Plotter> {
             children: <Widget>[
               PaneDragArea(
                 child: PaneHeader(
-                  title: 'Plotter',
-                  options: const MathSyntaxToggle(),
+                  title: widget.onPage ? 'Plot on the page' : 'Plotter',
+                  options: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      ChoiceRow<bool>(
+                        choices: const <bool>[false, true],
+                        selected: data.inSpace,
+                        compact: true,
+                        labelOf: (inSpace) => inSpace ? '3D' : '2D',
+                        tooltipOf: (inSpace) => inSpace
+                            ? 'In space: surfaces, volumes, curves and '
+                                  'points in three dimensions'
+                            : 'In the plane',
+                        onSelected: _plot.setInSpace,
+                      ),
+                      const SizedBox(width: 10),
+                      const MathSyntaxToggle(),
+                    ],
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
@@ -365,6 +514,34 @@ class _PlotterState extends ConsumerState<Plotter> {
                           _focusRow(0);
                         },
                       ),
+                      if (widget.onInsert case final insert?) ...<Widget>[
+                        const SizedBox(width: 8),
+                        PillButton(
+                          'Put on page',
+                          lit: true,
+                          tooltip:
+                              'Drawn from its formulas, opened here '
+                              'again with a double click',
+                          onPressed: () => unawaited(
+                            _insert(insert, data, asPicture: false),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        PillButton(
+                          'As picture',
+                          tooltip: 'A picture of it as it is shown',
+                          onPressed: () =>
+                              unawaited(_insert(insert, data, asPicture: true)),
+                        ),
+                      ],
+                      if (widget.onPage) ...<Widget>[
+                        const SizedBox(width: 8),
+                        PillButton(
+                          'Done',
+                          lit: true,
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -424,33 +601,63 @@ class _PlotterState extends ConsumerState<Plotter> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: <Widget>[
-                            PlotView(
-                              data: data,
-                              graph: graph,
-                              repaint: _sliding,
-                              onWindow: _plot.setWindow,
-                              trackpadPanScale: _trackpadPanScale,
-                              touchpadFingers: touchpadFingers,
-                              controller: _view,
-                              readoutStyle: TextStyle(
-                                fontFamily: InterfaceFont.mono.family,
-                                fontSize: 12.5,
-                              ),
+                            // How large the plot is shown, for a picture
+                            // of it.
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                _viewSize = constraints.biggest;
+                                return const SizedBox.shrink();
+                              },
                             ),
+                            if (data.inSpace)
+                              SpaceView(
+                                data: data,
+                                graph: graph,
+                                repaint: _sliding,
+                                onSpace: _plot.setSpace,
+                                trackpadPanScale: _trackpadPanScale,
+                                touchpadFingers: touchpadFingers,
+                                controller: _space,
+                                labelStyle: TextStyle(
+                                  fontFamily: InterfaceFont.mono.family,
+                                  fontSize: 11.5,
+                                ),
+                              )
+                            else
+                              PlotView(
+                                data: data,
+                                graph: graph,
+                                repaint: _sliding,
+                                onWindow: _plot.setWindow,
+                                trackpadPanScale: _trackpadPanScale,
+                                touchpadFingers: touchpadFingers,
+                                controller: _view,
+                                readoutStyle: TextStyle(
+                                  fontFamily: InterfaceFont.mono.family,
+                                  fontSize: 12.5,
+                                ),
+                              ),
                             Positioned(
                               top: 10,
                               right: 10,
                               child: _ZoomControls(
-                                onIn: () => _view.zoom(1.6),
-                                onOut: () => _view.zoom(1 / 1.6),
-                                onWhole: () => _view.show(PlotWindow.standard),
+                                inSpace: data.inSpace,
+                                onIn: () => data.inSpace
+                                    ? _space.zoom(1.4)
+                                    : _view.zoom(1.6),
+                                onOut: () => data.inSpace
+                                    ? _space.zoom(1 / 1.4)
+                                    : _view.zoom(1 / 1.6),
+                                onWhole: () => data.inSpace
+                                    ? _space.reset()
+                                    : _view.show(PlotWindow.standard),
                               ),
                             ),
                             if (_reference)
-                              const Positioned(
+                              Positioned(
                                 left: 10,
                                 top: 10,
-                                child: _Notation(),
+                                child: _Notation(inSpace: data.inSpace),
                               ),
                           ],
                         ),
@@ -924,11 +1131,15 @@ class _NewRow extends StatelessWidget {
 /// plot's paper, as the plot is drawn.
 class _ZoomControls extends StatelessWidget {
   const _ZoomControls({
+    required this.inSpace,
     required this.onIn,
     required this.onOut,
     required this.onWhole,
   });
 
+  /// Whether they zoom a plot in space, whose whole view is its box and
+  /// the way it is looked at as they start.
+  final bool inSpace;
   final VoidCallback onIn;
   final VoidCallback onOut;
   final VoidCallback onWhole;
@@ -969,7 +1180,13 @@ class _ZoomControls extends StatelessWidget {
             const SizedBox(width: 34, child: Divider(height: 1)),
             button(AppIcon.zoomOut, 'Zoom out', onOut),
             const SizedBox(width: 34, child: Divider(height: 1)),
-            button(AppIcon.fitPage, 'Whole view: −10 to 10 across', onWhole),
+            button(
+              AppIcon.fitPage,
+              inSpace
+                  ? 'Whole view: −5 to 5 each way, from the front'
+                  : 'Whole view: −10 to 10 across',
+              onWhole,
+            ),
           ],
         ),
       ),
@@ -979,7 +1196,23 @@ class _ZoomControls extends StatelessWidget {
 
 /// What can be typed, as it is typed in Simple: shown over the plot.
 class _Notation extends StatelessWidget {
-  const _Notation();
+  const _Notation({required this.inSpace});
+
+  final bool inSpace;
+
+  static const List<(String, String)> _space = <(String, String)>[
+    ('z = x^2 - y^2', 'a surface over x and y'),
+    ('x = y z,  y = sin(x) z', 'over the other two'),
+    ('f(x, y) = e^(-x^2-y^2)', 'a function, drawn'),
+    ('(cos u sin v, sin u sin v, cos v)', 'a surface in u, v: 0 to 2π'),
+    ('(cos t, sin t, t/4)', 'a curve in t: 0 to 2π'),
+    ('x^2 + y^2 + z^2 = 4', 'an equation: its surface'),
+    ('5cos(x) + 3cos(y) + cos(z) > 7', 'a volume'),
+    ('z <= 1 - x^2 - y^2', 'the solid below a surface'),
+    ('(1, 2, 3), (0, 0, 0)', 'points'),
+    ('a = 2', 'a slider'),
+    ('d/dx, int_a^b, sum_(n=1)^N, {x<0: …}', 'as in the plane'),
+  ];
 
   static const List<(String, String)> _rows = <(String, String)>[
     ('y = x^2 sin x', 'a curve of x'),
@@ -1023,7 +1256,7 @@ class _Notation extends StatelessWidget {
         child: Table(
           defaultColumnWidth: const IntrinsicColumnWidth(),
           children: <TableRow>[
-            for (final (typed, what) in _rows)
+            for (final (typed, what) in inSpace ? _space : _rows)
               TableRow(
                 children: <Widget>[
                   Padding(

@@ -137,6 +137,37 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
+  testWidgets('3D is a plot of its own, and 2D is as it was left', (
+    tester,
+  ) async {
+    final container = await openPlotter(tester, <String, Object?>{
+      'plotter.plot': const PlotData(
+        entries: <PlotEntry>[PlotEntry(latex: 'y=x', color: 0xFF2D70B3)],
+      ).toJson(),
+    });
+    expect(find.byType(PlotView), findsOneWidget);
+    await tester.tap(find.text('3D'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SpaceView), findsOneWidget);
+    expect(find.byType(PlotView), findsNothing);
+    // An empty plot in space, its formula typed at once.
+    expect(container.read(plotterProvider).inSpace, isTrue);
+    await tester.enterText(find.byType(TextField).first, 'z = x y');
+    await tester.pump();
+    final view = tester.widget<SpaceView>(find.byType(SpaceView));
+    expect(view.graph.items.single.kind, PlotKind.surface);
+    await tester.tap(find.text('2D'));
+    await tester.pumpAndSettle();
+    expect(container.read(plotterProvider).entries.single.latex, 'y=x');
+    await tester.tap(find.text('3D'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(plotterProvider).entries.single.latex,
+      LinearMath.translate('z = x y').latex,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   test('results are written to seven digits', () {
     expect(plotResult(62.99999999999987), '63');
     expect(plotResult(math.pi), '3.141593');
