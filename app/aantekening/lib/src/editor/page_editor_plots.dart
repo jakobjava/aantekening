@@ -86,6 +86,31 @@ extension _Plots on _PageEditorState {
     await editPlot(
       context,
       plot: element.plot,
+      onAddNew: (plot) {
+        // What was changed of the plot opened is taken back — the one
+        // undo step it made — and what is plotted goes beneath it.
+        if (recorded) _controller.undo();
+        recorded = false;
+        final current = _controller.elementById(id);
+        if (current is! PlotElement) return;
+        final frame = current.frame;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final added = PlotElement(
+          id: Ulid.generate(),
+          frame: Frame(
+            x: frame.x,
+            y: frame.y + frame.height + 24,
+            width: frame.width,
+            height: frame.height,
+          ),
+          createdAt: now,
+          updatedAt: now,
+          plot: plot,
+        );
+        _controller
+          ..addElements(<NoteElement>[added])
+          ..selectAll(<String>[added.id]);
+      },
       onChanged: (plot) {
         final current = _controller.elementById(id);
         if (current is! PlotElement) return;

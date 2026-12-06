@@ -159,11 +159,21 @@ void main() {
     await tester.tap(find.text('2D'));
     await tester.pumpAndSettle();
     expect(container.read(plotterProvider).entries.single.latex, 'y=x');
+    // Drawn as soon as it is shown again, not once the plotter is opened
+    // again.
+    expect(
+      tester.widget<PlotView>(find.byType(PlotView)).graph.items.single.kind,
+      PlotKind.graphOfX,
+    );
     await tester.tap(find.text('3D'));
     await tester.pumpAndSettle();
     expect(
       container.read(plotterProvider).entries.single.latex,
       LinearMath.translate('z = x y').latex,
+    );
+    expect(
+      tester.widget<SpaceView>(find.byType(SpaceView)).graph.items.single.kind,
+      PlotKind.surface,
     );
     expect(tester.takeException(), isNull);
   });

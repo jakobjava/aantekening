@@ -560,7 +560,11 @@ view, as a plot: drawn from its formulas, so it is sharp at any zoom,
 and moved, sized and turned as a picture is. Double-click it, or choose
 **Edit plot** (T) in its menu, to open it in the plotter again: what you
 change there changes it on the page as you type, and **Done** closes
-it, with one undo for all of it. **As picture** puts a picture of the
+it, with one undo for all of it. To make another plot from it instead,
+click **Add as new plot**: what is in the plotter goes on the page as a
+plot of its own, beneath it, and the plot you opened is left as it was.
+To start a plot afresh, open the plotter from **Space i g**, which is
+never a plot on the page. **As picture** puts a picture of the
 plot there instead, as it was shown, which no longer changes. A plot's
 formulas are found by search, are in its PDF's text, and are read by an
 agent.

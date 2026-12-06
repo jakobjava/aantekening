@@ -98,7 +98,9 @@ its formulas whenever it is shown, so it is sharp at any zoom, and it
 is resized and turned like a picture. A double click on it, or *Edit
 plot* in its menu, opens it in the plotter. Changes made there change
 the element as they are typed, and closing the plotter leaves one undo
-step for all of them. *As picture* puts a PNG of the plot on the page
+step for all of them. *Add as new plot* there puts what is plotted on
+the page as another plot, beneath it, and takes back what was changed
+of the one opened, so a plot is never lost to making the next. *As picture* puts a PNG of the plot on the page
 instead, as large as it was shown, for a plot that should never change.
 
 * **Printed at the printout's own sharpness.** A PDF of the page draws

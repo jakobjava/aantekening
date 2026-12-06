@@ -197,17 +197,21 @@ Future<void> showPlotter(BuildContext context, {PlotInsert? onInsert}) =>
 
 /// Opens [plot], a plot on the page, in the plotter, telling [onChanged]
 /// of every change made to it there.
+///
+/// With [onAddNew], what is plotted can be put on the page as a plot of
+/// its own instead, the plot opened left as it was.
 Future<void> editPlot(
   BuildContext context, {
   required PlotData plot,
   required ValueChanged<PlotData> onChanged,
+  ValueChanged<PlotData>? onAddNew,
 }) => showAppDialog<void>(
   context: context,
   builder: (_) => ProviderScope(
     overrides: [
       plotterProvider.overrideWith(() => _PlotOnPage(plot, onChanged)),
     ],
-    child: const Plotter(onPage: true),
+    child: Plotter(onPage: true, onAddNew: onAddNew),
   ),
 );
 
@@ -282,10 +286,14 @@ String plotResult(double value) {
 
 /// The plotter itself: the formulas down its side, the plot beside them.
 class Plotter extends ConsumerStatefulWidget {
-  const Plotter({this.onInsert, this.onPage = false, super.key});
+  const Plotter({this.onInsert, this.onPage = false, this.onAddNew, super.key});
 
   /// Puts what is plotted on the page; null where there is no page.
   final PlotInsert? onInsert;
+
+  /// Puts what is plotted on the page as another plot, the one opened
+  /// left as it was; for a plot on the page.
+  final ValueChanged<PlotData>? onAddNew;
 
   /// Whether it shows a plot on the page, which it changes there.
   final bool onPage;
@@ -304,6 +312,7 @@ class _PlotterState extends ConsumerState<Plotter> {
   /// The plot's formulas, read, while they are as they were.
   PlotGraph? _graph;
   List<PlotEntry>? _readFrom;
+  bool? _readInSpace;
 
   /// Ticks as a slider is dragged: the plot drawn again, nothing built.
   final ValueNotifier<int> _sliding = ValueNotifier<int>(0);
@@ -422,8 +431,15 @@ class _PlotterState extends ConsumerState<Plotter> {
 
   PlotGraph _read(PlotData data) {
     final graph = _graph;
-    if (graph != null && identical(_readFrom, data.entries)) return graph;
+    // The same formulas are read otherwise in space: a plot on the page
+    // keeps them as they were when it is turned to 3D or back.
+    if (graph != null &&
+        identical(_readFrom, data.entries) &&
+        _readInSpace == data.inSpace) {
+      return graph;
+    }
     _readFrom = data.entries;
+    _readInSpace = data.inSpace;
     return _graph = PlotGraph.of(data);
   }
 
@@ -464,7 +480,9 @@ class _PlotterState extends ConsumerState<Plotter> {
             children: <Widget>[
               PaneDragArea(
                 child: PaneHeader(
-                  title: widget.onPage ? 'Plot on the page' : 'Plotter',
+                  title: widget.onPage
+                      ? 'Editing the plot on the page'
+                      : 'Plotter',
                   options: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
@@ -528,8 +546,22 @@ class _PlotterState extends ConsumerState<Plotter> {
                               unawaited(_insert(insert, data, asPicture: true)),
                         ),
                       ],
-                      if (widget.onPage) ...<Widget>[
+                      if (widget.onAddNew case final addNew?) ...<Widget>[
                         const SizedBox(width: 8),
+                        PillButton(
+                          'Add as new plot',
+                          tooltip:
+                              'Put this on the page as another plot, and '
+                              'leave the one opened as it was',
+                          onPressed: () {
+                            final navigator = Navigator.of(context);
+                            addNew(ref.read(plotterProvider));
+                            navigator.pop();
+                          },
+                        ),
+                      ],
+                      if (widget.onPage) ...<Widget>[
+                        const SizedBox(width: 6),
                         PillButton(
                           'Done',
                           lit: true,
