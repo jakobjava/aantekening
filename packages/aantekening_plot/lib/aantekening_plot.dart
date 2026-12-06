@@ -6,6 +6,7 @@ export 'src/compiler.dart' show PlotError, nameOf;
 export 'src/derivative.dart';
 export 'src/expression.dart';
 export 'src/interest.dart';
+export 'src/linear.dart';
 export 'src/plot_graph.dart';
 export 'src/plot_view.dart';
 export 'src/program.dart';

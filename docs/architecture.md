@@ -44,7 +44,8 @@ three of them. Dependencies point in one direction only.
 * **`aantekening_math`** — linear-input parsing and LaTeX rendering.
 * **`aantekening_plot`** — functions plotted (ADR 56): formulas read
   from their LaTeX and compiled into programs worked out over many values
-  at once, derivatives worked out by rule, curves sampled to the pixel,
+  at once, derivatives worked out by rule, vectors and matrices compiled
+  into formulas of their numbers (ADR 57), curves sampled to the pixel,
   equations traced, surfaces and solids built in space, and the views
   that show them in the plane and in space — and a plot painted onto any
   canvas, for the page, a printout or a picture. Depends on `_core`,

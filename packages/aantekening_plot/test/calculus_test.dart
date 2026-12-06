@@ -137,6 +137,13 @@ void main() {
       expect(valueAt('y = {x > 0: x^2}', -1), isNaN);
     });
 
+    test('a sign before a function, a sum or a derivative is its', () {
+      expect(valueAt('y = -sin x', 1), closeTo(-0.8414709848, 1e-9));
+      expect(valueAt('y = -sum_(n=1)^3 n x', 1), -6);
+      expect(valueAt('y = -d/dx x^2', 3), -6);
+      expect(valueAt('y = 2 - sin x', 0), 2);
+    });
+
     test('LaTeX cases', () {
       final graph = graphOf(<String>[
         r'y = \begin{cases} -x & x < 0 \\ x & x \ge 0 \end{cases}',

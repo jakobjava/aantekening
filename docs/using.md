@@ -553,6 +553,30 @@ where it holds (`5cos(x) + 3cos(y) + cos(z) > 7`, `z <= 1 - x^2 - y^2`).
 They are drawn in a box from −5 to 5 each way: drag it, or slide two
 fingers, to turn it, and scroll or pinch to zoom.
 
+### Vectors and matrices
+
+`vec(1, 2)` is a vector, drawn as an arrow from the origin, and
+`mat(1, 2; 3, 4)` a matrix, drawn as the map it is: the grid as it takes
+it, faint, the unit square it takes to a parallelogram, shaded, and
+where it takes each axis's unit vector, as arrows. Name them —
+`v = vec(1, 2)`, `A = mat(1, 2; 3, 4)` — and work with them as you would
+on paper: `A v` is the vector A takes v to, `A B` a product, `2A - B`,
+`A^T` the transpose, `A^(-1)` the inverse, `A^2` a power, `det(A)` or
+`vmat(1, 2; 3, 4)` the determinant, `tr(A)` the trace, `norm(v)` or
+`abs(v)` a length, `u * v` the dot product and `u times v` the cross
+product. A row worked out this way shows what it comes to, typeset
+beneath it. `eig(A)` gives the eigenvalues, complex ones too, and draws
+the lines the eigenvectors lie along, dashed. Matrices up to 4×4 are
+worked out, and any of it may hold sliders: `mat(cos a, -sin a; sin a,
+cos a)` turns the grid as a is dragged.
+
+`(1, 2) + t (3, 1)` is a line, drawn as far as the plot goes; with t to
+a higher power, a curve. A number made from vectors is used anywhere a
+number is: `y = det(A) x`, or `vec(1, 2) * (x, y) = 3` for the line it
+is the normal of. In 3D the same holds with three parts: arrows, lines
+through space, `n * (x, y, z) = 1` for a plane, and a 3×3 matrix as its
+three columns and the cube it takes the unit cube to.
+
 ### Plots on the page
 
 **Put on page** puts the plot on the page open, in the middle of the

@@ -107,6 +107,7 @@ const List<String> operatorNames = <String>[
   'lcm',
   'nCr',
   'nPr',
+  'eig',
 ];
 
 /// The LaTeX for operator [name].

@@ -1120,7 +1120,8 @@ class _PlotPainter extends CustomPainter {
         canvas,
         curve,
         Color(entry.color),
-        dashed: item.inequality?.strict ?? false,
+        dashed:
+            (item.inequality?.strict ?? false) || item.kind == PlotKind.eigen,
       );
     }
     canvas.restore();
@@ -1240,6 +1241,15 @@ class _PlotPainter extends CustomPainter {
         Paint()..color = color.withValues(alpha: color.a * areaAlpha),
       );
     }
+    if (curve.grid case final grid? when grid.isNotEmpty) {
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        grid,
+        Paint()
+          ..color = color.withValues(alpha: color.a * 0.38)
+          ..strokeWidth = 1,
+      );
+    }
     final stroke = Paint()
       ..color = color
       ..strokeWidth = curveWidth
@@ -1271,6 +1281,16 @@ class _PlotPainter extends CustomPainter {
           ..drawCircle(at, pointRadius, fill);
       }
     }
+    if (curve.arrows case final arrows?) {
+      for (var i = 0; i + 3 < arrows.length; i += 4) {
+        drawArrow(
+          canvas,
+          Offset(arrows[i], arrows[i + 1]),
+          Offset(arrows[i + 2], arrows[i + 3]),
+          color,
+        );
+      }
+    }
   }
 
   @override
@@ -1280,4 +1300,44 @@ class _PlotPainter extends CustomPainter {
       old.window != window ||
       old.colors != colors ||
       old.textScaler != textScaler;
+}
+
+/// An arrow from [from] to [to], its head filled, as wide as [width].
+void drawArrow(
+  Canvas canvas,
+  Offset from,
+  Offset to,
+  Color color, {
+  double width = 2.5,
+}) {
+  final along = to - from;
+  final length = along.distance;
+  if (!length.isFinite || length < 0.5) return;
+  final unit = along / length;
+  final across = Offset(-unit.dy, unit.dx);
+  final head = math.min(13.0, length * 0.6);
+  final base = to - unit * head;
+  canvas
+    ..drawLine(
+      from,
+      base + unit * 1.5,
+      Paint()
+        ..color = color
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round,
+    )
+    ..drawPath(
+      Path()
+        ..moveTo(to.dx, to.dy)
+        ..lineTo(
+          base.dx + across.dx * head * 0.42,
+          base.dy + across.dy * head * 0.42,
+        )
+        ..lineTo(
+          base.dx - across.dx * head * 0.42,
+          base.dy - across.dy * head * 0.42,
+        )
+        ..close(),
+      Paint()..color = color,
+    );
 }

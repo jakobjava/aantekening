@@ -36,6 +36,7 @@ final class Scope {
     this.bound = const <String, Expr>{},
     this.functions = const <String, UserFunction>{},
     this.unknown,
+    this.linear,
   });
 
   /// Variables and sliders, worked out at each point: by name, their slot.
@@ -52,11 +53,17 @@ final class Scope {
   /// for it — or null, for it to be an error.
   final int? Function(String name)? unknown;
 
+  /// Called with each part of a formula before it is compiled: what it
+  /// works out to, in this scope, if it has vectors or matrices in it,
+  /// and null if it is numbers alone.
+  final Expr? Function(MathNode node, Scope scope)? linear;
+
   Scope binding(Map<String, Expr> names) => Scope(
     slots: slots,
     bound: <String, Expr>{...bound, ...names},
     functions: functions,
     unknown: unknown,
+    linear: linear,
   );
 }
 
@@ -275,6 +282,13 @@ final class Compiler {
 
   /// [node] compiled, or a [PlotError] thrown.
   Expr compile(MathNode node) {
+    if (scope.linear?.call(node, scope) case final worked?) return worked;
+    return compileParts(node);
+  }
+
+  /// [node] compiled by its parts, which may have vectors and matrices in
+  /// them, though it is a number: `\sin(\det A)`.
+  Expr compileParts(MathNode node) {
     switch (node) {
       case ScriptNode() || SymbolNode() when bigOperatorOf(node) != null:
         return _product(<MathNode>[node]);
@@ -406,6 +420,18 @@ final class Compiler {
     while (i < children.length) {
       final child = children[i];
       final rest = children.sublist(i + 1);
+      // `-\sin x`: the sign is read as the function's, which takes what
+      // follows it as it would without the sign.
+      if (child case UnaryNode(:final operatorLatex, :final operand)
+          when (operatorLatex == '-' || operatorLatex == '+') &&
+              rest.isNotEmpty &&
+              (_isFunction(operand) ||
+                  bigOperatorOf(operand) != null ||
+                  derivativeOperatorOf(operand) != null)) {
+        final applied = _product(<MathNode>[operand, ...rest]);
+        times(operatorLatex == '-' ? op1(Fn1.neg, applied) : applied);
+        break;
+      }
       // d/dx works on all that follows it in the term.
       if (derivativeOperatorOf(child) case (final variable, final order)?) {
         times(_derivative(variable, order, rest));
@@ -621,6 +647,7 @@ final class Compiler {
         bound: <String, Expr>{...scope.bound, parameter: Var(slot, parameter)},
         functions: scope.functions,
         unknown: scope.unknown,
+        linear: scope.linear,
       ),
       depth: depth + 1,
     ).compile(function.body);
@@ -791,6 +818,7 @@ final class Compiler {
         bound: <String, Expr>{...scope.bound, ...values},
         functions: scope.functions,
         unknown: scope.unknown,
+        linear: scope.linear,
       ),
       depth: depth + 1,
     ).compile(function.body);

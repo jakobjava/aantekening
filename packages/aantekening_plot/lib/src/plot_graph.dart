@@ -7,6 +7,7 @@ import 'package:aantekening_math/aantekening_math.dart';
 
 import 'compiler.dart';
 import 'expression.dart';
+import 'linear.dart';
 import 'program.dart';
 
 /// What a formula of a plot is.
@@ -68,6 +69,20 @@ enum PlotKind {
   /// In space, the solid where an inequality holds: `x² + y² + z² < 4`,
   /// within the surface where its sides are equal and the box's walls.
   volume,
+
+  /// A vector, `vec(1, 2)` or `A v`: an arrow from the origin.
+  vector,
+
+  /// A matrix, `mat(1, 2; 3, 4)`: as large as the plot has dimensions, the
+  /// grid as it maps it, and where it takes each axis's unit vector.
+  matrix,
+
+  /// `eig(A)`: the matrix's eigenvalues, and the lines its eigenvectors
+  /// lie along.
+  eigen,
+
+  /// `(1, 2) + t(3, 1)`: a line, as far as it goes.
+  line,
 }
 
 /// How an inequality is drawn: as a curve of x with the region above or
@@ -106,6 +121,10 @@ final class PlotItem {
     this.third,
     this.axis = 2,
     this.pointsInSpace = const <(Expr, Expr, Expr)>[],
+    this.linear,
+    this.along = const <Expr>[],
+    this.direction = const <Expr>[],
+    this.worked = false,
   });
 
   /// Its place among the plot's entries.
@@ -143,10 +162,27 @@ final class PlotItem {
   /// Its points, in space.
   final List<(Expr, Expr, Expr)> pointsInSpace;
 
+  /// What a vector, a matrix or a matrix's eigenvalues are of.
+  final LinearValue? linear;
+
+  /// A line's point at t = 0, and which way it goes.
+  final List<Expr> along;
+  final List<Expr> direction;
+
+  /// Whether its [linear] value is worked out from what it is written as —
+  /// `A v`, `A^{-1}`, `eig(A)` — rather than written out, and so is worth
+  /// showing.
+  final bool worked;
+
   bool get draws =>
       program != null ||
       (kind == PlotKind.points && points.isNotEmpty) ||
-      (kind == PlotKind.pointsInSpace && pointsInSpace.isNotEmpty);
+      (kind == PlotKind.pointsInSpace && pointsInSpace.isNotEmpty) ||
+      (kind == PlotKind.line && along.isNotEmpty) ||
+      ((kind == PlotKind.vector ||
+              kind == PlotKind.matrix ||
+              kind == PlotKind.eigen) &&
+          linear != null);
 }
 
 /// The slots of the variables a plot is worked out over, before its
@@ -244,6 +280,16 @@ final class _Reader {
   final Map<String, Expr> _compiled = <String, Expr>{};
   final Set<String> _compiling = <String>{};
 
+  /// Names that stand for vectors or matrices — or numbers worked out
+  /// from them — and what they stand for, compiled as they are needed.
+  final Set<String> _linearNames = <String>{};
+  final Map<String, MathNode> _linearDefs = <String, MathNode>{};
+  final Map<String, LinearValue> _linearCompiled = <String, LinearValue>{};
+  final Set<String> _linearCompiling = <String>{};
+
+  /// The names of the functions the formulas define.
+  final Set<String> _functionNames = <String>{};
+
   /// The names plotted over, which are never sliders.
   late final Set<String> _plotted = data.inSpace
       ? const <String>{'x', 'y', 'z', 't', 'u', 'v'}
@@ -267,6 +313,7 @@ final class _Reader {
         _parseErrors.add('$error');
       }
     }
+    _findLinear();
     // What the formulas define comes first, as it may be used above where
     // it is defined.
     for (final tree in _trees) {
@@ -277,6 +324,91 @@ final class _Reader {
     return PlotGraph._(items, _sliderNames, _sliderValues, _missing);
   }
 
+  /// The names that stand for vectors and matrices: those defined by
+  /// them, and by others that are.
+  void _findLinear() {
+    final definitions = <String, MathNode>{};
+    for (final tree in _trees) {
+      if (tree case BinaryNode(operatorLatex: '=', :final left, :final right)) {
+        if (_functionHead(left) case (final name, _)?) {
+          _functionNames.add(name);
+          continue;
+        }
+        final name = nameOf(left);
+        if (name == null || isPoints(right, coordinates: _coordinates)) {
+          continue;
+        }
+        // u and v may be vectors, though surfaces are drawn over them.
+        if (_plotted.contains(name) && name != 'u' && name != 'v') continue;
+        definitions[name] = right;
+      }
+    }
+    for (var changed = true; changed;) {
+      changed = false;
+      for (final MapEntry(key: name, value: right) in definitions.entries) {
+        if (!_linearNames.contains(name) && _involves(right)) {
+          _linearNames.add(name);
+          _linearDefs[name] = right;
+          changed = true;
+        }
+      }
+    }
+  }
+
+  bool _involves(MathNode node) => involvesLinear(
+    node,
+    isLinear: _linearNames.contains,
+    isFunction: _functionNames.contains,
+  );
+
+  /// Every name plotted over, by its slot.
+  Map<String, int> get _allPlotted => data.inSpace
+      ? const <String, int>{
+          'x': PlotSlots.x,
+          'y': PlotSlots.y,
+          'z': PlotSlots.z,
+          't': PlotSlots.t,
+          'u': PlotSlots.u,
+          'v': PlotSlots.v,
+        }
+      : const <String, int>{
+          'x': PlotSlots.x,
+          'y': PlotSlots.y,
+          't': PlotSlots.t,
+          'θ': PlotSlots.theta,
+        };
+
+  /// The vector, matrix or number [name] stands for, if it is one of
+  /// those.
+  LinearValue? _linearLookup(String name) {
+    if (!_linearNames.contains(name)) return null;
+    if (_linearCompiled[name] case final done?) return done;
+    if (!_linearCompiling.add(name)) {
+      throw PlotError('$name is defined by itself.');
+    }
+    try {
+      final plotted = <String, int>{..._allPlotted}
+        ..removeWhere((key, _) => _linearNames.contains(key));
+      return _linearCompiled[name] = LinearCompiler(
+        _scope(plotted),
+        lookup: _linearLookup,
+      ).compile(_linearDefs[name]!);
+    } finally {
+      _linearCompiling.remove(name);
+    }
+  }
+
+  /// What a part of a formula with vectors or matrices in it works out to,
+  /// where a number is wanted.
+  Expr? _linearHook(MathNode node, Scope scope) {
+    if (!_involves(node)) return null;
+    final value = LinearCompiler(scope, lookup: _linearLookup).compile(node);
+    if (value is ScalarValue) return value.expr;
+    throw const PlotError(
+      'A vector or matrix stands where a number is wanted.',
+    );
+  }
+
   void _define(MathNode tree) {
     if (tree case BinaryNode(operatorLatex: '=', :final left, :final right)) {
       if (_functionHead(left) case (final name, final parameters)?) {
@@ -284,6 +416,7 @@ final class _Reader {
         return;
       }
       final name = nameOf(left);
+      if (name != null && _linearNames.contains(name)) return;
       if (name == null || _plotted.contains(name)) return;
       if (_mentionsPlotted(right) ||
           isPoints(right, coordinates: _coordinates)) {
@@ -346,6 +479,7 @@ final class _Reader {
       slots: slots,
       bound: _values(),
       functions: _functions,
+      linear: _linearHook,
       unknown: (name) {
         if (_plotted.contains(name)) return null;
         if (_defined.containsKey(name)) return null;
@@ -379,6 +513,7 @@ final class _Reader {
               other: ?_value(other),
         },
         functions: _functions,
+        linear: _linearHook,
         unknown: (unknown) =>
             _plotted.contains(unknown) || _defined.containsKey(unknown)
             ? null
@@ -413,6 +548,7 @@ final class _Reader {
 
   PlotItem _read(int index, MathNode tree) {
     tree = pointsIn(tree, coordinates: _coordinates);
+    if (_linearItem(index, tree) case final item?) return item;
     if (data.inSpace) return _inSpace(index, tree);
     Expr compile(MathNode node, Map<String, int> plotted) =>
         Compiler(_scope(plotted)).compile(node);
@@ -509,6 +645,136 @@ final class _Reader {
         final value = compile(tree, const <String, int>{});
         return PlotItem(index: index, kind: PlotKind.value, value: value);
     }
+  }
+
+  /// A formula of vectors or matrices: a vector, a matrix, a line or a
+  /// curve, a matrix's eigenvalues, or a number defined from them. Null for
+  /// any other formula, which is read as it always was — with vectors and
+  /// matrices in it worked out where they stand.
+  PlotItem? _linearItem(int index, MathNode tree) {
+    String? name;
+    var body = tree;
+    if (tree case BinaryNode(operatorLatex: '=', :final left, :final right)) {
+      final defined = nameOf(left);
+      if (defined == null || !_linearNames.contains(defined)) return null;
+      if (_functionHead(left) != null) return null;
+      name = defined;
+      body = right;
+    } else if (isComparison(tree) ||
+        tree is ListNode ||
+        (tree is FencedNode && tree.left == '(' && tree.child is ListNode) ||
+        !_involves(tree)) {
+      return null;
+    }
+    if (_eigenOf(body) case final of?) {
+      final value = LinearCompiler(
+        _scope(const <String, int>{}),
+        lookup: _linearLookup,
+      ).compile(of);
+      if (value is! MatrixValue || !value.isSquare) {
+        throw const PlotError('eig takes a square matrix.');
+      }
+      return PlotItem(
+        index: index,
+        kind: PlotKind.eigen,
+        name: name,
+        linear: value,
+        worked: true,
+      );
+    }
+    final value = name != null
+        ? _linearLookup(name)!
+        : LinearCompiler(
+            _scope(_allPlotted),
+            lookup: _linearLookup,
+          ).compile(body);
+    // A matrix or vector written out is not shown again beside it.
+    final worked =
+        !isMatrix(body) &&
+        !(body is FencedNode && body.left == '(' && body.child is ListNode);
+    switch (value) {
+      case ScalarValue(:final expr):
+        if (name == null) return null;
+        return PlotItem(
+          index: index,
+          kind: PlotKind.value,
+          name: name,
+          value: expr,
+        );
+      case final MatrixValue matrix:
+        return PlotItem(
+          index: index,
+          kind: PlotKind.matrix,
+          name: name,
+          linear: matrix,
+          worked: worked,
+        );
+      case final VectorValue vector:
+        return _vector(index, name, vector, worked: worked);
+    }
+  }
+
+  /// `eig(A)`: what it is of.
+  static MathNode? _eigenOf(MathNode node) => switch (node) {
+    ApplicationNode(:final function, :final argument)
+        when function is SymbolNode && function.latex == eigLatex =>
+      argument,
+    SequenceNode(:final children)
+        when children.length >= 2 &&
+            children.first is SymbolNode &&
+            (children.first as SymbolNode).latex == eigLatex =>
+      children.length == 2 ? children[1] : SequenceNode(children.sublist(1)),
+    _ => null,
+  };
+
+  /// A vector: an arrow; with t, a line, or a curve.
+  PlotItem _vector(
+    int index,
+    String? name,
+    VectorValue vector, {
+    required bool worked,
+  }) {
+    final dimensions = _coordinates;
+    final plotted = data.inSpace
+        ? const <int>[PlotSlots.x, PlotSlots.y, PlotSlots.z]
+        : const <int>[PlotSlots.x, PlotSlots.y];
+    if (plotted.any(vector.mentions)) {
+      throw const PlotError('A vector is drawn from numbers, sliders and t.');
+    }
+    if (!vector.mentions(PlotSlots.t)) {
+      return PlotItem(
+        index: index,
+        kind: PlotKind.vector,
+        name: name,
+        linear: vector,
+        worked: worked,
+      );
+    }
+    if (vector.length != dimensions) {
+      throw PlotError(
+        data.inSpace
+            ? 'A line or curve in space has three parts.'
+            : 'A line or curve in the plane has two parts; in 3D, three.',
+      );
+    }
+    if (lineOf(vector, PlotSlots.t) case (final along, final direction)?) {
+      return PlotItem(
+        index: index,
+        kind: PlotKind.line,
+        name: name,
+        along: along,
+        direction: direction,
+      );
+    }
+    final parts = vector.parts;
+    return PlotItem(
+      index: index,
+      kind: data.inSpace ? PlotKind.curveInSpace : PlotKind.parametric,
+      name: name,
+      program: _program(parts[0]),
+      second: _program(parts[1]),
+      third: data.inSpace ? _program(parts[2]) : null,
+    );
   }
 
   /// `a = 2`, a slider, or `b = 2a`, a value.

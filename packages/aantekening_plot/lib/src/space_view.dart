@@ -730,6 +730,13 @@ class _SpacePainter extends CustomPainter {
         }
         canvas.drawRawPoints(ui.PointMode.polygon, points, stroke);
       }
+      if (shape.arrows case final arrows?) {
+        for (var i = 0; i + 5 < arrows.length; i += 6) {
+          final from = view.screen(arrows[i], arrows[i + 1], arrows[i + 2]);
+          final to = view.screen(arrows[i + 3], arrows[i + 4], arrows[i + 5]);
+          drawArrow(canvas, from, to, color);
+        }
+      }
       if (shape.dots case final dots?) {
         final ring = Paint()..color = colors.paper;
         final fill = Paint()..color = color;

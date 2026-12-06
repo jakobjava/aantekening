@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:aantekening_core/aantekening_core.dart';
 
+import 'linear.dart';
 import 'plot_graph.dart';
 import 'program.dart';
 
@@ -36,6 +37,8 @@ final class SampledCurve {
     this.lines,
     this.dots,
     this.areas = const <Float32List>[],
+    this.arrows,
+    this.grid,
   });
 
   /// Each run's points, x and y after one another.
@@ -50,6 +53,13 @@ final class SampledCurve {
   /// Regions, each a polygon, its corners x and y after one another: where
   /// an inequality holds.
   final List<Float32List> areas;
+
+  /// Arrows, from a point to a point, four numbers each: vectors.
+  final Float32List? arrows;
+
+  /// Lines drawn thin and faint, two points each: a grid as a matrix maps
+  /// it.
+  final Float32List? grid;
 
   static const SampledCurve none = SampledCurve();
 }
@@ -125,6 +135,10 @@ final class PlotSampler {
       PlotKind.implicit => _traced(graph, item, frame),
       PlotKind.points => _points(graph, item, frame),
       PlotKind.inequality => _region(graph, item, frame),
+      PlotKind.vector ||
+      PlotKind.matrix ||
+      PlotKind.eigen ||
+      PlotKind.line => _linear(graph, item, frame),
       _ => SampledCurve.none,
     };
   }
@@ -607,6 +621,139 @@ final class PlotSampler {
     return SampledCurve(dots: dots.take());
   }
 
+  /// A vector, a line, a matrix's grid, or the lines of its eigenvectors.
+  SampledCurve _linear(PlotGraph graph, PlotItem item, PlotFrame frame) {
+    final values = graph.values;
+    final window = frame.window;
+    final lines = <double>[];
+    // The line through (px, py) going (dx, dy), as far as the plot shows,
+    // in pixels.
+    void line(double px, double py, double dx, double dy, List<double> into) {
+      final ends = clipLine(
+        px,
+        py,
+        dx,
+        dy,
+        window.xMin,
+        window.xMax,
+        window.yMin,
+        window.yMax,
+      );
+      if (ends == null) return;
+      into.addAll(<double>[
+        frame.screenX(ends.$1),
+        frame.screenY(ends.$2),
+        frame.screenX(ends.$3),
+        frame.screenY(ends.$4),
+      ]);
+    }
+
+    List<double> arrow(double x, double y) => <double>[
+      frame.screenX(0),
+      frame.screenY(0),
+      frame.screenX(x),
+      frame.screenY(y),
+    ];
+
+    switch (item.kind) {
+      case PlotKind.line:
+        final p = <double>[for (final e in item.along) e.evaluate(values)];
+        final d = <double>[for (final e in item.direction) e.evaluate(values)];
+        line(p[0], p[1], d[0], d[1], lines);
+        return SampledCurve(lines: Float32List.fromList(lines));
+      case PlotKind.vector:
+        final v = item.linear!.evaluate(values);
+        if (v.length != 2 || !v[0][0].isFinite || !v[1][0].isFinite) {
+          return SampledCurve.none;
+        }
+        return SampledCurve(
+          arrows: Float32List.fromList(arrow(v[0][0], v[1][0])),
+        );
+      case PlotKind.matrix:
+        final m = item.linear!.evaluate(values);
+        if (m.length != 2 || m[0].length != 2) return SampledCurve.none;
+        final (a, b, c, d) = (m[0][0], m[0][1], m[1][0], m[1][1]);
+        if (![a, b, c, d].every((n) => n.isFinite)) return SampledCurve.none;
+        final grid = <double>[];
+        final det = a * d - b * c;
+        if (det.abs() > 1e-12) {
+          // Which whole numbers' grid lines it takes into the plot: those
+          // of the corners taken back.
+          var (lowX, highX, lowY, highY) = (
+            double.infinity,
+            -double.infinity,
+            double.infinity,
+            -double.infinity,
+          );
+          for (final (x, y) in <(double, double)>[
+            (window.xMin, window.yMin),
+            (window.xMin, window.yMax),
+            (window.xMax, window.yMin),
+            (window.xMax, window.yMax),
+          ]) {
+            final u = (d * x - b * y) / det;
+            final v = (-c * x + a * y) / det;
+            lowX = math.min(lowX, u);
+            highX = math.max(highX, u);
+            lowY = math.min(lowY, v);
+            highY = math.max(highY, v);
+          }
+          double stepOf(double low, double high) {
+            var step = 1.0;
+            while ((high - low) / step > 120) {
+              step *= 10;
+            }
+            return step;
+          }
+
+          final stepX = stepOf(lowX, highX);
+          for (var k = (lowX / stepX).floor() * stepX; k <= highX; k += stepX) {
+            // The line x = k, taken to k·Ae₁ + s·Ae₂.
+            line(k * a, k * c, b, d, grid);
+          }
+          final stepY = stepOf(lowY, highY);
+          for (var k = (lowY / stepY).floor() * stepY; k <= highY; k += stepY) {
+            line(k * b, k * d, a, c, grid);
+          }
+        }
+        // The unit square, as it takes it.
+        final square = Float32List.fromList(<double>[
+          frame.screenX(0),
+          frame.screenY(0),
+          frame.screenX(a),
+          frame.screenY(c),
+          frame.screenX(a + b),
+          frame.screenY(c + d),
+          frame.screenX(b),
+          frame.screenY(d),
+        ]);
+        return SampledCurve(
+          grid: Float32List.fromList(grid),
+          areas: <Float32List>[square],
+          arrows: Float32List.fromList(<double>[
+            ...arrow(a, c),
+            ...arrow(b, d),
+          ]),
+        );
+      case PlotKind.eigen:
+        final m = item.linear!.evaluate(values);
+        if (m.length != 2) return SampledCurve.none;
+        final found = <double>[];
+        for (final (value, imaginary) in eigenvalues(m)) {
+          if (imaginary != 0 || found.any((v) => (v - value).abs() < 1e-9)) {
+            continue;
+          }
+          found.add(value);
+          if (eigenvector(m, value) case [final x, final y]) {
+            line(0, 0, x, y, lines);
+          }
+        }
+        return SampledCurve(lines: Float32List.fromList(lines));
+      default:
+        return SampledCurve.none;
+    }
+  }
+
   /// [v] kept within a few times the plot's [size] of it, which draws the
   /// same and keeps the numbers drawn with small.
   static double _clamp(double v, double size) => v.clamp(-4 * size, 5 * size);
@@ -715,4 +862,36 @@ final class _Run {
     _count = 0;
     return points;
   }
+}
+
+/// The part of the line through ([px], [py]) going ([dx], [dy]) within the
+/// rectangle given: its two ends, or null if it misses it.
+(double, double, double, double)? clipLine(
+  double px,
+  double py,
+  double dx,
+  double dy,
+  double xMin,
+  double xMax,
+  double yMin,
+  double yMax,
+) {
+  if (dx == 0 && dy == 0) return null;
+  var from = -double.infinity;
+  var to = double.infinity;
+  for (final (p, d, low, high) in <(double, double, double, double)>[
+    (px, dx, xMin, xMax),
+    (py, dy, yMin, yMax),
+  ]) {
+    if (d == 0) {
+      if (p < low || p > high) return null;
+      continue;
+    }
+    final a = (low - p) / d;
+    final b = (high - p) / d;
+    from = math.max(from, math.min(a, b));
+    to = math.min(to, math.max(a, b));
+  }
+  if (from > to || !from.isFinite || !to.isFinite) return null;
+  return (px + from * dx, py + from * dy, px + to * dx, py + to * dy);
 }

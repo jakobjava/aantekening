@@ -78,7 +78,10 @@ with them, and makes pages. It does not yet
   nothing is traced, and curves and points are drawn over surfaces even
   where they pass behind them. Crossings are found between curves of x
   only. A plot in a PDF is a picture drawn at its resolution, not paths
-  (ADR 56).
+  (ADR 56). Vectors are drawn from the origin only and unlabelled;
+  determinants and inverses are worked out up to 4×4, and a matrix is
+  drawn as a map only when it is as large as the plot has dimensions
+  (ADR 57).
 * The modes' keys are fixed; only commands' shortcuts can be changed in the
   settings.
 * Touch has no way of its own to the menu yet, beyond a long press.

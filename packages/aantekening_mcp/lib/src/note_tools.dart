@@ -234,7 +234,11 @@ final class NoteTools {
                     'others use), a = 2 (a slider, from -10 to 10, which a '
                     'letter nothing else sets wants). Derivatives '
                     '(\\frac{d}{dx}, f\'(x)), integrals, sums, products '
-                    'and cases may be used. In space: z = x^2 - y^2, '
+                    'and cases may be used. Vectors '
+                    '\\begin{pmatrix}1\\\\2\\end{pmatrix} are arrows, '
+                    'matrices the grid they map; A v, A^T, A^{-1}, '
+                    '\\det(A), \\operatorname{eig}(A), u \\cdot v and '
+                    'u \\times v are worked out. In space: z = x^2 - y^2, '
                     '(\\cos u, \\sin u, v) (u and v from 0 to 2π), '
                     '(\\cos t, \\sin t, t/4), x^2 + y^2 + z^2 = 4 (a '
                     'surface), z <= 1 - x^2 - y^2 (a solid).',

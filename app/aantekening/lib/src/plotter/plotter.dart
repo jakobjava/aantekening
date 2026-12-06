@@ -262,6 +262,20 @@ String plotNumber(double value) {
   return text == '-0' ? '0' : text;
 }
 
+/// [value] as LaTeX, as [plotResult] writes it.
+String plotLatexNumber(double value) {
+  final text = plotResult(value).replaceAll('−', '-');
+  final power = RegExp(r'·10\^(-?\d+)$').firstMatch(text);
+  if (power == null) return text == '∞' ? r'\infty' : text;
+  return '${text.substring(0, power.start)} \\cdot 10^{${power.group(1)}}';
+}
+
+/// [numbers], a vector's or a matrix's, as a matrix in LaTeX.
+String plotMatrixLatex(List<List<double>> numbers) =>
+    r'\begin{pmatrix} ' +
+    numbers.map((row) => row.map(plotLatexNumber).join(' & ')).join(r' \\ ') +
+    r' \end{pmatrix}';
+
 /// [value], a formula's result, as it is shown: to seven significant
 /// digits — so 62.99999999999987 is 63 — very large and very small ones as
 /// powers of ten.
@@ -595,6 +609,7 @@ class _PlotterState extends ConsumerState<Plotter> {
                                   ? dragging.value
                                   : _valueOf(graph, i),
                               result: _resultOf(graph, i),
+                              worked: _workedOf(graph, i),
                               syntax: syntax,
                               focusNode: _focusOf(_ids[i]),
                               // A plot begun has its formula typed at once.
@@ -709,6 +724,27 @@ class _PlotterState extends ConsumerState<Plotter> {
     return item.value?.evaluate(graph.values);
   }
 
+  /// What a vector, a matrix or `eig` at [index] works out to, as LaTeX,
+  /// if it is worked out rather than written down.
+  static String? _workedOf(PlotGraph graph, int index) {
+    if (index >= graph.items.length) return null;
+    final item = graph.items[index];
+    final linear = item.linear;
+    if (!item.worked || linear == null) return null;
+    final numbers = linear.evaluate(graph.values);
+    if (item.kind == PlotKind.eigen) {
+      return r'\lambda = ' +
+          <String>[
+            for (final (re, im) in eigenvalues(numbers))
+              im == 0
+                  ? plotLatexNumber(re)
+                  : '${plotLatexNumber(re)} ${im < 0 ? '-' : '+'} '
+                        '${plotLatexNumber(im.abs())}i',
+          ].join(r',\ ');
+    }
+    return plotMatrixLatex(numbers);
+  }
+
   static double? _valueOf(PlotGraph graph, int index) {
     final name = index < graph.items.length ? graph.items[index].name : null;
     final at = name == null ? -1 : graph.sliderNames.indexOf(name);
@@ -752,6 +788,7 @@ class _PlotRow extends StatefulWidget {
     required this.onDot,
     required this.onColor,
     required this.onSlide,
+    this.worked,
     super.key,
   });
 
@@ -764,6 +801,9 @@ class _PlotRow extends StatefulWidget {
 
   /// What it works out to, if it is a value rather than drawn.
   final double? result;
+
+  /// What a vector or a matrix works out to, as LaTeX.
+  final String? worked;
   final MathMode syntax;
   final FocusNode focusNode;
   final bool autofocus;
@@ -953,6 +993,21 @@ class _PlotRowState extends State<_PlotRow> {
                                   fontFamily: mono,
                                   fontSize: 17,
                                   fontWeight: FontWeight.w600,
+                                  color: tones.text,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (widget.worked case final worked?)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: MathView(
+                                source: '= $worked',
+                                mode: MathMode.latex,
+                                textStyle: TextStyle(
+                                  fontSize: 18,
                                   color: tones.text,
                                 ),
                               ),
@@ -1236,6 +1291,11 @@ class _Notation extends StatelessWidget {
     ('5cos(x) + 3cos(y) + cos(z) > 7', 'a volume'),
     ('z <= 1 - x^2 - y^2', 'the solid below a surface'),
     ('(1, 2, 3), (0, 0, 0)', 'points'),
+    ('v = vec(1, 2, 3)', 'a vector: an arrow'),
+    ('u times v,  u * v', 'cross and dot products'),
+    ('(1, 0, 0) + t (1, 1, 1)', 'a line'),
+    ('vec(1, 1, 1) * (x, y, z) = 1', 'a plane'),
+    ('M = mat(1, 0, 0; 0, 2, 0; 0, 0, 1)', 'a matrix: the cube it maps'),
     ('a = 2', 'a slider'),
     ('d/dx, int_a^b, sum_(n=1)^N, {x<0: …}', 'as in the plane'),
   ];
@@ -1249,6 +1309,11 @@ class _Notation extends StatelessWidget {
     ('(1, 2), (3, 4)', 'points'),
     ('a = 2', 'a slider'),
     ('f(x) = e^(-x^2)', 'a function'),
+    ('v = vec(1, 2),  (1, 2) + t (3, 1)', 'a vector; a line'),
+    ('A = mat(1, 2; 3, 4),  A v', 'a matrix: the grid it maps'),
+    ('det(A),  A^T,  A^(-1),  A^2,  tr(A)', 'of a matrix'),
+    ('eig(A)', 'eigenvalues, and their lines'),
+    ('u * v,  u times v,  norm(v)', 'dot, cross, length'),
     ("d/dx x^3,  d^2/dx^2 f(x),  f'(x)", 'derivatives'),
     ('int_0^x t^2 dt,  int_0^oo e^(-t) dt', 'integrals'),
     ('sum_(n=1)^10 n^2,  prod_(n=1)^5 n', 'sums, products'),

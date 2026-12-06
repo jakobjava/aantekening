@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:aantekening_core/aantekening_core.dart';
 
+import 'linear.dart';
 import 'plot_graph.dart';
 import 'sampler.dart';
 
@@ -36,6 +37,7 @@ final class SpaceShape {
     this.surface,
     this.runs = const <Float32List>[],
     this.dots,
+    this.arrows,
   });
 
   final SpaceSurface? surface;
@@ -45,6 +47,10 @@ final class SpaceShape {
 
   /// Points, x y and z after one another.
   final Float32List? dots;
+
+  /// Arrows, from a point to a point, six numbers each: vectors. Their
+  /// heads are drawn where they end, if that is within the box.
+  final Float32List? arrows;
 
   static const SpaceShape none = SpaceShape();
 }
@@ -81,8 +87,176 @@ final class SpaceSampler {
         ),
         PlotKind.curveInSpace => SpaceShape(runs: _curve(graph, item, box)),
         PlotKind.pointsInSpace => SpaceShape(dots: _points(graph, item, box)),
+        PlotKind.vector ||
+        PlotKind.matrix ||
+        PlotKind.eigen ||
+        PlotKind.line => _linear(graph, item, box),
         _ => SpaceShape.none,
       };
+
+  /// A vector, a line, a matrix's columns and the unit cube as it maps it,
+  /// or the lines of its eigenvectors.
+  SpaceShape _linear(PlotGraph graph, PlotItem item, PlotBox box) {
+    final values = graph.values;
+    final runs = <Float32List>[];
+    // The line through p going d, as far as the box goes.
+    void line(List<double> p, List<double> d) {
+      final (px, py, pz) = inBox(box, p[0], p[1], p[2]);
+      final dx = 2 * d[0] / box.width;
+      final dy = 2 * d[1] / box.depth;
+      final dz = 2 * d[2] / box.height;
+      if (_clip(px, py, pz, dx, dy, dz, -double.infinity, double.infinity)
+          case (final from, final to)?) {
+        runs.add(
+          Float32List.fromList(<double>[
+            px + from * dx,
+            py + from * dy,
+            pz + from * dz,
+            px + to * dx,
+            py + to * dy,
+            pz + to * dz,
+          ]),
+        );
+      }
+    }
+
+    final arrows = <double>[];
+    // The arrow from the origin to v, as much of it as is in the box.
+    void arrow(List<double> v) {
+      if (!v.every((n) => n.isFinite)) return;
+      final (ox, oy, oz) = inBox(box, 0, 0, 0);
+      final (tx, ty, tz) = inBox(box, v[0], v[1], v[2]);
+      final (dx, dy, dz) = (tx - ox, ty - oy, tz - oz);
+      if (_clip(ox, oy, oz, dx, dy, dz, 0, 1) case (final from, final to)?) {
+        final ends = <double>[
+          ox + from * dx,
+          oy + from * dy,
+          oz + from * dz,
+          ox + to * dx,
+          oy + to * dy,
+          oz + to * dz,
+        ];
+        // Cut off by the walls, it has no head.
+        if (to < 1) {
+          runs.add(Float32List.fromList(ends));
+        } else {
+          arrows.addAll(ends);
+        }
+      }
+    }
+
+    List<double> column(List<List<double>> m, int j) => <double>[
+      for (final row in m) row[j],
+    ];
+
+    switch (item.kind) {
+      case PlotKind.line:
+        line(
+          <double>[for (final e in item.along) e.evaluate(values)],
+          <double>[for (final e in item.direction) e.evaluate(values)],
+        );
+      case PlotKind.vector:
+        final v = item.linear!.evaluate(values);
+        if (v.length == 3) arrow(<double>[for (final row in v) row[0]]);
+      case PlotKind.matrix:
+        final m = item.linear!.evaluate(values);
+        if (m.length != 3 || m[0].length != 3) break;
+        final columns = <List<double>>[
+          for (var j = 0; j < 3; j++) column(m, j),
+        ];
+        columns.forEach(arrow);
+        // The unit cube's edges, as it takes them: each sampled, so that
+        // the box's walls cut it where it leaves.
+        List<double> at(int i, int j, int k) => <double>[
+          for (var r = 0; r < 3; r++)
+            i * columns[0][r] + j * columns[1][r] + k * columns[2][r],
+        ];
+        for (var a = 0; a < 3; a++) {
+          for (final (p, q) in <(int, int)>[(0, 0), (0, 1), (1, 0), (1, 1)]) {
+            List<double> corner(int along) {
+              final index = <int>[0, 0, 0];
+              index[a] = along;
+              index[(a + 1) % 3] = p;
+              index[(a + 2) % 3] = q;
+              return at(index[0], index[1], index[2]);
+            }
+
+            runs.addAll(_edge(box, corner(0), corner(1)));
+          }
+        }
+      case PlotKind.eigen:
+        final m = item.linear!.evaluate(values);
+        if (m.length != 3) break;
+        final found = <double>[];
+        for (final (value, imaginary) in eigenvalues(m)) {
+          if (imaginary != 0 || found.any((v) => (v - value).abs() < 1e-9)) {
+            continue;
+          }
+          found.add(value);
+          if (eigenvector(m, value) case final vector?) {
+            line(const <double>[0, 0, 0], vector);
+          }
+        }
+      default:
+        break;
+    }
+    return SpaceShape(
+      runs: runs,
+      arrows: arrows.isEmpty ? null : Float32List.fromList(arrows),
+    );
+  }
+
+  /// The edge from [a] to [b], in the box's coordinates, cut where it
+  /// leaves the box.
+  static List<Float32List> _edge(PlotBox box, List<double> a, List<double> b) {
+    const steps = 24;
+    final runs = <Float32List>[];
+    final run = <double>[];
+    for (var k = 0; k <= steps; k++) {
+      final s = k / steps;
+      final (x, y, z) = inBox(
+        box,
+        a[0] + (b[0] - a[0]) * s,
+        a[1] + (b[1] - a[1]) * s,
+        a[2] + (b[2] - a[2]) * s,
+      );
+      if (_within(x, y, z)) {
+        run.addAll(<double>[x, y, z]);
+      } else {
+        if (run.length >= 6) runs.add(Float32List.fromList(run));
+        run.clear();
+      }
+    }
+    if (run.length >= 6) runs.add(Float32List.fromList(run));
+    return runs;
+  }
+
+  /// How far along (p + s·d) the box's walls let it go, between [from]
+  /// and [to]: the part within, or null if none of it is.
+  static (double, double)? _clip(
+    double px,
+    double py,
+    double pz,
+    double dx,
+    double dy,
+    double dz,
+    double from,
+    double to,
+  ) {
+    if (dx == 0 && dy == 0 && dz == 0) return null;
+    for (final (p, d) in <(double, double)>[(px, dx), (py, dy), (pz, dz)]) {
+      if (d == 0) {
+        if (p.abs() > 1) return null;
+        continue;
+      }
+      final a = (-1 - p) / d;
+      final b = (1 - p) / d;
+      from = math.max(from, math.min(a, b));
+      to = math.min(to, math.max(a, b));
+    }
+    if (from >= to || !from.isFinite || !to.isFinite) return null;
+    return (from, to);
+  }
 
   /// [x], [y] and [z] in the box's own coordinates.
   static (double, double, double) inBox(

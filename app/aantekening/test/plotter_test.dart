@@ -178,6 +178,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a matrix worked out is shown typeset, one written out is '
+      'not', (tester) async {
+    String latex(String simple) => LinearMath.translate(simple).latex;
+    await openPlotter(tester, <String, Object?>{
+      'plotter.plot': PlotData(
+        entries: <PlotEntry>[
+          PlotEntry(latex: latex('A = mat(1, 2; 3, 4)'), color: 0xFF2D70B3),
+          PlotEntry(latex: latex('A^(-1)'), color: 0xFFC0392B),
+          PlotEntry(latex: latex('eig(mat(2, 1; 1, 2))'), color: 0xFF2E8B57),
+        ],
+      ).toJson(),
+    });
+    final view = tester.widget<PlotView>(find.byType(PlotView));
+    expect(view.graph.items.map((item) => item.kind), <PlotKind>[
+      PlotKind.matrix,
+      PlotKind.matrix,
+      PlotKind.eigen,
+    ]);
+    final shown = <String>[
+      for (final math in tester.widgetList<MathView>(find.byType(MathView)))
+        math.source,
+    ];
+    expect(shown.where((source) => source.startsWith('= ')), <String>[
+      r'= \begin{pmatrix} -2 & 1 \\ 1.5 & -0.5 \end{pmatrix}',
+      r'= \lambda = 3,\ 1',
+    ]);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('numbers are written as LaTeX as they are shown', () {
+    expect(plotLatexNumber(-0.25), '-0.25');
+    expect(plotLatexNumber(6.02e23), r'6.02 \cdot 10^{23}');
+    expect(
+      plotMatrixLatex(<List<double>>[
+        <double>[1],
+        <double>[2],
+      ]),
+      r'\begin{pmatrix} 1 \\ 2 \end{pmatrix}',
+    );
+  });
+
   test('results are written to seven digits', () {
     expect(plotResult(62.99999999999987), '63');
     expect(plotResult(math.pi), '3.141593');
