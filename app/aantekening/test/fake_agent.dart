@@ -34,6 +34,22 @@ final class FakeAgent extends AgentSession {
       <(PermissionRequest, String?)>[];
   final List<(String, String)> chosen = <(String, String)>[];
   bool started = false;
+
+  /// The conversation it was started to take up; it takes it up unless
+  /// [cannotResume].
+  String? resuming;
+  bool cannotResume = false;
+
+  /// What it calls its conversation: the one taken up, or its own.
+  late final String _conversation =
+      (cannotResume ? null : resuming) ??
+      'conversation-${identityHashCode(this)}';
+
+  @override
+  String? get conversationId => _conversation;
+
+  @override
+  bool get resumed => resuming != null && !cannotResume;
   bool stopped = false;
   bool closed = false;
 
@@ -106,10 +122,15 @@ final class FakeAgents {
   /// What the person is told of how it was started.
   String? warning;
 
-  AgentLauncher get launcher => (kind) async {
+  /// What each was started to take up, and with what effort.
+  final List<({String? resume, String? effort})> setups =
+      <({String? resume, String? effort})>[];
+
+  AgentLauncher get launcher => (kind, {resume, effort}) async {
     if (unavailable case final unavailable?) throw unavailable;
-    final agent = _make(kind);
+    final agent = _make(kind)..resuming = resume;
     launched.add(agent);
+    setups.add((resume: resume, effort: effort));
     return (session: agent, warning: warning);
   };
 }

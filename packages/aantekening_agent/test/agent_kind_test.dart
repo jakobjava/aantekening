@@ -51,6 +51,26 @@ void main() {
     );
   });
 
+  test('Claude Code takes up a conversation, at the effort chosen', () {
+    final arguments = AgentKind.claudeCode
+        .command(
+          '/bin/claude',
+          AgentSetup(
+            workingDirectory: setup.workingDirectory,
+            mcpServers: setup.mcpServers,
+            resume: 'abc',
+            effort: 'max',
+          ),
+        )
+        .arguments;
+    expect(arguments, containsAllInOrder(<String>['--resume', 'abc']));
+    expect(arguments, containsAllInOrder(<String>['--effort', 'max']));
+    expect(
+      AgentKind.claudeCode.command('/bin/claude', setup).arguments,
+      isNot(contains('--resume')),
+    );
+  });
+
   group('a program is found', () {
     late Directory root;
 

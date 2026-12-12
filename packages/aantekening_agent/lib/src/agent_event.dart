@@ -168,12 +168,17 @@ final class AgentOption {
     required this.name,
     required this.value,
     required this.choices,
+    this.atStart = false,
   });
 
   final String id;
   final String name;
   final String value;
   final List<({String value, String name})> choices;
+
+  /// Whether it is set only as the agent starts: choosing it starts the
+  /// agent again, the conversation taken up where it was.
+  final bool atStart;
 
   /// What [value] is called; the value itself if it is not among them.
   String get valueName => choices
@@ -183,6 +188,11 @@ final class AgentOption {
       )
       .name;
 
-  AgentOption withValue(String value) =>
-      AgentOption(id: id, name: name, value: value, choices: choices);
+  AgentOption withValue(String value) => AgentOption(
+    id: id,
+    name: name,
+    value: value,
+    choices: choices,
+    atStart: atStart,
+  );
 }

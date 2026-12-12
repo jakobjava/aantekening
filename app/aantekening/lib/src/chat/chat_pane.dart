@@ -44,6 +44,45 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
 
   ChatController get _chat => ref.read(chatProvider.notifier);
 
+  /// Does [leave], which leaves the chat shown — asking first, if the
+  /// agent is still at work in it, as leaving stops it.
+  Future<void> _leaving(ChatState state, Future<void> Function() leave) async {
+    if (state.phase == ChatPhase.working) {
+      final go = await showAppDialog<bool>(
+        context: context,
+        builder: (context) => GlassDialog(
+          title: Text('${state.agent.label} is still at work'),
+          content: const Text(
+            'Leaving this chat stops it, and what it has not finished is '
+            'lost. The chat itself is kept under Chats.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Stay'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Stop it and leave'),
+            ),
+          ],
+        ),
+      );
+      if (go != true || !mounted) return;
+    }
+    await leave();
+  }
+
+  /// Lets the person choose a chat kept, and shows it.
+  Future<void> _pickChat(ChatState state) async {
+    final id = await showAppDialog<String>(
+      context: context,
+      builder: (_) => _ChatList(chats: state.history, shown: state.id),
+    );
+    if (id == null || id == state.id || !mounted) return;
+    await _leaving(state, () => _chat.openChat(id));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -102,9 +141,17 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                     children: <Widget>[
                       const SizedBox(width: 6),
                       SmallButton(
+                        'Chats',
+                        tooltip: 'The chats kept, to go back to one',
+                        onPressed: state.history.isEmpty
+                            ? null
+                            : () => unawaited(_pickChat(state)),
+                      ),
+                      SmallButton(
                         'New',
-                        tooltip: 'A new chat, the agent started afresh',
-                        onPressed: () => unawaited(_chat.newChat()),
+                        tooltip: 'A new chat; this one is kept under Chats',
+                        onPressed: () =>
+                            unawaited(_leaving(state, () => _chat.newChat())),
                       ),
                       MarkButton(
                         MarkShape.close,
@@ -130,8 +177,11 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                       labelOf: (agent) => agent.label,
                       tooltipOf: (agent) =>
                           'Talk with ${agent.label}, as installed on this '
-                          'computer; the chat begins again',
-                      onSelected: (agent) => unawaited(_chat.setAgent(agent)),
+                          'computer, in a new chat; this one is kept under '
+                          'Chats',
+                      onSelected: (agent) => unawaited(
+                        _leaving(state, () => _chat.setAgent(agent)),
+                      ),
                     ),
                     for (final option in state.options)
                       _OptionButton(
@@ -664,5 +714,65 @@ class _AskLine extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// The chats kept, the latest first, to choose one from.
+class _ChatList extends StatelessWidget {
+  const _ChatList({required this.chats, required this.shown});
+
+  final List<PastChat> chats;
+  final String shown;
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = context.tones;
+    return Center(
+      child: SizedBox(
+        width: 420,
+        height: math.min(520, 64 + 52.0 * chats.length),
+        child: Glass(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const PaneHeader(title: 'Chats'),
+              Divider(height: 1, color: tones.glassRim),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(4),
+                  itemCount: chats.length,
+                  itemBuilder: (context, index) {
+                    final chat = chats[index];
+                    return RowTile(
+                      title: Text(
+                        chat.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        '${chat.agent.label} · ${_when(chat.at)}',
+                        style: TextStyle(fontSize: 11, color: tones.muted),
+                      ),
+                      selected: chat.id == shown,
+                      onTap: () => Navigator.of(context).pop(chat.id),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _when(DateTime at) {
+    final now = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final time = '${two(at.hour)}:${two(at.minute)}';
+    if (at.year == now.year && at.month == now.month && at.day == now.day) {
+      return 'today $time';
+    }
+    return '${at.day}.${at.month}.${at.year} $time';
   }
 }

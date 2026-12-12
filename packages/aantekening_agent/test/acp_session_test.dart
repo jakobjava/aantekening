@@ -132,6 +132,85 @@ void main() {
     ]);
   });
 
+  /// A session to take up [resume], with an agent that can as [can]
+  /// says, and answers session/load or session/resume with [taken], or
+  /// an error if null — telling what was said before, as load does.
+  Future<AcpSession> resuming(
+    Map<String, Object?> can, {
+    Map<String, Object?>? taken = const <String, Object?>{},
+  }) async {
+    final again = AcpSession(
+      channel,
+      name: 'Agent',
+      workingDirectory: '/work',
+      resume: 'OLD',
+    );
+    again.events.listen(events.add);
+    channel.onSent = (message) {
+      final id = message['id'];
+      if (id == null || message.containsKey('result')) return;
+      final method = message['method'];
+      final Map<String, Object?>? result = switch (method) {
+        'initialize' => <String, Object?>{
+          'protocolVersion': 1,
+          'agentCapabilities': can,
+        },
+        'session/new' => <String, Object?>{'sessionId': 'NEW'},
+        _ => taken,
+      };
+      if (method == 'session/load') {
+        update(<String, Object?>{
+          'sessionUpdate': 'agent_message_chunk',
+          'content': <String, Object?>{'type': 'text', 'text': 'said before'},
+        });
+      }
+      scheduleMicrotask(
+        () => channel.say(<String, Object?>{
+          'jsonrpc': '2.0',
+          'id': id,
+          if (result != null)
+            'result': result
+          else
+            'error': <String, Object?>{'code': -32002, 'message': 'gone'},
+        }),
+      );
+    };
+    await again.start();
+    return again;
+  }
+
+  test('takes up a conversation by resuming it, where it can', () async {
+    final again = await resuming(<String, Object?>{
+      'loadSession': true,
+      'sessionCapabilities': <String, Object?>{'resume': <String, Object?>{}},
+    });
+    expect(
+      channel.calls('session/resume').single['params'],
+      containsPair('sessionId', 'OLD'),
+    );
+    expect(channel.calls('session/new'), isEmpty);
+    expect(again.resumed, isTrue);
+    expect(again.conversationId, 'OLD');
+    await again.close();
+  });
+
+  test('takes up a conversation by loading it, not telling it again', () async {
+    final again = await resuming(<String, Object?>{'loadSession': true});
+    expect(channel.calls('session/load'), hasLength(1));
+    expect(again.resumed, isTrue);
+    expect(events.whereType<AgentText>(), isEmpty);
+    await again.close();
+  });
+
+  test('begins anew when the conversation cannot be taken up', () async {
+    final again = await resuming(<String, Object?>{
+      'loadSession': true,
+    }, taken: null);
+    expect(again.resumed, isFalse);
+    expect(again.conversationId, 'NEW');
+    await again.close();
+  });
+
   test('tells its answer, thoughts and tools as they come', () async {
     play(
       during: (_) {

@@ -22,7 +22,12 @@ final class AcpSession extends AgentSession {
     required this.name,
     required this.workingDirectory,
     this.mcpServers = const <McpServerLaunch>[],
+    this.resume,
   });
+
+  /// The conversation to take up again; a new one if null, or if the
+  /// agent cannot.
+  final String? resume;
 
   /// What the agent is called, in what is told of it.
   final String name;
@@ -49,6 +54,17 @@ final class AcpSession extends AgentSession {
   final Map<String, Object> _asking = <String, Object>{};
   final Map<String, ToolCall> _tools = <String, ToolCall>{};
   String? _session;
+  bool _resumed = false;
+
+  /// While a conversation taken up is told again, as session/load does:
+  /// what it tells is shown already, from what the app kept.
+  bool _replaying = false;
+
+  @override
+  String? get conversationId => _session;
+
+  @override
+  bool get resumed => _resumed;
   List<AgentOption> _options = const <AgentOption>[];
 
   /// How to sign in, as the agent says, for when it asks to be.
@@ -89,17 +105,44 @@ final class AcpSession extends AgentSession {
       [{'description': final String how}, ...] => how,
       _ => null,
     };
+    final servers = <Map<String, Object?>>[
+      for (final server in mcpServers)
+        <String, Object?>{
+          'name': server.name,
+          'command': server.command,
+          'args': server.arguments,
+          'env': const <Object?>[],
+        },
+    ];
+    if (resume case final resume?) {
+      final can = hello['agentCapabilities'];
+      final method = switch (can) {
+        {'sessionCapabilities': {'resume': final Object _}} => 'session/resume',
+        {'loadSession': true} => 'session/load',
+        _ => null,
+      };
+      if (method != null) {
+        _replaying = method == 'session/load';
+        try {
+          final taken = await _call(method, <String, Object?>{
+            'sessionId': resume,
+            'cwd': workingDirectory,
+            'mcpServers': servers,
+          });
+          _session = resume;
+          _resumed = true;
+          _readOptions(taken['configOptions']);
+          return;
+        } on _RpcError {
+          // Begun anew, below.
+        } finally {
+          _replaying = false;
+        }
+      }
+    }
     final made = await _call('session/new', <String, Object?>{
       'cwd': workingDirectory,
-      'mcpServers': <Map<String, Object?>>[
-        for (final server in mcpServers)
-          <String, Object?>{
-            'name': server.name,
-            'command': server.command,
-            'args': server.arguments,
-            'env': const <Object?>[],
-          },
-      ],
+      'mcpServers': servers,
     });
     final session = made['sessionId'];
     if (session is! String) {
@@ -317,7 +360,10 @@ final class AcpSession extends AgentSession {
 
   void _update(Object? update) {
     if (update is! Map<String, Object?>) return;
-    switch (update['sessionUpdate']) {
+    final kind = update['sessionUpdate'];
+    // A conversation taken up is told again; what it says was kept.
+    if (_replaying && kind != 'config_option_update') return;
+    switch (kind) {
       case 'agent_message_chunk':
         if (_textOf(update['content']) case final text?) tell(AgentText(text));
       case 'agent_thought_chunk':

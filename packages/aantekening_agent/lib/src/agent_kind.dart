@@ -32,10 +32,25 @@ final class AgentSetup {
   const AgentSetup({
     required this.workingDirectory,
     this.mcpServers = const <McpServerLaunch>[],
+    this.resume,
+    this.effort,
   });
 
   final String workingDirectory;
   final List<McpServerLaunch> mcpServers;
+
+  /// The conversation to take up again, as [AgentSession.conversationId]
+  /// gave it; a new one if null, or if it cannot be.
+  final String? resume;
+
+  /// How hard it thinks, for an agent that sets that only as it starts.
+  final String? effort;
+
+  AgentSetup withoutResume() => AgentSetup(
+    workingDirectory: workingDirectory,
+    mcpServers: mcpServers,
+    effort: effort,
+  );
 }
 
 /// The protocols agents are talked with in.
@@ -115,6 +130,8 @@ enum AgentKind {
           '--allowedTools',
           for (final server in setup.mcpServers) 'mcp__${server.name}',
         ],
+        if (setup.resume case final resume?) ...<String>['--resume', resume],
+        if (setup.effort case final effort?) ...<String>['--effort', effort],
         '--print',
         '--verbose',
         '--input-format',
@@ -136,8 +153,13 @@ enum AgentKind {
           name: label,
           workingDirectory: setup.workingDirectory,
           mcpServers: setup.mcpServers,
+          resume: setup.resume,
         ),
-        AgentProtocol.claudeCode => ClaudeCodeSession(channel),
+        AgentProtocol.claudeCode => ClaudeCodeSession(
+          channel,
+          resume: setup.resume,
+          effort: setup.effort,
+        ),
       };
 
   /// Starts it, and a conversation with it: throws [AgentUnavailable] if

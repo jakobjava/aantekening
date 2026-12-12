@@ -68,8 +68,14 @@ a dialog, so the page can be read and worked on while the agent answers.
 Ctrl+J opens and closes it (the key the old AI's pane had, left free by
 ADR 53). The agent is started as the chat first opens, so its models can
 be chosen before anything is asked; the model chosen is kept, for each
-agent, and set again in the next chat. The conversation is kept while
-the app runs, and not after: as before, what lasts is a page.
+agent, and set again in the next chat. Chats are kept, the last 50, in
+the app's preferences, and listed under **Chats**; one chosen again is
+taken up where it was left — Claude Code started with `--resume`,
+opencode with the protocol's `session/resume` or `session/load` — and
+if the agent cannot, the chat says it begins anew. Claude Code's effort
+is set only as it starts (`--effort`): choosing it starts it again, the
+conversation taken up. Leaving a chat the agent is at work in is asked
+first.
 
 **The answer is Markdown**, read with the `markdown` package and set by
 the app: headings, lists, quotations, code, tables, links, and formulas
@@ -91,5 +97,6 @@ not one.
 * Claude Code's stream of JSON is the protocol of its SDK, not one
   published for others; a release that changes it would need
   `ClaudeCodeSession` to follow.
-* A chat is not kept between sessions of the app; the agents keep their
-  own record of it.
+* A chat is kept by the app as it was shown, and by the agent in its own
+  record; if the agent's record is gone, the chat is shown but not
+  remembered by the agent.

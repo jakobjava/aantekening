@@ -30,6 +30,14 @@ abstract base class AgentSession {
   /// Whether the agent has stopped running, and can be asked nothing more.
   bool get ended;
 
+  /// What the agent knows this conversation by, to take it up again
+  /// later; null until it has said, or if it cannot be taken up.
+  String? get conversationId => null;
+
+  /// Whether it took up the conversation it was started to, rather than
+  /// beginning a new one.
+  bool get resumed => false;
+
   /// Makes ready to be asked: throws [AgentUnavailable] if it cannot be.
   Future<void> start();
 

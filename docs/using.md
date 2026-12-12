@@ -609,9 +609,12 @@ is open: ask *"Explain this page"*, or *"Make a page of exercises on this
 section"*, and the page it makes shows in the notes as any other. Its
 answers are set as they are written, formulas typeset. When it asks leave
 to do something on the computer — run a command, write a file — the chat
-asks you. Choose its model at the top; the choice is kept. **Stop** stops
-an answer, **New** begins again, and Esc closes the chat, which is kept
-until the app closes.
+asks you. Choose its model and effort at the top; the choices are kept.
+**Stop** stops an answer, **New** begins a new chat, and Esc closes the
+pane. Chats are kept, also when the app closes: **Chats** lists them, and
+one chosen again is taken up by its agent where it was left. Choosing
+another agent begins a new chat with it; while the agent is still at
+work, the app asks before it leaves the chat.
 
 **An agent outside the app, through `aantekening-mcp`.** The app comes with a small program
 that lets an agent — Claude Code, or any program that speaks the Model

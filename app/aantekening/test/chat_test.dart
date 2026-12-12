@@ -269,6 +269,119 @@ void main() {
     expect(inChat(find.text('Two')), findsNothing);
   });
 
+  testWidgets('chats are kept, and one chosen again is taken up by its agent', (
+    tester,
+  ) async {
+    final agents = FakeAgents();
+    await open(tester, agents);
+    await toggleChat(tester);
+    await ask(tester, 'Summarise the waves');
+    await tester.pumpAndSettle();
+    final first = agents.launched.single.conversationId;
+    await tester.tap(inChat(find.text('opencode')));
+    await tester.pumpAndSettle();
+    expect(inChat(find.text('Summarise the waves')), findsNothing);
+    expect(preferences['chat.history'], hasLength(1));
+
+    await tester.tap(inChat(find.text('Chats')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Claude Code ·'), findsOneWidget);
+    await tester.tap(find.text('Summarise the waves'));
+    await tester.pumpAndSettle();
+    expect(inChat(find.text('Summarise the waves')), findsOneWidget);
+    expect(inChat(find.text('You asked: Summarise the waves')), findsOneWidget);
+
+    await ask(tester, 'And shorter');
+    await tester.pumpAndSettle();
+    expect(agents.launched.last.kind, AgentKind.claudeCode);
+    expect(agents.setups.last.resume, first);
+    expect(inChat(find.textContaining('could not take up')), findsNothing);
+  });
+
+  testWidgets('a chat not taken up by its agent says so', (tester) async {
+    final agents = FakeAgents(
+      (kind) => FakeAgent(kind: kind)..cannotResume = true,
+    );
+    await open(tester, agents);
+    await toggleChat(tester);
+    await ask(tester, 'One');
+    await tester.pumpAndSettle();
+    await tester.tap(inChat(find.text('New')));
+    await tester.pumpAndSettle();
+    await tester.tap(inChat(find.text('Chats')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('One'));
+    await tester.pumpAndSettle();
+    await ask(tester, 'Two');
+    await tester.pumpAndSettle();
+    expect(inChat(find.textContaining('could not take up')), findsOneWidget);
+  });
+
+  testWidgets('leaving a chat the agent is at work in is asked first', (
+    tester,
+  ) async {
+    final agents = FakeAgents(
+      (kind) => FakeAgent(
+        kind: kind,
+        turn: (agent, text, context) async {
+          await agent.stopping.future;
+          agent.tell(const AgentDone(StopReason.stopped));
+        },
+      ),
+    );
+    await open(tester, agents);
+    await toggleChat(tester);
+    await ask(tester, 'Summarise everything');
+    await tester.pump();
+    // It works on, its spinner turning: not settled.
+    Future<void> settle() => tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(inChat(find.text('opencode')));
+    await settle();
+    expect(find.text('Claude Code is still at work'), findsOneWidget);
+    await tester.tap(find.text('Stay'));
+    await settle();
+    expect(agents.launched.single.closed, isFalse);
+    expect(inChat(find.text('Summarise everything')), findsOneWidget);
+
+    await tester.tap(inChat(find.text('New')));
+    await settle();
+    await tester.tap(find.text('Stop it and leave'));
+    await tester.pumpAndSettle();
+    expect(agents.launched.first.closed, isTrue);
+    expect(inChat(find.text('Summarise everything')), findsNothing);
+  });
+
+  testWidgets('an effort taken only at the start starts the agent again, '
+      'the chat taken up', (tester) async {
+    const effort = AgentOption(
+      id: 'effort',
+      name: 'Effort',
+      value: 'default',
+      atStart: true,
+      choices: <({String value, String name})>[
+        (value: 'default', name: 'Default'),
+        (value: 'max', name: 'Max'),
+      ],
+    );
+    final agents = FakeAgents(
+      (kind) => FakeAgent(kind: kind, options: const <AgentOption>[effort]),
+    );
+    await open(tester, agents);
+    await toggleChat(tester);
+    await ask(tester, 'One');
+    await tester.pumpAndSettle();
+    final first = agents.launched.single.conversationId;
+    await tester.tap(inChat(find.text('Default')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Max'));
+    await tester.pumpAndSettle();
+    expect(agents.launched, hasLength(2));
+    expect(agents.launched.first.closed, isTrue);
+    expect(agents.launched.first.chosen, isEmpty);
+    expect(agents.setups.last, (resume: first, effort: 'max'));
+    expect(inChat(find.text('One')), findsOneWidget);
+  });
+
   testWidgets('a model chosen is set, and set again in the next chat', (
     tester,
   ) async {

@@ -17,7 +17,18 @@ import 'tool_detail.dart';
 /// ask a person in a terminal for leave to do it asks here
 /// (`--permission-prompt-tool stdio`).
 final class ClaudeCodeSession extends AgentSession {
-  ClaudeCodeSession(super.channel);
+  ClaudeCodeSession(super.channel, {String? resume, this.effort})
+    : _resume = resume,
+      _sessionId = resume ?? '';
+
+  /// The conversation it was started to take up.
+  final String? _resume;
+
+  /// The effort it was started with; its own default if null.
+  final String? effort;
+
+  /// What the effort it was started with is shown as, when it is its own.
+  static const String defaultEffort = 'default';
 
   static const String name = 'Claude Code';
 
@@ -35,7 +46,13 @@ final class ClaudeCodeSession extends AgentSession {
       <String, ({Object? input, Object? suggestions})>{};
   final Map<String, ToolCall> _tools = <String, ToolCall>{};
   Completer<void>? _turn;
-  String _sessionId = '';
+  String _sessionId;
+
+  @override
+  String? get conversationId => _sessionId.isEmpty ? null : _sessionId;
+
+  @override
+  bool get resumed => _resume != null && _sessionId == _resume;
   bool _stopping = false;
   bool _ended = false;
 
@@ -66,18 +83,40 @@ final class ClaudeCodeSession extends AgentSession {
         })
           (value: value, name: name),
     ];
-    if (models.isNotEmpty) {
-      _options = <AgentOption>[
+    final efforts = <String>{
+      for (final model in hello['models'] as List<Object?>? ?? const [])
+        if (model case {'supportedEffortLevels': final List<Object?> levels})
+          for (final level in levels)
+            if (level is String) level,
+    };
+    _options = <AgentOption>[
+      if (models.isNotEmpty)
         AgentOption(
           id: 'model',
           name: 'Model',
           value: models.first.value,
           choices: models,
         ),
-      ];
-      tell(AgentOptions(_options));
-    }
+      if (efforts.isNotEmpty)
+        AgentOption(
+          id: 'effort',
+          name: 'Effort',
+          value: effort ?? defaultEffort,
+          atStart: true,
+          choices: <({String value, String name})>[
+            (value: defaultEffort, name: 'Default'),
+            for (final level in efforts) (value: level, name: _named(level)),
+          ],
+        ),
+    ];
+    if (_options.isNotEmpty) tell(AgentOptions(_options));
   }
+
+  /// [level] as it is shown: xhigh as "Extra high".
+  static String _named(String level) => switch (level) {
+    'xhigh' => 'Extra high',
+    _ => level.isEmpty ? level : level[0].toUpperCase() + level.substring(1),
+  };
 
   @override
   Future<void> ask(String text, {String? context}) async {

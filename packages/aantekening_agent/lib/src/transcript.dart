@@ -143,3 +143,90 @@ final class Transcript {
           : item,
   ]);
 }
+
+/// A conversation kept between runs of the app: as JSON, and back.
+///
+/// What is kept is what is shown. A tool still running, or a request for
+/// leave still open, is kept as it was ended: by the app closing.
+abstract final class TranscriptJson {
+  /// How many items are kept at most, the latest.
+  static const int kept = 400;
+
+  static List<Object?> encode(Transcript transcript) => <Object?>[
+    for (final item
+        in transcript.items.length > kept
+            ? transcript.items.skip(transcript.items.length - kept)
+            : transcript.items)
+      switch (item) {
+        ChatPrompt(:final text) => <String, Object?>{'prompt': text},
+        ChatAnswer(:final text) => <String, Object?>{'answer': text},
+        ChatThinking(:final text) => <String, Object?>{'thinking': text},
+        ChatProblem(:final message) => <String, Object?>{'problem': message},
+        ChatTool(:final call) => <String, Object?>{'tool': _call(call)},
+        ChatQuestion(:final request, :final answer) => <String, Object?>{
+          'question': _call(request.tool),
+          'chosen': ?answer?.label,
+        },
+      },
+  ];
+
+  static Map<String, Object?> _call(ToolCall call) => <String, Object?>{
+    'id': call.id,
+    'title': call.title,
+    'kind': call.kind.name,
+    'status': call.status.name,
+    'detail': ?call.detail,
+  };
+
+  /// The conversation [json] keeps; what is not understood is left out.
+  static Transcript decode(Object? json) {
+    if (json is! List<Object?>) return const Transcript();
+    return Transcript(<ChatItem>[for (final raw in json) ?_item(raw)]);
+  }
+
+  static ChatItem? _item(Object? raw) => switch (raw) {
+    {'prompt': final String text} => ChatPrompt(text),
+    {'answer': final String text} => ChatAnswer(text),
+    {'thinking': final String text} => ChatThinking(text),
+    {'problem': final String message} => ChatProblem(message),
+    {'tool': final Object? call} => switch (_toolOf(call)) {
+      final call? => ChatTool(
+        call.status == ToolStatus.waiting || call.status == ToolStatus.running
+            ? call.copyWith(status: ToolStatus.failed)
+            : call,
+      ),
+      null => null,
+    },
+    {'question': final Object? call} => switch (_toolOf(call)) {
+      final call? => ChatQuestion(
+        PermissionRequest(
+          id: '',
+          tool: call,
+          choices: const <PermissionChoice>[],
+        ),
+        open: false,
+        answer: switch (raw['chosen']) {
+          final String label => PermissionChoice(
+            id: '',
+            label: label,
+            kind: PermissionKind.allowOnce,
+          ),
+          _ => null,
+        },
+      ),
+      null => null,
+    },
+    _ => null,
+  };
+
+  static ToolCall? _toolOf(Object? raw) => switch (raw) {
+    {'id': final String id, 'title': final String title} => ToolCall(
+      id: id,
+      title: title,
+      kind: ToolKind.values.asNameMap()[raw['kind']] ?? ToolKind.other,
+      status: ToolStatus.values.asNameMap()[raw['status']] ?? ToolStatus.done,
+      detail: raw['detail'] as String?,
+    ),
+    _ => null,
+  };
+}
