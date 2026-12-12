@@ -170,6 +170,7 @@ extension _Keys on _PageEditorState {
       layers.command('/', AppCommand.search),
       layers.command('g', AppCommand.graph),
       layers.command('o', AppCommand.timeline),
+      layers.command('c', AppCommand.chat),
       layers.command(':', AppCommand.commands, label: 'Commands…'),
       KeyAction('t', 'Tabs', layer: _tabKeys),
     ]);
@@ -205,6 +206,12 @@ extension _Keys on _PageEditorState {
         KeyAction('m', 'Formulas', layer: layers.math),
         KeyAction('s', 'Sheets', layer: layers.sheets),
         layers.command('#', AppCommand.pageTags, label: 'Tags…'),
+        if (_controller.document.agentChanges.isNotEmpty)
+          layers.command(
+            'a',
+            AppCommand.agentChangeList,
+            label: 'Changes by agents…',
+          ),
       ]),
       KeyGroup(title: 'Edit', <KeyAction>[
         KeyAction(

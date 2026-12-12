@@ -22,6 +22,8 @@ class BlockDecoration {
     this.composing,
     this.matches = const <TextRange>[],
     this.misspellings = const <TextRange>[],
+    this.added = const <TextRange>[],
+    this.hiddenAt = const <int>[],
   });
 
   static const BlockDecoration none = BlockDecoration();
@@ -49,6 +51,12 @@ class BlockDecoration {
   /// Words spelled wrongly, underlined with a wavy line.
   final List<TextRange> misspellings;
 
+  /// What agents added, tinted, while their changes are shown (ADR 59).
+  final List<TextRange> added;
+
+  /// Where agents hid text, marked, while their changes are shown.
+  final List<int> hiddenAt;
+
   @override
   bool operator ==(Object other) =>
       other is BlockDecoration &&
@@ -58,7 +66,9 @@ class BlockDecoration {
       other.typingStyle == typingStyle &&
       other.composing == composing &&
       listEquals(other.matches, matches) &&
-      listEquals(other.misspellings, misspellings);
+      listEquals(other.misspellings, misspellings) &&
+      listEquals(other.added, added) &&
+      listEquals(other.hiddenAt, hiddenAt);
 
   @override
   int get hashCode => Object.hash(
@@ -69,6 +79,8 @@ class BlockDecoration {
     composing,
     Object.hashAll(matches),
     Object.hashAll(misspellings),
+    Object.hashAll(added),
+    Object.hashAll(hiddenAt),
   );
 }
 
@@ -84,7 +96,15 @@ class BlockPaint {
     required this.misspellingColor,
     this.formulaOutline,
     this.caretWidth = 1.6,
+    this.addedColor = const Color(0x3D2EB872),
+    this.hiddenColor = const Color(0xFFD0453A),
   });
+
+  /// Behind what agents added, while their changes are shown.
+  final Color addedColor;
+
+  /// What marks where agents hid text.
+  final Color hiddenColor;
 
   final Color caretColor;
   final Color selectionColor;
@@ -115,7 +135,9 @@ class BlockPaint {
       other.composingColor == composingColor &&
       other.matchColor == matchColor &&
       other.misspellingColor == misspellingColor &&
-      other.caretWidth == caretWidth;
+      other.caretWidth == caretWidth &&
+      other.addedColor == addedColor &&
+      other.hiddenColor == hiddenColor;
 
   @override
   int get hashCode => Object.hash(
@@ -127,6 +149,8 @@ class BlockPaint {
     matchColor,
     misspellingColor,
     caretWidth,
+    addedColor,
+    hiddenColor,
   );
 }
 
@@ -395,6 +419,31 @@ class RenderBlockParagraph extends RenderProxyBox {
 
   double get _pixel => screenPixelIn(this);
 
+  /// A mark where agents hid text: a thin upright line, with a small
+  /// wedge atop it, as a proofreader marks something taken out.
+  void _paintHidden(Canvas canvas, Offset offset) {
+    final paint = Paint()
+      ..color = _blockPaint.hiddenColor
+      ..strokeWidth = _caretWidth * 0.8
+      ..style = PaintingStyle.stroke;
+    final wedge = Paint()..color = _blockPaint.hiddenColor;
+    for (final at in _decoration.hiddenAt) {
+      final rect = caretRect(at).shift(offset);
+      final x = rect.center.dx;
+      final size = rect.height * 0.22;
+      canvas
+        ..drawLine(Offset(x, rect.top + size), Offset(x, rect.bottom), paint)
+        ..drawPath(
+          Path()
+            ..moveTo(x - size * 0.7, rect.top)
+            ..lineTo(x + size * 0.7, rect.top)
+            ..lineTo(x, rect.top + size)
+            ..close(),
+          wedge,
+        );
+    }
+  }
+
   /// Draws a wavy line beneath each word spelled wrongly, the same size on
   /// screen at any zoom, as word processors draw it.
   void _paintMisspellings(Canvas canvas, Offset offset) {
@@ -453,6 +502,14 @@ class RenderBlockParagraph extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     final canvas = context.canvas;
+    if (_decoration.added.isNotEmpty) {
+      final paint = Paint()..color = _blockPaint.addedColor;
+      for (final added in _decoration.added) {
+        for (final rect in rangeRects(added.start, added.end)) {
+          canvas.drawRect(rect.shift(offset), paint);
+        }
+      }
+    }
     if (_decoration.matches.isNotEmpty) {
       final paint = Paint()..color = _blockPaint.matchColor;
       for (final match in _decoration.matches) {
@@ -476,6 +533,8 @@ class RenderBlockParagraph extends RenderProxyBox {
     if (_decoration.misspellings.isNotEmpty) {
       _paintMisspellings(canvas, offset);
     }
+
+    if (_decoration.hiddenAt.isNotEmpty) _paintHidden(canvas, offset);
 
     final composing = _decoration.composing;
     if (composing != null && composing.isValid && !composing.isCollapsed) {

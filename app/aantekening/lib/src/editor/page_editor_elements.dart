@@ -89,8 +89,9 @@ extension _Elements on _PageEditorState {
   Widget? _buildElement(
     NoteElement element,
     SearchTerms? highlight,
-    String? firstMatch,
-  ) {
+    String? firstMatch, {
+    bool agents = false,
+  }) {
     final id = element.id;
     final isEditing = id == _editingId;
     // A copy of what is picked, asked for once.
@@ -106,6 +107,9 @@ extension _Elements on _PageEditorState {
       interactive: _controller.tool == CanvasTool.select,
       highlight: element is TextElement ? highlight : null,
       mark: _revealed?.elementId == id ? _revealed!.words : null,
+      agentMarks: agents && element is TextElement
+          ? AgentMarks.of(_controller.document.agentTextMarks[id])
+          : null,
       proofreader: element is TextElement ? _proofreader : null,
       placesMatch: id == firstMatch,
     );
@@ -194,6 +198,7 @@ extension _Elements on _PageEditorState {
       startInFormula: built.startsInFormula,
       highlight: built.highlight,
       mark: built.mark,
+      agentMarks: built.agentMarks?.paragraphs,
       proofreader: built.proofreader,
       onMatchPlaced: built.placesMatch
           ? (local) => _revealMatch(element, local)

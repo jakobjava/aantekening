@@ -1517,6 +1517,10 @@ class CanvasController extends ChangeNotifier {
   double _pressure(double reported) =>
       pen.pressureSensitive ? reported.clamp(0.0, 1.0) : 1.0;
 
+  /// Makes [next] — this page changed as a whole, such as an agent's
+  /// change to it switched off — the page, undone as any edit is.
+  void applyDocument(PageDocument next) => _apply(next);
+
   /// Commits [next] as the current document.
   void _apply(
     PageDocument next, {

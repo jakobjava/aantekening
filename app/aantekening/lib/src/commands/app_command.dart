@@ -276,6 +276,12 @@ enum AppCommand {
     <KeyChord>[],
   ),
   eraser('Eraser', CommandGroup.tools, 'Removes whole strokes', <KeyChord>[]),
+  chat(
+    'Chat',
+    CommandGroup.tools,
+    'Talk with Claude Code or opencode about the notes, beside the page',
+    <KeyChord>[KeyChord(LogicalKeyboardKey.keyJ, control: true)],
+  ),
   plotter(
     'Plotter',
     CommandGroup.tools,
@@ -311,6 +317,18 @@ enum AppCommand {
     'Page preview',
     CommandGroup.view,
     'The whole page drawn small beside it, in place of its scrollbar',
+    <KeyChord>[],
+  ),
+  agentChanges(
+    'Show agent changes',
+    CommandGroup.view,
+    'Tints what agents added to the page and marks what they hid',
+    <KeyChord>[KeyChord(LogicalKeyboardKey.keyA, control: true, shift: true)],
+  ),
+  agentChangeList(
+    'Changes by agents',
+    CommandGroup.page,
+    'What agents changed on this page, each to undo, redo or keep',
     <KeyChord>[],
   ),
   toggleDark(

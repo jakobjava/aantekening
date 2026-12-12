@@ -87,6 +87,7 @@ class TextBoxEditor extends StatefulWidget {
     this.onExit,
     this.highlight,
     this.mark,
+    this.agentMarks,
     this.proofreader,
     this.onMatchPlaced,
     this.onCaretPlaced,
@@ -149,6 +150,10 @@ class TextBoxEditor extends StatefulWidget {
 
   /// Words to mark in one paragraph: those a followed link points at.
   final WordsMark? mark;
+
+  /// For each paragraph, where agents added text and hid it, shown while
+  /// their changes are (ADR 59); null while they are not.
+  final List<ShownMarks>? agentMarks;
 
   /// What marks the words spelled wrongly, if spelling is checked.
   final Proofreader? proofreader;

@@ -106,9 +106,11 @@ extension _Storage on _PageEditorState {
     final tool = _controller.tool;
     if (tool.draws) _lastInkTool = tool;
     // The pen as it is now is the pen the next page is drawn on with.
-    ref
-        .read(inkPensProvider.notifier)
-        .keep(_controller.penSettings, _controller.highlighterSettings);
+    if (!_takingPens) {
+      ref
+          .read(inkPensProvider.notifier)
+          .keep(_controller.penSettings, _controller.highlighterSettings);
+    }
     _syncBoxFormatting();
 
     final editingId = _editingId;
@@ -246,6 +248,7 @@ extension _Storage on _PageEditorState {
                 .withContentOnPage(),
           )
           ..viewport = view;
+        _tellOfAgentChanges(before, stored);
         return;
       }
       // Changed here while their version was read.
@@ -259,6 +262,28 @@ extension _Storage on _PageEditorState {
     ScaffoldMessenger.maybeOf(context)?.showMessage(
       'This page was changed on another computer while you were '
       'editing it. Their version is kept as “${kept.title}”.',
+    );
+  }
+
+  /// Says what an agent changed, if [after] holds a change [before] did
+  /// not: who, and why, with the list of changes to undo it from.
+  void _tellOfAgentChanges(PageDocument before, PageDocument after) {
+    final known = <String>{for (final change in before.agentChanges) change.id};
+    final fresh = <AgentChange>[
+      for (final change in after.agentChanges)
+        if (!known.contains(change.id)) change,
+    ];
+    if (fresh.isEmpty || !mounted) return;
+    final last = fresh.last;
+    final why = last.why.isEmpty ? '' : ': ${last.why}';
+    ScaffoldMessenger.maybeOf(context)?.showMessage(
+      fresh.length == 1
+          ? '${last.by} changed this page$why.'
+          : '${last.by} and others changed this page.',
+      action: (
+        label: 'Show',
+        run: () => unawaited(showAgentChanges(context, _controller)),
+      ),
     );
   }
 

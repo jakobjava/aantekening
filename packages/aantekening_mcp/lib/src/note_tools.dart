@@ -9,6 +9,7 @@ import 'package:aantekening_interchange/aantekening_interchange.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 
 import 'mcp_server.dart';
+import 'page_editing.dart';
 import 'page_reading.dart';
 import 'printouts.dart';
 
@@ -22,8 +23,26 @@ final class NoteTools {
     this._store, {
     DateTime Function()? clock,
     this.readingTokens = defaultReadingTokens,
+    String? Function()? client,
   }) : _clock = clock ?? DateTime.now,
+       _client = client ?? (() => null),
        _printouts = Printouts(_store.assets);
+
+  /// What the agent calling names itself, if it has said.
+  final String? Function() _client;
+
+  /// What the agent calling is called, as the person is shown it.
+  String get agentName => agentNamed(_client());
+
+  /// The agent [client] names, as the person is shown it.
+  static String agentNamed(String? client) => switch (client) {
+    null || '' => 'An agent',
+    'claude-code' || 'claude-cli' => 'Claude Code',
+    'opencode' => 'opencode',
+    'codex' || 'codex-mcp-client' => 'Codex',
+    'gemini-cli-mcp-client' || 'gemini-cli' => 'Gemini CLI',
+    _ => client,
+  };
 
   final AantekeningStore _store;
   final DateTime Function() _clock;
@@ -45,8 +64,10 @@ final class NoteTools {
       'the notes and make new pages in them. Find things with '
       'list_notebooks, list_pages, search_notes and list_tags; read them with '
       'read_notes; make a page with create_page, which writes LaTeX and '
-      'can put live plots of functions beside it. A page '
-      'made is an ordinary page: it shows in the app as any other does. '
+      'can put live plots of functions beside it; change a page with '
+      'edit_page. A page made is an ordinary page: it shows in the app as '
+      'any other does. What you make or change is marked as yours, and the '
+      'person can undo it. '
       'Most notes are printouts — worksheets, slides, scripts — written on: '
       'read_notes gives a printout\'s text with what was typed onto it in '
       'its place, and pictures of every printout with handwriting or '
@@ -276,6 +297,7 @@ final class NoteTools {
         ),
       ),
     ),
+    PageEditing(_store, agent: () => agentName, clock: _clock).tool(_fresh),
   ];
 
   /// Answers [answer] after reading what changed in the folder; then lets
@@ -568,12 +590,24 @@ final class NoteTools {
     );
     final at = _clock().millisecondsSinceEpoch;
     final document = LatexImporter.documentOf(latex, id: page.id, at: at);
-    await _store.pages.saveDocument(
-      page.id,
-      _placed(plots, at: at).fold(document, (page, plot) {
-        return page.withElementAdded(plot);
-      }),
+    // Everything on it the agent's: marked as one change of its, which the
+    // person can undo, as any other.
+    final made = AgentEdit(
+      PageDocument(id: page.id, canvas: document.canvas),
+      AgentChange(
+        id: Ulid.generate(),
+        by: agentName,
+        at: at,
+        why: 'Made the page',
+      ),
     );
+    for (final element in <NoteElement>[
+      ...document.elements,
+      ..._placed(plots, at: at),
+    ]) {
+      made.addElement(element);
+    }
+    await _store.pages.saveDocument(page.id, made.finish());
     if (tags.isNotEmpty) await _store.tags.setTags(page.id, tags);
     // Written to the notes folder now, for the app to read.
     await _store.pages.idle;
@@ -625,11 +659,12 @@ final class NoteTools {
       throw const ToolFailure('plots is a list of plots.');
     }
     return <PlotData>[
-      for (final (index, plot) in value.indexed) _plot(plot, index + 1),
+      for (final (index, plot) in value.indexed) plotOf(plot, index + 1),
     ];
   }
 
-  static PlotData _plot(Object? value, int number) {
+  /// The plot asked for in [value], plot [number] of what was asked.
+  static PlotData plotOf(Object? value, int number) {
     if (value is! Map<String, Object?>) {
       throw ToolFailure('Plot $number is not an object with its formulas.');
     }

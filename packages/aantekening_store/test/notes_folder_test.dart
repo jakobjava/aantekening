@@ -362,7 +362,7 @@ void main() {
     final newer = gzip.encode(
       utf8.encode(
         jsonEncode(<String, Object?>{
-          'format': EntityFile.format + 1,
+          'format': EntityFile.newestFormat + 1,
           'kind': 'page',
           'id': pageId,
           'what': 'only a newer version knows',

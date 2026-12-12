@@ -44,6 +44,7 @@ import '../search/search_session.dart';
 import '../shell/library_actions.dart';
 import '../spelling/proofreader.dart';
 import '../spelling/spelling.dart';
+import 'agent_changes_view.dart';
 import 'drop_import.dart';
 import 'element_views.dart';
 import 'focus_glide.dart';
@@ -230,6 +231,10 @@ class _PageEditorState extends ConsumerState<PageEditor> {
           _toggleLayout,
           enabled: () => _pageShowing,
         ),
+        AppCommand.agentChangeList: CommandAction(
+          () => unawaited(showAgentChanges(context, _controller)),
+          enabled: () => _pageShowing,
+        ),
         AppCommand.addSheet: CommandAction(
           () => unawaited(_addSheet(after: _controller.currentSheet)),
           enabled: () => _pageShowing && _controller.fold != null,
@@ -302,6 +307,9 @@ class _PageEditorState extends ConsumerState<PageEditor> {
   /// The pen or highlighter used last, which colours and widths chosen
   /// apply to while neither is in hand.
   CanvasTool _lastInkTool = CanvasTool.pen;
+
+  /// Whether the pens kept are being taken up, rather than set here.
+  bool _takingPens = false;
 
   /// What the formatting of selected boxes was last worked out from.
   PageDocument? _formattedDocument;
@@ -439,9 +447,17 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     // The pen and the highlighter as they were last set, on any page; and
     // as another page open beside this one sets them.
     ref.listenManual(inkPensProvider, (_, pens) {
-      _controller
-        ..setPen(pens.pen)
-        ..setPen(pens.highlighter);
+      // Taken as they are kept, not kept again on the way: set one after
+      // the other, the first would be kept beside the last page's second —
+      // and kept while the page is still being built.
+      _takingPens = true;
+      try {
+        _controller
+          ..setPen(pens.pen)
+          ..setPen(pens.highlighter);
+      } finally {
+        _takingPens = false;
+      }
     }, fireImmediately: true);
     _stopTracingView = traceViewOf(_controller);
     _textController.formulaField.addListener(_onFormulaChanged);
@@ -664,9 +680,34 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     final obscured = widget.obscured;
     const bar = PageScrollbar.thickness;
     const margin = 8.0;
+    final agents = ref.watch(agentOverlayProvider);
     return Stack(
       children: <Widget>[
         Positioned.fill(child: page),
+        // Beneath the page, clear of its title.
+        if (agents)
+          Positioned(
+            bottom: obscured.bottom + bar + margin,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: ListenableBuilder(
+                listenable: _controller,
+                builder: (context, _) {
+                  final count = _controller.document.agentChanges
+                      .where((change) => change.on)
+                      .length;
+                  return count == 0
+                      ? const SizedBox.shrink()
+                      : AgentChangesBadge(
+                          count: count,
+                          onPressed: () =>
+                              unawaited(showAgentChanges(context, _controller)),
+                        );
+                },
+              ),
+            ),
+          ),
         if (minimap)
           Positioned.fill(
             child: Padding(
@@ -709,6 +750,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
 
   Widget _canvas(String pageId, SearchTerms? highlight) {
     final pen = ref.watch(penPreferencesProvider);
+    final agents = ref.watch(agentOverlayProvider);
     return CallbackShortcuts(
       bindings: _shortcuts(ref.watch(shortcutsProvider)),
       child: Focus(
@@ -732,8 +774,27 @@ class _PageEditorState extends ConsumerState<PageEditor> {
                       text: _pdfText,
                       overlay: ValueListenableBuilder<Widget?>(
                         valueListenable: _textController.formulaField,
-                        builder: (context, field, _) =>
-                            field ?? const SizedBox.shrink(),
+                        builder: (context, field, _) {
+                          final formula = field ?? const SizedBox.shrink();
+                          if (!agents) return formula;
+                          return Stack(
+                            children: <Widget>[
+                              IgnorePointer(
+                                child: ListenableBuilder(
+                                  listenable: _controller,
+                                  builder: (context, _) => CustomPaint(
+                                    size: Size.infinite,
+                                    painter: AgentElementsPainter(
+                                      view: _controller.view,
+                                      document: _controller.document,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              formula,
+                            ],
+                          );
+                        },
                       ),
                       grips: _grips,
                       onEmptyTap: _onEmptyTap,
@@ -743,6 +804,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
                         element,
                         highlight,
                         _firstMatchIn(highlight),
+                        agents: agents,
                       ),
                       header: CanvasHeader(
                         frame: _titleFrame,
@@ -815,6 +877,7 @@ typedef _ElementBuild = ({
   bool interactive,
   SearchTerms? highlight,
   WordsMark? mark,
+  AgentMarks? agentMarks,
   Proofreader? proofreader,
   bool placesMatch,
 });

@@ -62,7 +62,12 @@ thousands of pages instant.
 - **Open to agents.** `aantekening-mcp`, which comes with the app, lets an
   agent such as Claude Code find, search and read the notes, and make
   pages in them — a summary of a section, say, with plots of its
-  functions — that are pages like any other.
+  functions — that are pages like any other. It can change pages too,
+  each change marked as the agent's and always to be undone.
+- **A chat with your agents.** Ctrl+J opens a chat beside the page with
+  Claude Code or opencode, as installed on the computer — no keys kept by
+  the app — which reads the notes, knows which page is open, and writes
+  pages into them.
 - **Import.** OneNote notebooks (`.onepkg`, `.one`) and Xournal++ documents
   (`.xopp`), with their layout, formatting, handwriting and equations; LaTeX
   documents (`.tex`), or LaTeX pasted in, as text and typeset formulas, with
@@ -120,6 +125,7 @@ packages/aantekening_canvas        the canvas engine
 packages/aantekening_math          Simple syntax ⇄ LaTeX, typesetting
 packages/aantekening_spell         spell checking, Hunspell ported to Dart
 packages/aantekening_mcp           aantekening-mcp: the notes served to agents
+packages/aantekening_agent         the chat's agents: Claude Code and opencode, talked with
 app/aantekening                    the app
 third_party/flutter_math_fork      the TeX typesetter, patched (see its README)
 docs/                              architecture, file format, decisions, roadmap
@@ -138,7 +144,7 @@ To check everything:
 
 ```bash
 dart analyze
-for p in core store interchange mcp spell; do (cd packages/aantekening_$p && dart test); done
+for p in core store interchange mcp agent spell; do (cd packages/aantekening_$p && dart test); done
 for d in packages/aantekening_math packages/aantekening_canvas app/aantekening; do (cd $d && flutter test); done
 ```
 

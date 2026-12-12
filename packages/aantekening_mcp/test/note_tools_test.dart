@@ -151,6 +151,7 @@ void main() {
           'list_tags',
           'read_notes',
           'create_page',
+          'edit_page',
         ],
       );
     });

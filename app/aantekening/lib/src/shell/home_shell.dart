@@ -9,6 +9,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/chat.dart';
+import '../chat/chat_pane.dart';
 import '../commands/command_keys.dart';
 import '../commands/editor_keys.dart';
 import '../commands/key_chord.dart';
@@ -158,6 +160,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   bottom: top ? null : StatusLine.margin,
                   child: const StatusLine(),
                 ),
+                if (ref.watch(chatOpenProvider))
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.all(StatusLine.margin),
+                      child: ChatPane(top: top),
+                    ),
+                  ),
                 if (ref.watch(searchLineProvider))
                   Positioned.fill(
                     child: Padding(

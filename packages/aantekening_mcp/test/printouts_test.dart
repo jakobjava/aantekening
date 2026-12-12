@@ -161,9 +161,10 @@ void main() {
     final answer = text.indexOf(r'⟦$L = 3{,}8');
     expect(task, greaterThanOrEqualTo(0));
     expect(answer, greaterThan(task), reason: 'under the task it answers');
+    final body = text.substring(0, text.indexOf('Elements, for edit_page'));
     expect(
-      text.indexOf('Max'),
-      text.lastIndexOf('Max'),
+      body.indexOf('Max'),
+      body.lastIndexOf('Max'),
       reason: 'read once, in its place, not again after the printout',
     );
     expect(pictures, isEmpty, reason: 'nothing on it is only seen');

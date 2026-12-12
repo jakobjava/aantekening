@@ -161,12 +161,7 @@ final class _Writer {
           ]).isNotEmpty;
       final id = taken ? Ulid.generate() : draft.id!;
       final source = draft.document.withAssetsRenamed(_assetIds);
-      final document = PageDocument(
-        id: id,
-        revision: source.revision,
-        canvas: source.canvas,
-        elements: source.elements,
-      );
+      final document = source.withId(id);
       final text = document.extractSearchText();
       _storing._pages.putPage(
         PageFile(

@@ -53,8 +53,13 @@ three of them. Dependencies point in one direction only.
 * **`aantekening_mcp`** — pure Dart: `aantekening-mcp`, the notes served
   to agents over the Model Context Protocol (ADR 54), and the tools it
   serves: listing, searching and reading the notes — printouts read with
-  PDFium (`pdfrx_engine`) and drawn with the ink over them — and making
-  a page.
+  PDFium (`pdfrx_engine`) and drawn with the ink over them — making a
+  page, and changing one as an agent's change that can be undone
+  (`edit_page`, ADR 59).
+* **`aantekening_agent`** — pure Dart: a conversation with an agent on
+  this computer, run as a program of its own (ADR 58) — over the Agent
+  Client Protocol (opencode), or Claude Code's stream of JSON — told as
+  events and folded into a transcript. Depends on nothing else here.
 * **`aantekening_spell`** — pure Dart: Hunspell's checking and suggesting,
   ported, and a checker that runs it in an isolate of its own (ADR 12). It
   depends on nothing else here.
@@ -97,7 +102,8 @@ extension on the state (ADR 34).
 
 ## The notes for other programs
 
-The app has no AI of its own (ADR 53); what reads the notes is outside it.
+The app has no AI of its own (ADR 53); what reads the notes is outside it,
+and the chat (ADR 58) is a conversation with an agent outside it too.
 Three ways out are built:
 
 * **A PDF of the notes** carries their text as text, beside the picture of
@@ -114,6 +120,14 @@ Three ways out are built:
   folder with an index of its own, as another computer sharing the
   folder would, reads what changed in it before each call, and writes a
   page it makes to the folder, where the app reads it as it reads a sync.
+* **What agents change can always be undone** (ADR 59), by the page's
+  own data: an agent's change only adds runs, paragraphs and elements
+  and marks others hidden, each mark naming the change. What is shown is
+  worked out from the marks and the changes switched off, in
+  `aantekening_core` (`AgentLayer`, `MarkedText`); the editor edits what
+  is shown, and its edits are carried into the marked text when the page
+  is written (`PageDocument.settled`), by one diff that keeps hidden text
+  where it was.
 
 ## Where speed comes from
 

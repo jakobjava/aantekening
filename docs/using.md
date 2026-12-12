@@ -318,6 +318,8 @@ which **?** lists.
 | Ctrl+Tab, Alt+1–9 | Next tab, show a tab |
 | Ctrl+Shift+E / Ctrl+F / Ctrl+Shift+G / Ctrl+Shift+O | The picker / the search line / the graph / the timeline in the picker |
 | Ctrl+, / Ctrl+Shift+D | Settings / light or dark |
+| Ctrl+J | The chat with an agent, beside the page |
+| Ctrl+Shift+A | Show what agents changed on the page, or not |
 | Space, Ctrl+Space | The menu |
 | Shift+F10, Menu | The menu a right-click opens: for the text picked, or at the caret, where something is typed |
 | Alt+H / J / K / L | The other page of a split window |
@@ -595,12 +597,26 @@ agent.
 
 ## Your notes and an AI
 
-The app has no AI of its own. An AI reads your notes in one of two ways.
+The app has no AI of its own. An AI reads your notes in one of three ways.
 
-**An agent, through `aantekening-mcp`.** The app comes with a small program
+**A chat with an agent, in the app.** Ctrl+J, or **Space c**, opens a chat
+beside the page with Claude Code or opencode, whichever you choose at its
+top: the one installed on this computer, signed in as it is in a terminal.
+The app keeps no keys; opencode reaches other models — through Requesty,
+say — as it is set up to. The agent reads your notes through
+`aantekening-mcp` (below), which the app gives it, and is told which page
+is open: ask *"Explain this page"*, or *"Make a page of exercises on this
+section"*, and the page it makes shows in the notes as any other. Its
+answers are set as they are written, formulas typeset. When it asks leave
+to do something on the computer — run a command, write a file — the chat
+asks you. Choose its model at the top; the choice is kept. **Stop** stops
+an answer, **New** begins again, and Esc closes the chat, which is kept
+until the app closes.
+
+**An agent outside the app, through `aantekening-mcp`.** The app comes with a small program
 that lets an agent — Claude Code, or any program that speaks the Model
-Context Protocol — find, search and read your notes, and make new pages in
-them. Add it to Claude Code once:
+Context Protocol — find, search and read your notes, make new pages in
+them, and change pages, always so that you can undo it. Add it to Claude Code once:
 
 ```bash
 claude mcp add --scope user aantekening -- aantekening-mcp
@@ -622,6 +638,24 @@ as any other. It sees the pages' tags too — *"Make a revision sheet of
 everything tagged exam"* — and can tag a page it makes. It can put plots
 on a page it makes, in the plane or in space, beside the text: plots as
 the plotter makes them, which a double click opens there.
+
+It can change a page too — *"Write the laws on this page as formulas"* —
+but never so that it cannot be undone. An agent only adds and hides:
+what it replaces is hidden, not deleted, and each request is one change,
+marked in the page with the agent's name, when and why. When it changes
+the page you have open, the app says so; **Show** lists the page's
+changes, each with **Undo** (or **Redo**), and **Keep**, which makes it
+yours — what it hid goes, what it added stays, unmarked — or, for one
+undone, **Drop**, which lets what it added go for good. Ctrl+Z undoes
+what is done there as any edit. **Show agent changes** (Ctrl+Shift+A,
+or **Space z a**) tints on the page what agents added, marks with a
+small red wedge where they hid text, and outlines the elements they
+added, and — dashed — where those they hid were; **Space a** opens the
+list. None of it is printed. What you type in what an agent wrote stays
+when its change is undone. A page should not be edited by an agent
+while you are typing on it: if it is, its version is kept as a copy of
+the page, as a change from another computer is. Pages an agent makes
+are marked the same way, as made by it: undone, the page is empty.
 
 It opens the notes folder the app opens; `--notes FOLDER` names another.
 It keeps its own index of the notes in `~/.cache/aantekening-mcp` (on

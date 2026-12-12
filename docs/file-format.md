@@ -220,6 +220,56 @@ A link to a note is a URI, and may be a text run's `link`:
 Identifiers are the workspace's own, so a link keeps pointing at the same
 thing however it is renamed or moved.
 
+## What agents changed
+
+A page an agent changed through `aantekening-mcp` keeps every change as
+one that can be undone (ADR 59): an agent only **adds** and **hides**,
+and nothing it does is deleted until the person keeps or drops the
+change. Such a page is of `formatVersion` 2, its file of `format` 2, so
+that a build that does not know the marks leaves it alone rather than
+show what is hidden and lose the marks when it saves. A page no agent
+changed stays as it was.
+
+```jsonc
+{
+  "formatVersion": 2,
+  …,
+  "agentChanges": [                       // oldest first
+    { "id": "01J…", "by": "Claude Code", "at": 1796…,
+      "why": "Wrote it as a formula", "on": true }
+  ],
+  "elements": [
+    { "id": "b", "type": "text", …, "blocks": [
+      { "runs": [
+        { "text": "The wavelength is " },
+        { "text": "twice the length", "hiddenBy": ["01J…"] },
+        { "text": "\\lambda = 2L", "math": "latex", "addedBy": "01J…" },
+        { "text": "." } ] } ] },
+    { "id": "p", "type": "plot", …, "addedBy": "01J…" },
+    { "id": "old", "type": "image", …, "hiddenBy": ["01J…"] }
+  ]
+}
+```
+
+* `addedBy` names the change that added a run, a paragraph (on the block:
+  its beginning), or an element; `hiddenBy` the changes that hid it, any
+  number of them.
+* Something is shown if the change that added it — if any — is on, and
+  no change that hid it is. A change named that is not in `agentChanges`
+  counts as on.
+* A hidden paragraph's beginning is shown even so when there is no shown
+  paragraph before it in the box: the box's first.
+* A text box nothing of which is shown is not shown; `elements` holds it,
+  hidden, still.
+* `on` is false for a change undone. **Keep** of one that is on deletes
+  what it hid and removes its marks; of one that is off (*Drop*), deletes
+  what it added. With the last change gone, the page is of the first
+  format again.
+
+What reads a page — search, the PDF, spelling, `read_notes`, copying —
+reads it as it is shown. Pictures and files only something hidden shows
+are kept as long as the page is.
+
 ## Compatibility rules
 
 The format is designed to be read by builds that did not write it:

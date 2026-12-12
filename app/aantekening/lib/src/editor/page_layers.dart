@@ -21,6 +21,7 @@ import '../look/tones.dart';
 import '../modes/mode_keys.dart';
 import '../spelling/dictionaries.dart';
 import '../spelling/spelling.dart';
+import 'agent_changes_view.dart';
 import 'page_commands.dart';
 import 'page_minimap.dart';
 import 'palette.dart';
@@ -616,6 +617,12 @@ class PageLayers {
       'Page preview',
       run: ref.read(minimapProvider.notifier).toggle,
       checked: ref.read(minimapProvider),
+    ),
+    KeyAction(
+      'a',
+      'Agent changes',
+      run: ref.read(agentOverlayProvider.notifier).toggle,
+      checked: ref.read(agentOverlayProvider),
     ),
     command('d', AppCommand.toggleDark),
   ]);

@@ -77,7 +77,7 @@ sealed class EntityFile {
     try {
       final json = _read(bytes);
       if (json is! Map<String, Object?>) return null;
-      if (readInt(json, 'format', 1) > format) return null;
+      if (readInt(json, 'format', 1) > newestFormat) return null;
       final kind = EntityKind.named(readString(json, 'kind'));
       if (kind == null) return null;
       if (json['purgedAt'] != null) {
@@ -118,7 +118,7 @@ sealed class EntityFile {
     try {
       final json = _read(bytes);
       return json is Map<String, Object?> &&
-          readInt(json, 'format', 1) > format;
+          readInt(json, 'format', 1) > newestFormat;
     } on Object {
       return false;
     }
@@ -129,10 +129,16 @@ sealed class EntityFile {
     isGzipped(bytes) ? utf8.decode(gzip.decode(bytes)) : utf8.decode(bytes),
   );
 
-  /// The version of the files this build writes.
+  /// The version of the files this build writes: all but a page agents
+  /// have changed, which is of [newestFormat] (ADR 59).
   static const int format = 1;
 
-  static String _header(EntityKind kind) =>
+  /// The newest version of the files this build reads: a page agents have
+  /// changed, whose text holds what they hid — which a build that did not
+  /// know it would show, and lose when it wrote the page.
+  static const int newestFormat = 2;
+
+  static String _header(EntityKind kind, [int format = format]) =>
       '{"kind":${jsonEncode(kind.name)},"format":$format';
 }
 
@@ -238,9 +244,35 @@ final class PageFile extends EntityFile {
   @override
   String _json() => '${_head()}${document.encode()}}';
 
+  /// The version of the file: of a page agents have changed, if its
+  /// document is one — which its JSON says first.
+  int get _format {
+    if (_document case final document?) {
+      return document.formatVersion >= PageDocument.agentFormatVersion
+          ? EntityFile.newestFormat
+          : EntityFile.format;
+    }
+    final json = documentJson;
+    return json != null && _startsWith(json, _agentHead)
+        ? EntityFile.newestFormat
+        : EntityFile.format;
+  }
+
+  static final List<int> _agentHead = utf8.encode(
+    '{"formatVersion":${PageDocument.agentFormatVersion},',
+  );
+
+  static bool _startsWith(List<int> bytes, List<int> start) {
+    if (bytes.length < start.length) return false;
+    for (var i = 0; i < start.length; i++) {
+      if (bytes[i] != start[i]) return false;
+    }
+    return true;
+  }
+
   /// All the file holds up to its document.
   String _head() =>
-      '${EntityFile._header(kind)},'
+      '${EntityFile._header(kind, _format)},'
       '"page":${jsonEncode(page.toJson())},'
       '"tags":${jsonEncode(tags)},'
       '"assets":${jsonEncode(<Object?>[for (final asset in assets) asset.toJson()])},'

@@ -139,15 +139,7 @@ final class Rescue {
       title: title.isEmpty ? 'Rescued' : '$title (rescued)',
       canvas: document.canvas,
     );
-    return pages.saveDocument(
-      page.id,
-      PageDocument(
-        id: page.id,
-        revision: document.revision,
-        canvas: document.canvas,
-        elements: document.elements,
-      ),
-    );
+    return pages.saveDocument(page.id, document.withId(page.id));
   }
 
   /// A section for rescued pages whose own section is gone.

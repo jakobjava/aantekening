@@ -205,12 +205,7 @@ extension _Writing on FolderMirror {
           revision: page.revision,
           color: page.color,
         ),
-        document: PageDocument(
-          id: id,
-          revision: copy.document.revision,
-          canvas: copy.document.canvas,
-          elements: copy.document.elements,
-        ),
+        document: copy.document.withId(id),
         assets: copy.assets,
         tags: copy.tags,
       ),

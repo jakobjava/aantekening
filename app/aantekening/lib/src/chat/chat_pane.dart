@@ -1,0 +1,668 @@
+/// The chat's pane: beside the page, the conversation with the agent down
+/// it, and a field at its foot to ask in.
+library;
+
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:aantekening_agent/aantekening_agent.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../look/appearance.dart';
+import '../look/controls.dart';
+import '../look/floating_pane.dart';
+import '../look/glass.dart';
+import '../look/marks.dart';
+import '../look/motion.dart';
+import '../look/tones.dart';
+import 'chat.dart';
+import 'chat_markdown.dart';
+
+/// The chat, floating at the window's side over the page, which can still
+/// be worked on beside it; moved and sized as any pane is.
+class ChatPane extends ConsumerStatefulWidget {
+  const ChatPane({required this.top, super.key});
+
+  /// Whether the status line lies along the top, rather than the foot.
+  final bool top;
+
+  /// How wide it is until it is sized by hand.
+  static const double width = 440;
+
+  /// How far it lies from the status line.
+  static const double gap = 8;
+
+  @override
+  ConsumerState<ChatPane> createState() => _ChatPaneState();
+}
+
+class _ChatPaneState extends ConsumerState<ChatPane> {
+  final TextEditingController _typed = TextEditingController();
+  final FocusNode _field = FocusNode(debugLabel: 'chat field');
+
+  ChatController get _chat => ref.read(chatProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    // Started as it opens, so it is ready — and its models can be chosen —
+    // by the time a question is typed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _field.requestFocus();
+      unawaited(_chat.prepare());
+    });
+  }
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    _field.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final state = ref.read(chatProvider);
+    if (state.busy || _typed.text.trim().isEmpty) return;
+    final text = _typed.text;
+    _typed.clear();
+    unawaited(_chat.send(text));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(chatProvider);
+    final tones = context.tones;
+    final top = widget.top;
+    return FloatingPane(
+      pane: Pane.chat,
+      natural: (area) => BoxConstraints.tightFor(
+        width: math.min(area.width, ChatPane.width),
+        height: math.max(0, area.height - _clear),
+      ),
+      position: (area, size) =>
+          Offset(area.width - size.width, top ? _clear : 0),
+      minSize: const Size(300, 260),
+      child: Glass(
+        child: CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.escape): () =>
+                ref.read(chatOpenProvider.notifier).close(),
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              PaneDragArea(
+                child: PaneHeader(
+                  title: 'Chat',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const SizedBox(width: 6),
+                      SmallButton(
+                        'New',
+                        tooltip: 'A new chat, the agent started afresh',
+                        onPressed: () => unawaited(_chat.newChat()),
+                      ),
+                      MarkButton(
+                        MarkShape.close,
+                        tooltip: 'Close (Esc); the chat is kept',
+                        onPressed: () =>
+                            ref.read(chatOpenProvider.notifier).close(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 8, 6),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    ChoiceRow<AgentKind>(
+                      choices: AgentKind.values,
+                      selected: state.agent,
+                      compact: true,
+                      labelOf: (agent) => agent.label,
+                      tooltipOf: (agent) =>
+                          'Talk with ${agent.label}, as installed on this '
+                          'computer; the chat begins again',
+                      onSelected: (agent) => unawaited(_chat.setAgent(agent)),
+                    ),
+                    for (final option in state.options)
+                      _OptionButton(
+                        option: option,
+                        onChosen: (value) =>
+                            unawaited(_chat.choose(option, value)),
+                      ),
+                  ],
+                ),
+              ),
+              Divider(height: 1, color: tones.glassRim),
+              Expanded(child: _Conversation(state: state)),
+              Divider(height: 1, color: tones.glassRim),
+              _AskLine(
+                controller: _typed,
+                focusNode: _field,
+                state: state,
+                onSend: _send,
+                onStop: _chat.stop,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// How much of the window's height it leaves clear, for the status line.
+  static const double _clear = 32 + ChatPane.gap;
+}
+
+/// The conversation, the latest at the foot, kept in view as it grows.
+class _Conversation extends ConsumerWidget {
+  const _Conversation({required this.state});
+
+  final ChatState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tones = context.tones;
+    final items = state.transcript.items;
+    if (items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: state.phase == ChatPhase.starting
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const Busy(width: 32),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Starting ${state.agent.label}…',
+                      style: TextStyle(color: tones.muted, fontSize: 13),
+                    ),
+                  ],
+                )
+              : Text(
+                  'Ask about your notes, or have a page written: '
+                  '${state.agent.label} reads them and writes into them '
+                  'here. It is told which page is open.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: tones.muted,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
+                ),
+        ),
+      );
+    }
+    final working = state.busy;
+    // Reversed, the foot is where it starts, and stays as the answer grows.
+    final shown = <Widget>[
+      if (working)
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: Align(alignment: Alignment.centerLeft, child: Busy()),
+        ),
+      for (final item in items.reversed) _ItemView(item: item),
+    ];
+    return SelectionArea(
+      child: DefaultTextStyle.merge(
+        style: TextStyle(fontSize: 14, height: 1.45, color: tones.text),
+        child: ListView.builder(
+          reverse: true,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          itemCount: shown.length,
+          itemBuilder: (context, index) => shown[index],
+        ),
+      ),
+    );
+  }
+}
+
+/// One thing said or done in the conversation.
+class _ItemView extends ConsumerWidget {
+  const _ItemView({required this.item});
+
+  final ChatItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tones = context.tones;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: switch (item) {
+        ChatPrompt(:final text) => Align(
+          alignment: Alignment.centerRight,
+          child: Container(
+            margin: const EdgeInsets.only(left: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: tones.selection,
+              borderRadius: Corners.controlRadius,
+            ),
+            child: Text(text),
+          ),
+        ),
+        ChatAnswer(:final text) => ChatMarkdown(text),
+        ChatThinking(:final text) => _Thinking(text: text),
+        ChatTool(:final call) => _ToolLine(call: call),
+        final ChatQuestion question => _Question(question: question),
+        ChatProblem(:final message) => Callout(
+          colour: tones.emphasis,
+          padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
+          child: Text(
+            message,
+            style: TextStyle(fontSize: 13, color: tones.emphasis),
+          ),
+        ),
+      },
+    );
+  }
+}
+
+/// What the agent thought, a line or two of it; all of it when clicked.
+class _Thinking extends StatefulWidget {
+  const _Thinking({required this.text});
+
+  final String text;
+
+  @override
+  State<_Thinking> createState() => _ThinkingState();
+}
+
+class _ThinkingState extends State<_Thinking> {
+  bool _whole = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = context.tones;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () => setState(() => _whole = !_whole),
+        child: Text(
+          widget.text.trim(),
+          maxLines: _whole ? null : 2,
+          overflow: _whole ? null : TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontStyle: FontStyle.italic,
+            color: tones.muted,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tool called: how far it has come, what it is, what it acts on.
+class _ToolLine extends StatelessWidget {
+  const _ToolLine({required this.call});
+
+  final ToolCall call;
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = context.tones;
+    final detail = call.detail;
+    return Row(
+      children: <Widget>[
+        SizedBox(
+          width: 18,
+          child: switch (call.status) {
+            ToolStatus.waiting || ToolStatus.running => const Busy(width: 12),
+            ToolStatus.done => Mark(
+              MarkShape.check,
+              size: 11,
+              color: tones.muted,
+            ),
+            ToolStatus.failed => Mark(
+              MarkShape.close,
+              size: 10,
+              color: tones.emphasis,
+            ),
+          },
+        ),
+        Text(
+          call.title,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: tones.muted,
+          ),
+        ),
+        if (detail != null) ...<Widget>[
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              detail,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontFamily: InterfaceFont.mono.family,
+                color: tones.faint,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Leave the agent asks for: what for, and the answers it can be given,
+/// or the one it was.
+class _Question extends ConsumerWidget {
+  const _Question({required this.question});
+
+  final ChatQuestion question;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tones = context.tones;
+    final request = question.request;
+    final tool = request.tool;
+    final answer = question.answer;
+    return Callout(
+      colour: question.open ? tones.emphasis : tones.strongLine,
+      fill: question.open ? tones.lift : null,
+      padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'Asks to use ${tool.title}',
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+          if (tool.detail case final detail?)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                detail,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontFamily: InterfaceFont.mono.family,
+                  color: tones.muted,
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+          if (question.open)
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: <Widget>[
+                for (final choice in request.choices)
+                  _ChoiceButton(
+                    label: choice.label,
+                    lit: choice.kind == PermissionKind.allowOnce,
+                    onPressed: () =>
+                        ref.read(chatProvider.notifier).answer(request, choice),
+                  ),
+              ],
+            )
+          else
+            Text(
+              answer == null
+                  ? 'Stopped before it was answered'
+                  : answer.allows
+                  ? answer.label
+                  : 'Not allowed: ${answer.label}',
+              style: TextStyle(fontSize: 12.5, color: tones.muted),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An answer to a request for leave: its words — an agent's own, of any
+/// length — wrapped where the pane is narrow.
+class _ChoiceButton extends StatelessWidget {
+  const _ChoiceButton({
+    required this.label,
+    required this.lit,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool lit;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = context.tones;
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        ),
+        minimumSize: const Size(0, 28),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: lit ? tones.emphasis : tones.lift,
+        foregroundColor: lit ? tones.onEmphasis : tones.text,
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// Something about the agent that can be chosen, as it is chosen now:
+/// clicked, the choices to pick from.
+class _OptionButton extends StatelessWidget {
+  const _OptionButton({required this.option, required this.onChosen});
+
+  final AgentOption option;
+  final ValueChanged<String> onChosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = context.tones;
+    return TextButton(
+      onPressed: () async {
+        final chosen = await showAppDialog<String>(
+          context: context,
+          builder: (_) => _OptionChoices(option: option),
+        );
+        if (chosen != null && chosen != option.value) onChosen(chosen);
+      },
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, 24),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: tones.muted,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text('${option.name}: ', style: const TextStyle(fontSize: 12)),
+          // Narrower where the pane is.
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 220),
+              child: Text(
+                option.valueName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: tones.text,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Mark(MarkShape.dropdown, size: 8, color: tones.muted),
+        ],
+      ),
+    );
+  }
+}
+
+/// The choices of an option, found by typing: an agent may offer hundreds
+/// of models.
+class _OptionChoices extends StatefulWidget {
+  const _OptionChoices({required this.option});
+
+  final AgentOption option;
+
+  @override
+  State<_OptionChoices> createState() => _OptionChoicesState();
+}
+
+class _OptionChoicesState extends State<_OptionChoices> {
+  String _find = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = context.tones;
+    final option = widget.option;
+    final words = _find.toLowerCase().split(' ').where((w) => w.isNotEmpty);
+    final shown = <({String value, String name})>[
+      for (final choice in option.choices)
+        if (words.every(
+          (word) =>
+              choice.name.toLowerCase().contains(word) ||
+              choice.value.toLowerCase().contains(word),
+        ))
+          choice,
+    ];
+    return Center(
+      child: SizedBox(
+        width: 380,
+        height: math.min(480, 64 + 34.0 * option.choices.length),
+        child: Glass(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (option.choices.length > 8)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: TextField(
+                    autofocus: true,
+                    style: const TextStyle(fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: 'Find a ${option.name.toLowerCase()}',
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
+                    onChanged: (text) => setState(() => _find = text),
+                    onSubmitted: (_) {
+                      if (shown.isNotEmpty) {
+                        Navigator.of(context).pop(shown.first.value);
+                      }
+                    },
+                  ),
+                )
+              else
+                PaneHeader(title: option.name),
+              Divider(height: 1, color: tones.glassRim),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(4),
+                  itemCount: shown.length,
+                  itemBuilder: (context, index) {
+                    final choice = shown[index];
+                    return RowTile(
+                      title: Text(choice.name),
+                      selected: choice.value == option.value,
+                      onTap: () => Navigator.of(context).pop(choice.value),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The field to ask in, and what sends it or stops the answer.
+class _AskLine extends StatelessWidget {
+  const _AskLine({
+    required this.controller,
+    required this.focusNode,
+    required this.state,
+    required this.onSend,
+    required this.onStop,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final ChatState state;
+  final VoidCallback onSend;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final working = state.phase == ChatPhase.working;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 8, 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          Expanded(
+            child: CallbackShortcuts(
+              bindings: <ShortcutActivator, VoidCallback>{
+                const SingleActivator(LogicalKeyboardKey.enter): onSend,
+                const SingleActivator(LogicalKeyboardKey.numpadEnter): onSend,
+              },
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                minLines: 1,
+                maxLines: 8,
+                keyboardType: TextInputType.multiline,
+                style: const TextStyle(fontSize: 14, height: 1.4),
+                decoration: InputDecoration(
+                  hintText: 'Ask ${state.agent.label}',
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: working
+                ? PillButton(
+                    'Stop',
+                    tooltip: 'Stop the answer',
+                    onPressed: onStop,
+                  )
+                : PillButton(
+                    'Send',
+                    lit: true,
+                    tooltip: 'Enter; Shift+Enter starts a new line',
+                    onPressed: state.busy ? null : onSend,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

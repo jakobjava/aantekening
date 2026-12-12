@@ -201,7 +201,7 @@ class PageRepository {
         throw StateError('Cannot save unknown page $pageId');
       }
       final resolvedTitle = title ?? existing.title;
-      _putBody(pageId, document.revision, body);
+      _putBody(pageId, document.revision, body, document.formatVersion);
       _db.run(
         'UPDATE pages SET title = ?, preview = ?, revision = ?, updated_at = ? '
         'WHERE id = ?',
@@ -579,10 +579,19 @@ class PageRepository {
     ],
   );
 
-  void _writeBody(String pageId, PageDocument document) =>
-      _putBody(pageId, document.revision, _Body.of(document.encode()));
+  void _writeBody(String pageId, PageDocument document) => _putBody(
+    pageId,
+    document.revision,
+    _Body.of(document.encode()),
+    document.formatVersion,
+  );
 
-  void _putBody(String pageId, int revision, _Body body) {
+  void _putBody(
+    String pageId,
+    int revision,
+    _Body body, [
+    int formatVersion = PageDocument.currentFormatVersion,
+  ]) {
     _db.run(
       'INSERT INTO page_bodies (page_id, format_version, revision, encoding, body) '
       'VALUES (?, ?, ?, ?, ?) '
@@ -591,13 +600,7 @@ class PageRepository {
       '  revision = excluded.revision, '
       '  encoding = excluded.encoding, '
       '  body = excluded.body',
-      <Object?>[
-        pageId,
-        PageDocument.currentFormatVersion,
-        revision,
-        body.encoding,
-        body.stored,
-      ],
+      <Object?>[pageId, formatVersion, revision, body.encoding, body.stored],
     );
   }
 
@@ -757,12 +760,8 @@ class PageRepository {
       }
     }
     final document = _readDocument(sourceId);
-    final body = PageDocument(
-      id: copyId,
-      revision: document?.revision ?? 0,
-      canvas: document?.canvas ?? CanvasSettings.defaults,
-      elements: document?.elements ?? const <NoteElement>[],
-    );
+    // Whole, what agents hid on it too.
+    final body = document?.withId(copyId) ?? PageDocument(id: copyId);
     _writeBody(copyId, body);
     _reindex(copyId, title, body.extractSearchText());
     _syncAssets(copyId, body.referencedAssetIds);

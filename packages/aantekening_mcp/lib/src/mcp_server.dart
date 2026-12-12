@@ -112,6 +112,9 @@ final class McpServer {
 
   final String name;
   final String version;
+
+  /// What the client calling names itself, once it has said: `claude-code`.
+  String? clientName;
   final Map<String, McpTool> tools;
 
   /// What the agent is told of the tools as a whole, as it starts.
@@ -186,6 +189,9 @@ final class McpServer {
   }
 
   Map<String, Object?> _initialize(Map<String, Object?> params) {
+    if (params['clientInfo'] case {'name': final String client}) {
+      clientName = client;
+    }
     final asked = params['protocolVersion'];
     return <String, Object?>{
       'protocolVersion': protocolVersions.contains(asked)

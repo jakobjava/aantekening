@@ -11,6 +11,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  aantekening_agent: ^0.1.0
   aantekening_core: ^0.1.0
   aantekening_store: ^0.1.0
   aantekening_canvas: ^0.1.0
@@ -20,6 +21,7 @@ dependencies:
   aantekening_plot: ^0.1.0
   crypto: ^3.0.7
   http: ^1.6.0
+  markdown: ^7.3.0
   flutter_riverpod: ^3.4.3
   path_provider: ^2.1.6
   path: ^1.9.1

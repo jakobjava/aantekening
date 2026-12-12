@@ -40,8 +40,18 @@ with them, and makes pages. It does not yet
 * draw typed text onto its pictures, so text typed onto a drawing — the
   labels of a scale — is read in order but not seen where it stands;
 * recognise handwriting as text: an agent reads it off the pictures;
-* change a page it did not make, or make one as sheets;
+* make a page as sheets, or change handwriting — it can hide a whole
+  drawing, never a stroke of it;
+* show what it hid as struck-through text where it was: the overlay
+  marks the place, and the list of changes says what it was (ADR 59);
 * place a plot where the text refers to it: plots go beside the text.
+
+### The chat, further
+The chat (ADR 58) talks with Claude Code and opencode. It does not yet
+* talk with other agents: one that speaks the Agent Client Protocol —
+  Gemini CLI, Codex through its adapter — is one more `AgentKind`;
+* keep a chat when the app closes, or go on with one an agent kept;
+* take pictures or files dropped on it, or a selection on the page.
 
 ### Smaller gaps
 * Pictures inside a text box grow no wider than the box, as a table's

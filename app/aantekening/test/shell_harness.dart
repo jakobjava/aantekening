@@ -5,16 +5,20 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:aantekening/src/chat/chat.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
+import 'package:aantekening_agent/aantekening_agent.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fake_agent.dart';
 
 /// Where the window is drawn, for a picture of it to be taken.
 final GlobalKey windowKey = GlobalKey(debugLabel: 'window');
@@ -40,6 +44,10 @@ final Map<String, List<LogicalKeyboardKey>> panes =
       'the menu': <LogicalKeyboardKey>[
         LogicalKeyboardKey.controlLeft,
         LogicalKeyboardKey.space,
+      ],
+      'the chat': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.keyJ,
       ],
       'the search line': <LogicalKeyboardKey>[
         LogicalKeyboardKey.controlLeft,
@@ -143,6 +151,15 @@ Future<void> openLongLibrary(
         overrides: [
           storeProvider.overrideWith((ref) async => store),
           preferencesProvider.overrideWith((ref) async => preferences),
+          // An agent of the test's, with a model of a long name to show.
+          agentLauncherProvider.overrideWithValue(
+            FakeAgents(
+              (kind) => FakeAgent(
+                kind: kind,
+                options: const <AgentOption>[longModels],
+              ),
+            ).launcher,
+          ),
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,

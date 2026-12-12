@@ -19,6 +19,7 @@ const List<(String, String, bool)> _packages = <(String, String, bool)>[
   ('store', 'packages/aantekening_store', false),
   ('interchange', 'packages/aantekening_interchange', false),
   ('mcp', 'packages/aantekening_mcp', false),
+  ('agent', 'packages/aantekening_agent', false),
   ('spell', 'packages/aantekening_spell', false),
   ('math', 'packages/aantekening_math', true),
   ('plot', 'packages/aantekening_plot', true),

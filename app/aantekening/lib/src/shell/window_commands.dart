@@ -7,9 +7,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/chat.dart';
 import '../commands/app_command.dart';
 import '../commands/command_palette.dart';
 import '../commands/shortcuts.dart';
+import '../editor/agent_changes_view.dart';
 import '../editor/page_minimap.dart';
 import '../files/backup_settings.dart';
 import '../files/bin_view.dart';
@@ -198,6 +200,9 @@ Map<AppCommand, CommandAction> windowCommands(
     AppCommand.pagePreview: CommandAction(
       () => ref.read(minimapProvider.notifier).toggle(),
     ),
+    AppCommand.agentChanges: CommandAction(
+      () => ref.read(agentOverlayProvider.notifier).toggle(),
+    ),
     AppCommand.toggleDark: CommandAction(
       () => ref
           .read(appearanceProvider.notifier)
@@ -208,6 +213,10 @@ Map<AppCommand, CommandAction> windowCommands(
       ref.read(spellingProvider.notifier).setEnabled(!spelling.enabled);
     }),
     AppCommand.settings: settings(SettingsPage.appearance),
+    AppCommand.chat: CommandAction(
+      () => ref.read(chatOpenProvider.notifier).toggle(),
+      enabled: notesThere,
+    ),
     AppCommand.keyboardShortcuts: settings(SettingsPage.keyboard),
     AppCommand.dictionaries: settings(SettingsPage.spelling),
     AppCommand.files: settings(SettingsPage.files),

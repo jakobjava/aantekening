@@ -1,0 +1,14 @@
+name: aantekening_agent
+description: Agents on this computer — Claude Code, opencode — talked with, as a chat.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  path: ^1.9.1
+
+dev_dependencies:
+  test: ^1.25.0

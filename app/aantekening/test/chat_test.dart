@@ -1,0 +1,448 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:aantekening/src/chat/chat.dart';
+import 'package:aantekening/src/chat/chat_markdown.dart';
+import 'package:aantekening/src/chat/chat_pane.dart';
+import 'package:aantekening/src/look/theme.dart';
+import 'package:aantekening/src/preferences.dart';
+import 'package:aantekening/src/providers.dart';
+import 'package:aantekening/src/shell/home_shell.dart';
+import 'package:aantekening_agent/aantekening_agent.dart';
+import 'package:aantekening_math/aantekening_math.dart';
+import 'package:aantekening_store/aantekening_store.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:markdown/markdown.dart' as md;
+import 'package:path/path.dart' as p;
+
+import 'fake_agent.dart';
+import 'shell_harness.dart' show pressChord;
+
+void main() {
+  late Directory assets;
+  late AantekeningStore store;
+  late Preferences preferences;
+  late String pageId;
+
+  setUp(() {
+    assets = Directory.systemTemp.createTempSync('aantekening_chat_');
+    store = AantekeningStore.inMemory(assetDirectory: assets);
+  });
+
+  tearDown(() async {
+    await store.close();
+    if (assets.existsSync()) assets.deleteSync(recursive: true);
+  });
+
+  /// The window open on a page called Golven, the chat's agents [agents].
+  Future<void> open(WidgetTester tester, FakeAgents agents) async {
+    final notebook = await store.library.createNotebook(title: 'Natuurkunde');
+    final section = await store.library.createSection(
+      notebookId: notebook.id,
+      title: 'Golven',
+    );
+    final page = await store.pages.createPage(
+      sectionId: section.id,
+      title: 'Staande golven',
+    );
+    pageId = page.id;
+    preferences = Preferences.inMemory(<String, Object?>{
+      'tabs': <Object?>[
+        <String, Object?>{
+          'notebook': notebook.id,
+          'section': section.id,
+          'page': page.id,
+        },
+      ],
+    });
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storeProvider.overrideWith((ref) async => store),
+          preferencesProvider.overrideWith((ref) async => preferences),
+          agentLauncherProvider.overrideWithValue(agents.launcher),
+        ],
+        child: MaterialApp(theme: AppTheme.light(), home: const HomeShell()),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> toggleChat(WidgetTester tester) =>
+      pressChord(tester, <LogicalKeyboardKey>[
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.keyJ,
+      ]);
+
+  Future<void> ask(WidgetTester tester, String text) async {
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(ChatPane),
+        matching: find.byType(TextField),
+      ),
+      text,
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+  }
+
+  Finder inChat(Finder finder) =>
+      find.descendant(of: find.byType(ChatPane), matching: finder);
+
+  testWidgets('Ctrl+J opens the chat, which asks the agent what is typed, '
+      'telling it the page open, and shows its answer set', (tester) async {
+    final agents = FakeAgents(
+      (kind) => FakeAgent(
+        kind: kind,
+        options: const <AgentOption>[longModels],
+        turn: (agent, text, context) async => agent
+          ..tell(const AgentText(r'A **standing** wave: $y = 2A\sin kx$'))
+          ..tell(const AgentText('\n\n- nodes\n- antinodes'))
+          ..tell(const AgentDone(StopReason.answered)),
+      ),
+    );
+    await open(tester, agents);
+    await toggleChat(tester);
+    expect(find.byType(ChatPane), findsOneWidget);
+    // Started as it opens, its model shown.
+    expect(agents.launched.single.started, isTrue);
+    expect(
+      inChat(find.textContaining('A model with a very long name')),
+      findsOneWidget,
+    );
+
+    await ask(tester, 'Explain this page');
+    await tester.pumpAndSettle();
+    final agent = agents.launched.single;
+    expect(agent.asked.single.text, 'Explain this page');
+    expect(agent.asked.single.context, contains('“Staande golven”'));
+    expect(agent.asked.single.context, contains(pageId));
+    // The question shows, and the answer, its formula typeset.
+    expect(inChat(find.text('Explain this page')), findsOneWidget);
+    expect(inChat(find.byType(MathView)), findsOneWidget);
+    expect(inChat(find.text('antinodes')), findsOneWidget);
+    // What the agent was told of the page is not shown.
+    expect(inChat(find.textContaining('page id')), findsNothing);
+
+    // Closed and opened again, the chat is as it was, the same agent.
+    await toggleChat(tester);
+    expect(find.byType(ChatPane), findsNothing);
+    await toggleChat(tester);
+    expect(inChat(find.text('Explain this page')), findsOneWidget);
+    expect(agents.launched, hasLength(1));
+    expect(agent.closed, isFalse);
+  });
+
+  testWidgets('leave asked for is given with the choice clicked', (
+    tester,
+  ) async {
+    const request = PermissionRequest(
+      id: 'R1',
+      tool: ToolCall(
+        id: 'T1',
+        title: 'Write',
+        kind: ToolKind.edit,
+        detail: '/tmp/summary.md',
+      ),
+      choices: <PermissionChoice>[
+        PermissionChoice(
+          id: 'allow',
+          label: 'Allow',
+          kind: PermissionKind.allowOnce,
+        ),
+        PermissionChoice(
+          id: 'deny',
+          label: 'Deny',
+          kind: PermissionKind.rejectOnce,
+        ),
+      ],
+    );
+    final answered = Completer<void>();
+    final agents = FakeAgents(
+      (kind) => FakeAgent(
+        kind: kind,
+        turn: (agent, text, context) async {
+          agent
+            ..tell(AgentTool(request.tool))
+            ..tell(const AgentAsks(request));
+          await answered.future;
+          agent
+            ..tell(AgentTool(request.tool.copyWith(status: ToolStatus.done)))
+            ..tell(const AgentText('Written.'))
+            ..tell(const AgentDone(StopReason.answered));
+        },
+      ),
+    );
+    await open(tester, agents);
+    await toggleChat(tester);
+    await ask(tester, 'Write a summary');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(inChat(find.text('Asks to use Write')), findsOneWidget);
+    expect(inChat(find.text('/tmp/summary.md')), findsNWidgets(2));
+    await tester.tap(inChat(find.text('Allow')));
+    await tester.pump();
+    final agent = agents.launched.single;
+    expect(agent.answers.single.$1, same(request));
+    expect(agent.answers.single.$2, 'allow');
+    answered.complete();
+    await tester.pumpAndSettle();
+    // Answered, it says how, and offers nothing more.
+    expect(inChat(find.widgetWithText(TextButton, 'Allow')), findsNothing);
+    expect(inChat(find.text('Allow')), findsOneWidget);
+    expect(inChat(find.text('Written.')), findsOneWidget);
+  });
+
+  testWidgets('Stop stops the answer', (tester) async {
+    final agents = FakeAgents(
+      (kind) => FakeAgent(
+        kind: kind,
+        turn: (agent, text, context) async {
+          agent.tell(const AgentText('Thinking long'));
+          await agent.stopping.future;
+          agent.tell(const AgentDone(StopReason.stopped));
+        },
+      ),
+    );
+    await open(tester, agents);
+    await toggleChat(tester);
+    await ask(tester, 'Take your time');
+    await tester.pump(const Duration(milliseconds: 100));
+    // While it answers, nothing more is sent.
+    await ask(tester, 'And another thing');
+    expect(agents.launched.single.asked, hasLength(1));
+    await tester.tap(inChat(find.text('Stop')));
+    await tester.pumpAndSettle();
+    expect(agents.launched.single.stopped, isTrue);
+    expect(inChat(find.text('Send')), findsOneWidget);
+    expect(inChat(find.text('Stop')), findsNothing);
+  });
+
+  testWidgets('an agent that cannot be started says why, and is tried '
+      'again when asked', (tester) async {
+    final agents = FakeAgents()
+      ..unavailable = const AgentUnavailable(
+        'Claude Code is not installed, or not where it can be found.',
+      );
+    await open(tester, agents);
+    await toggleChat(tester);
+    expect(
+      inChat(
+        find.text(
+          'Claude Code is not installed, or not where it can be found.',
+        ),
+      ),
+      findsOneWidget,
+    );
+    agents.unavailable = null;
+    await ask(tester, 'Hello?');
+    await tester.pumpAndSettle();
+    expect(inChat(find.text('You asked: Hello?')), findsOneWidget);
+  });
+
+  testWidgets('another agent begins another chat, and is kept for the next', (
+    tester,
+  ) async {
+    final agents = FakeAgents();
+    await open(tester, agents);
+    await toggleChat(tester);
+    await ask(tester, 'One');
+    await tester.pumpAndSettle();
+    await tester.tap(inChat(find.text('opencode')));
+    await tester.pumpAndSettle();
+    expect(agents.launched.first.closed, isTrue);
+    expect(agents.launched.last.kind, AgentKind.openCode);
+    expect(inChat(find.text('One')), findsNothing);
+    expect(preferences['chat.agent'], 'openCode');
+    // New begins again with the same agent.
+    await ask(tester, 'Two');
+    await tester.pumpAndSettle();
+    await tester.tap(inChat(find.text('New')));
+    await tester.pumpAndSettle();
+    expect(agents.launched, hasLength(3));
+    expect(agents.launched.last.kind, AgentKind.openCode);
+    expect(inChat(find.text('Two')), findsNothing);
+  });
+
+  testWidgets('a model chosen is set, and set again in the next chat', (
+    tester,
+  ) async {
+    final agents = FakeAgents(
+      (kind) => FakeAgent(kind: kind, options: const <AgentOption>[longModels]),
+    );
+    await open(tester, agents);
+    await toggleChat(tester);
+    await tester.tap(inChat(find.textContaining('A model with a very long')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anthropic / Claude Haiku'));
+    await tester.pumpAndSettle();
+    expect(agents.launched.single.chosen, <(String, String)>[
+      ('model', 'anthropic/claude-haiku'),
+    ]);
+    expect(inChat(find.text('Anthropic / Claude Haiku')), findsOneWidget);
+    expect(preferences['chat.claudeCode.model'], 'anthropic/claude-haiku');
+
+    await tester.tap(inChat(find.text('New')));
+    await tester.pumpAndSettle();
+    expect(agents.launched.last.chosen, <(String, String)>[
+      ('model', 'anthropic/claude-haiku'),
+    ]);
+  });
+
+  testWidgets('a warning of how it was started is shown', (tester) async {
+    final agents = FakeAgents()
+      ..warning = 'aantekening-mcp was not found, so it cannot read the notes.';
+    await open(tester, agents);
+    await toggleChat(tester);
+    expect(
+      inChat(find.textContaining('aantekening-mcp was not found')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a conversation of every kind fits a small phone, its words '
+      'large', (tester) async {
+    const request = PermissionRequest(
+      id: 'R',
+      tool: ToolCall(
+        id: 'T2',
+        title: 'Bash',
+        kind: ToolKind.execute,
+        detail: 'find / -name "*.md" -newer /tmp/a/very/long/path/to/a/file',
+      ),
+      choices: <PermissionChoice>[
+        PermissionChoice(
+          id: 'a',
+          label: 'Allow',
+          kind: PermissionKind.allowOnce,
+        ),
+        PermissionChoice(
+          id: 'b',
+          label: 'Always allow for this project',
+          kind: PermissionKind.allowAlways,
+        ),
+        PermissionChoice(
+          id: 'c',
+          label: 'Deny',
+          kind: PermissionKind.rejectOnce,
+        ),
+      ],
+    );
+    final agents = FakeAgents(
+      (kind) => FakeAgent(
+        kind: kind,
+        options: const <AgentOption>[longModels],
+        turn: (agent, text, context) async => agent
+          ..tell(AgentThought('Let me look at the page first. ' * 8))
+          ..tell(
+            const AgentTool(
+              ToolCall(
+                id: 'T1',
+                title: 'read notes with a long name for a tool',
+                status: ToolStatus.done,
+                detail: '01M4KFQNVNY2AZH8J1PP5K7YYA and a great deal more',
+              ),
+            ),
+          )
+          ..tell(
+            const AgentText(
+              '# A heading that is far too long to fit on one line\n\n'
+              'Some `inline code that runs on and on` and a link to '
+              '[a page](https://example.com/a/very/long/address).\n\n'
+              '\$\$\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = '
+              '\\frac{\\pi^2}{6} + a + b + c + d + e + f + g + h + i\$\$\n\n'
+              '| Quantity | Symbol | Unit of measurement |\n'
+              '|---|---|---|\n'
+              '| Wavelength | \$\\lambda\$ | metre |\n\n'
+              '```\nfinal aVeryLongLineOfCode = '
+              'somethingThatGoesOnAndOn(withArguments, andMore);\n```\n\n'
+              '1. first\n   - nested\n2. second\n\n'
+              '> A quotation that goes on for a while.\n\n---\n',
+            ),
+          )
+          ..tell(const AgentAsks(request))
+          ..tell(const AgentFailed('Something went wrong, at some length.')),
+      ),
+    );
+    final reported = <FlutterErrorDetails>[];
+    final passOn = FlutterError.onError;
+    FlutterError.onError = (details) {
+      reported.add(details);
+      passOn?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = passOn);
+    await open(tester, agents);
+    tester.view.physicalSize = const Size(360, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await toggleChat(tester);
+    await ask(tester, 'Everything, please, ' * 6);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(reported, isEmpty, reason: reported.join('\n'));
+    expect(tester.takeException(), isNull);
+    expect(inChat(find.text('Always allow for this project')), findsOneWidget);
+  });
+
+  testWidgets('Esc closes the chat', (tester) async {
+    await open(tester, FakeAgents());
+    await toggleChat(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatPane), findsNothing);
+  });
+
+  group('an answer read', () {
+    String? tagOf(md.Node node) => node is md.Element ? node.tag : null;
+
+    test(r'formulas in $…$, \(…\), and on lines of their own', () {
+      final nodes = ChatMarkdown.read(
+        'A wave \$y = A \\sin x\$ and \\(k\\).\n\n'
+        '\$\$\n\\int_0^1 x\\,dx\n\$\$\n\n'
+        '\\[ E = mc^2 \\]',
+      );
+      expect(nodes.map(tagOf), <String?>['p', 'displaymath', 'displaymath']);
+      final inline = (nodes.first as md.Element).children!;
+      expect(
+        <String>[
+          for (final node in inline)
+            if (node is md.Element && node.tag == 'math') node.textContent,
+        ],
+        <String>[r'y = A \sin x', 'k'],
+      );
+      expect(nodes[1].textContent, r'\int_0^1 x\,dx');
+      expect(nodes[2].textContent, 'E = mc^2');
+    });
+
+    test('prices are not formulas', () {
+      final nodes = ChatMarkdown.read(r'It costs $5 and then $10.');
+      expect(nodes.single.textContent, r'It costs $5 and then $10.');
+      final children = (nodes.single as md.Element).children!;
+      expect(children.whereType<md.Element>(), isEmpty);
+    });
+
+    test('LaTeX in a formula is not read as Markdown', () {
+      final nodes = ChatMarkdown.read(r'Take $a_1 * b_2 * c$ here.');
+      final math = (nodes.single as md.Element).children!
+          .whereType<md.Element>()
+          .single;
+      expect(math.tag, 'math');
+      expect(math.textContent, 'a_1 * b_2 * c');
+    });
+  });
+
+  test('an agent is told where it is, in what each reads', () async {
+    final folder = p.join(assets.path, 'chat');
+    await writeAgentInstructions(folder);
+    for (final name in <String>['AGENTS.md', 'CLAUDE.md']) {
+      final text = File(p.join(folder, name)).readAsStringSync();
+      expect(text, agentInstructions);
+      expect(text, contains('create_page'));
+    }
+  });
+}

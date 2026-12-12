@@ -83,10 +83,11 @@ Future<void> main(List<String> arguments) async {
     );
   }
 
-  final server = McpServer(
+  late final McpServer server;
+  server = McpServer(
     name: 'aantekening',
     version: _version,
-    tools: NoteTools(store).tools,
+    tools: NoteTools(store, client: () => server.clientName).tools,
     instructions: NoteTools.instructions,
   );
 

@@ -101,9 +101,35 @@ extension _View on TextBoxEditorState {
     return _covered;
   }
 
+  /// What agents added in block [index], laid out as [view], and where
+  /// they hid text: none while that is not shown.
+  (List<TextRange>, List<int>) _agentIn(int index, BlockView view) {
+    final marks = widget.agentMarks?.elementAtOrNull(index);
+    final block = _blocks[index];
+    if (marks == null || marks.isEmpty || block.embed != null) {
+      return (const <TextRange>[], const <int>[]);
+    }
+    final length = block.length;
+    return (
+      <TextRange>[
+        for (final added in marks.added)
+          if (added.start < length)
+            TextRange(
+              start: view.toView(added.start),
+              end: view.toView(added.end.clamp(added.start, length)),
+            ),
+      ],
+      <int>[
+        for (final hidden in marks.hidden)
+          view.toView(hidden.at.clamp(0, length)),
+      ],
+    );
+  }
+
   BlockDecoration _decorationFor(int index, BlockView view, bool focused) {
     final matches = _matchesIn(index, view);
     final misspellings = _misspellingsIn(index, view);
+    final (added, hiddenAt) = _agentIn(index, view);
     if (!widget.isEditing) {
       // A box picked on the page — by its band, say — shows everything in it
       // selected, as OneNote does with a container.
@@ -111,12 +137,18 @@ extension _View on TextBoxEditorState {
           widget.selected && view.text.isNotEmpty && !_cellSelected(index)
           ? TextSelection(baseOffset: 0, extentOffset: view.text.length)
           : null;
-      return whole == null && matches.isEmpty && misspellings.isEmpty
+      return whole == null &&
+              matches.isEmpty &&
+              misspellings.isEmpty &&
+              added.isEmpty &&
+              hiddenAt.isEmpty
           ? BlockDecoration.none
           : BlockDecoration(
               selection: whole,
               matches: matches,
               misspellings: misspellings,
+              added: added,
+              hiddenAt: hiddenAt,
             );
     }
     // The caret and selection in the formula being edited are drawn with
@@ -149,6 +181,8 @@ extension _View on TextBoxEditorState {
       composing: here ? _input.composing : null,
       matches: matches,
       misspellings: misspellings,
+      added: added,
+      hiddenAt: hiddenAt,
     );
   }
 
@@ -293,6 +327,7 @@ extension _View on TextBoxEditorState {
       selected: widget.selected,
       highlight: widget.highlight,
       mark: mark?.block == index ? mark : null,
+      agent: widget.agentMarks?.elementAtOrNull(index),
       proofreader: widget.proofreader,
       proofreadings: _proofreadings,
       openRun: openRun,
@@ -465,6 +500,7 @@ class _RowBuild {
     required this.selected,
     required this.highlight,
     required this.mark,
+    required this.agent,
     required this.proofreader,
     required this.proofreadings,
     required this.openRun,
@@ -493,6 +529,9 @@ class _RowBuild {
 
   /// The words marked in this block, if any are.
   final WordsMark? mark;
+
+  /// What agents changed in this block, while that is shown.
+  final ShownMarks? agent;
   final Proofreader? proofreader;
   final int proofreadings;
 
@@ -529,6 +568,7 @@ class _RowBuild {
       other.selected == selected &&
       identical(other.highlight, highlight) &&
       other.mark == mark &&
+      other.agent == agent &&
       identical(other.proofreader, proofreader) &&
       other.proofreadings == proofreadings &&
       other.openRun == openRun &&
@@ -554,6 +594,7 @@ class _RowBuild {
     selected,
     identityHashCode(highlight),
     mark,
+    agent,
     identityHashCode(proofreader),
     proofreadings,
     openRun,

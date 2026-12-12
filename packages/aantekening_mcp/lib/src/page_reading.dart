@@ -126,10 +126,12 @@ final class PageReader {
     if (body.isEmpty) {
       out
         ..writeln()
-        ..writeln('(The page is empty.)');
+        ..writeln('(The page is empty.)')
+        ..write(_ids(document));
       return PageReading(out.toString(), pictures);
     }
     out.writeln();
+    final ids = _ids(document);
     for (final (index, text) in body.indexed) {
       if (index > 0) {
         // Lines of one list or table stay together; the rest are
@@ -140,8 +142,57 @@ final class PageReader {
       }
       out.write(text);
     }
-    out.writeln();
+    out
+      ..writeln()
+      ..write(ids);
     return PageReading(out.toString(), pictures);
+  }
+
+  /// What edit_page names the elements of [document] by, and the changes
+  /// agents made to it.
+  static String _ids(PageDocument document) {
+    final named = <String>[
+      for (final element in document.sortedByZ)
+        if (_kindOf(element) case final kind?)
+          switch (element) {
+            TextElement(:final blocks) =>
+              '$kind ${element.id} ("${_start(blocks)}")',
+            PlotElement(:final plot) =>
+              '$kind ${element.id} (${plot.entries.map((entry) => entry.latex).where((latex) => latex.isNotEmpty).join('; ')})',
+            _ => '$kind ${element.id}',
+          },
+    ];
+    final out = StringBuffer();
+    if (named.isNotEmpty) {
+      out.writeln('\nElements, for edit_page: ${named.join('; ')}.');
+    }
+    final changes = document.agentChanges;
+    if (changes.isNotEmpty) {
+      out.writeln(
+        'Changes agents made here, which the person may undo: '
+        '${changes.map((change) => '${change.by}, ${dayOf(DateTime.fromMillisecondsSinceEpoch(change.at))}: ${change.why.isEmpty ? 'no reason given' : change.why}${change.on ? '' : ' (undone)'}').join('; ')}.',
+      );
+    }
+    return out.toString();
+  }
+
+  static String? _kindOf(NoteElement element) => switch (element) {
+    TextElement() => 'text box',
+    PlotElement() => 'plot',
+    ImageElement() => 'picture',
+    PdfElement() => 'printout',
+    InkElement() => 'drawing',
+    TikzElement() => 'drawing',
+  };
+
+  /// The first words of [blocks].
+  static String _start(List<TextBlock> blocks) {
+    final text = blocks
+        .map((block) => block.plainText)
+        .where((text) => text.trim().isNotEmpty)
+        .join(' ')
+        .trim();
+    return text.length <= 40 ? text : '${text.substring(0, 39)}…';
   }
 
   /// Whether [visual] says something its text does not, and is drawn:
