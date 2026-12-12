@@ -3,9 +3,13 @@
 /// page, which the person can switch off and on, keep, or remove.
 library;
 
+import 'dart:io';
+
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_interchange/aantekening_interchange.dart';
 import 'package:aantekening_store/aantekening_store.dart';
+import 'package:image/image.dart' as img;
+import 'package:path/path.dart' as p;
 
 import 'mcp_server.dart';
 import 'note_tools.dart';
@@ -38,7 +42,12 @@ final class PageEditing {
         '**) are not part of it. Elements are named by the ids '
         'read_notes lists after a page. If any edit cannot be made, '
         'none is, and it says why. If the person is writing on the page '
-        'at that moment, the app keeps your version as a copy of it.',
+        'at that moment, the app keeps your version as a copy of it. '
+        'Beyond text you can do with what is on the page what the person '
+        'can: add a text box, a plot, a TikZ drawing or a picture where '
+        'you choose, move and resize any of them, and change a plot or a '
+        'drawing. Places are in page units, as read_notes gives each '
+        'element\'s: x to the right, y down, a page some 794 wide.',
     parameters: <String, Map<String, Object?>>{
       'page_id': <String, Object?>{
         'type': 'string',
@@ -97,6 +106,56 @@ final class PageEditing {
               'description':
                   'Adds a plot, as create_page\'s plots are given, to '
                   'the right of what is on the page.',
+            },
+            'add_drawing': <String, Object?>{
+              'type': 'string',
+              'description':
+                  'Adds a drawing of its own: a tikzpicture environment, '
+                  'set beneath what is on the page or where "at" says.',
+            },
+            'add_picture': <String, Object?>{
+              'type': 'string',
+              'description':
+                  'Adds a picture from a file on this computer, by its '
+                  'absolute path: PNG, JPEG, GIF or WebP.',
+            },
+            'move': <String, Object?>{
+              'type': 'string',
+              'description':
+                  'The id of an element to move, or resize, to "at".',
+            },
+            'change_plot': <String, Object?>{
+              'type': 'string',
+              'description':
+                  'The id of a plot to draw anew from "plot", where it is.',
+            },
+            'plot': <String, Object?>{
+              'type': 'object',
+              'description': 'For change_plot: the plot, as add_plot takes it.',
+            },
+            'change_drawing': <String, Object?>{
+              'type': 'string',
+              'description':
+                  'The id of a TikZ drawing to draw anew from "tikz", '
+                  'where it is.',
+            },
+            'tikz': <String, Object?>{
+              'type': 'string',
+              'description': 'For change_drawing: the tikzpicture.',
+            },
+            'at': <String, Object?>{
+              'type': 'object',
+              'description':
+                  'Where add_box, add_plot, add_drawing, add_picture and '
+                  'move put it: x and y of its top left corner, and, if '
+                  'not as it is, width and height. Handwriting and '
+                  'printouts are moved, not resized.',
+              'properties': <String, Object?>{
+                'x': <String, Object?>{'type': 'number'},
+                'y': <String, Object?>{'type': 'number'},
+                'width': <String, Object?>{'type': 'number'},
+                'height': <String, Object?>{'type': 'number'},
+              },
             },
             'hide': <String, Object?>{
               'type': 'string',
@@ -157,7 +216,7 @@ final class PageEditing {
         throw ToolFailure('Edit $number is not an object.');
       }
       try {
-        done.add(_apply(edit, raw, document, at: at));
+        done.add(await _apply(edit, raw, document, at: at));
       } on AgentEditFailure catch (failure) {
         throw ToolFailure(
           'Edit $number could not be made, so none was: ${failure.message}',
@@ -178,13 +237,14 @@ final class PageEditing {
   }
 
   /// Makes the edit [raw] asks of [edit]; what it did, in a few words.
-  String _apply(
+  Future<String> _apply(
     AgentEdit edit,
     Map<String, Object?> raw,
     PageDocument page, {
     required int at,
-  }) {
+  }) async {
     final elementId = _stringOrNull(raw, 'element_id');
+    final place = _at(raw);
     if (raw['replace'] case final String find when find.isNotEmpty) {
       final replacement = raw['with'];
       if (replacement is! String) {
@@ -214,11 +274,14 @@ final class PageEditing {
       edit.addElement(
         TextElement(
           id: Ulid.generate(),
-          frame: Frame(
-            x: frame.x,
-            y: page.elements.isEmpty ? frame.y : below.bottom + 40,
-            width: frame.width,
-            height: frame.height,
+          frame: _placed(
+            place,
+            Frame(
+              x: frame.x,
+              y: page.elements.isEmpty ? frame.y : below.bottom + 40,
+              width: frame.width,
+              height: frame.height,
+            ),
           ),
           createdAt: at,
           updatedAt: at,
@@ -238,11 +301,14 @@ final class PageEditing {
       edit.addElement(
         PlotElement(
           id: Ulid.generate(),
-          frame: Frame(
-            x: page.elements.isEmpty ? 40 : bounds.right + 40,
-            y: page.elements.isEmpty ? 120 : bounds.top,
-            width: width,
-            height: height,
+          frame: _placed(
+            place,
+            Frame(
+              x: page.elements.isEmpty ? 40 : bounds.right + 40,
+              y: page.elements.isEmpty ? 120 : bounds.top,
+              width: width,
+              height: height,
+            ),
           ),
           createdAt: at,
           updatedAt: at,
@@ -251,13 +317,232 @@ final class PageEditing {
       );
       return 'added a plot';
     }
+    if (raw['add_drawing'] case final String source
+        when source.trim().isNotEmpty) {
+      edit.addElement(
+        TikzElement(
+          id: Ulid.generate(),
+          frame: _placed(place, _beneath(page, drawingWidth, drawingHeight)),
+          createdAt: at,
+          updatedAt: at,
+          source: _tikz(source),
+        ),
+      );
+      return 'added a drawing';
+    }
+    if (raw['add_picture'] case final String path when path.isNotEmpty) {
+      final picture = await _picture(path, at: at);
+      edit.addElement(
+        picture.withFrame(
+          _placed(
+            place,
+            _beneath(page, picture.frame.width, picture.frame.height),
+            keepShape: true,
+          ),
+        ),
+      );
+      return 'added a picture';
+    }
+    if (raw['move'] case final String id when id.isNotEmpty) {
+      if (place == null) {
+        throw const ToolFailure('move needs "at": where to put it.');
+      }
+      final element = _shown(page, id);
+      final fixed = element is InkElement || element is PdfElement;
+      final frame = fixed
+          ? element.frame.copyWith(x: place.x, y: place.y)
+          : _placed(place, element.frame);
+      _redo(edit, element, at: at, (copy) => copy.withFrame(frame));
+      return fixed || (place.width == null && place.height == null)
+          ? 'moved an element'
+          : 'moved and resized an element';
+    }
+    if (raw['change_plot'] case final String id when id.isNotEmpty) {
+      final element = _shown(page, id);
+      if (element is! PlotElement) {
+        throw ToolFailure('$id is not a plot.');
+      }
+      final plot = raw['plot'];
+      if (plot == null) {
+        throw const ToolFailure('change_plot needs "plot": the plot.');
+      }
+      final data = NoteTools.plotOf(plot, 1);
+      _redo(
+        edit,
+        element,
+        at: at,
+        (copy) => (copy as PlotElement).copyWith(plot: data),
+      );
+      return 'changed a plot';
+    }
+    if (raw['change_drawing'] case final String id when id.isNotEmpty) {
+      final element = _shown(page, id);
+      if (element is! TikzElement) {
+        throw ToolFailure(
+          '$id is not a TikZ drawing: handwriting cannot be changed, only '
+          'hidden, and a drawing added.',
+        );
+      }
+      final source = raw['tikz'];
+      if (source is! String || source.trim().isEmpty) {
+        throw const ToolFailure('change_drawing needs "tikz": the picture.');
+      }
+      _redo(
+        edit,
+        element,
+        at: at,
+        (copy) => (copy as TikzElement).copyWith(source: _tikz(source)),
+      );
+      return 'changed a drawing';
+    }
     if (raw['hide'] case final String id when id.isNotEmpty) {
       edit.hideElement(id);
       return 'hid an element';
     }
     throw const ToolFailure(
       'It asks for nothing: give replace, add_after, add_to, add_box, '
-      'add_plot or hide.',
+      'add_plot, add_drawing, add_picture, move, change_plot, '
+      'change_drawing or hide.',
+    );
+  }
+
+  /// How large a drawing is made, if "at" does not say.
+  static const double drawingWidth = 400;
+  static const double drawingHeight = 300;
+
+  /// How wide a picture is made at most, if "at" does not say.
+  static const double pictureWidth = 640;
+
+  /// Where [raw]'s "at" puts what it adds; null if it does not say.
+  static ({double x, double y, double? width, double? height})? _at(
+    Map<String, Object?> raw,
+  ) {
+    final at = raw['at'];
+    if (at == null) return null;
+    if (at is! Map<String, Object?>) {
+      throw const ToolFailure('at is an object: x, y, width, height.');
+    }
+    double? number(String name) => switch (at[name]) {
+      final num value => value.toDouble(),
+      null => null,
+      _ => throw ToolFailure('at.$name is a number.'),
+    };
+    final x = number('x');
+    final y = number('y');
+    if (x == null || y == null) {
+      throw const ToolFailure('at needs x and y.');
+    }
+    final width = number('width');
+    final height = number('height');
+    if ((width != null && width < 8) || (height != null && height < 8)) {
+      throw const ToolFailure('at.width and at.height are 8 or more.');
+    }
+    return (x: x, y: y, width: width, height: height);
+  }
+
+  /// [frame] put where [place] says, if it says; with [keepShape], a width
+  /// or height given alone keeps the other in proportion.
+  static Frame _placed(
+    ({double x, double y, double? width, double? height})? place,
+    Frame frame, {
+    bool keepShape = false,
+  }) {
+    if (place == null) return frame;
+    var width = place.width ?? frame.width;
+    var height = place.height ?? frame.height;
+    if (keepShape && (place.width == null) != (place.height == null)) {
+      final shape = frame.height / frame.width;
+      if (place.width != null) {
+        height = width * shape;
+      } else {
+        width = height / shape;
+      }
+    }
+    return Frame(x: place.x, y: place.y, width: width, height: height);
+  }
+
+  /// A frame [width] by [height] beneath what is on [page].
+  static Frame _beneath(PageDocument page, double width, double height) =>
+      Frame(
+        x: LatexImporter.boxFrame.x,
+        y: page.elements.isEmpty
+            ? LatexImporter.boxFrame.y
+            : page.contentBounds.bottom + 40,
+        width: width,
+        height: height,
+      );
+
+  /// The element [id], shown on [page].
+  static NoteElement _shown(PageDocument page, String id) {
+    for (final element in page.elements) {
+      if (element.id == id) return element;
+    }
+    throw ToolFailure('There is no element $id shown on the page.');
+  }
+
+  /// Hides [element] and adds a copy of it, made as [changed] says: so it
+  /// changes as one change of the agent's, undone by showing it again.
+  static void _redo(
+    AgentEdit edit,
+    NoteElement element,
+    NoteElement Function(NoteElement copy) changed, {
+    required int at,
+  }) {
+    final copy = NoteElement.copiesOf(<NoteElement>[element], now: at).single;
+    edit
+      ..hideElement(element.id)
+      ..addElement(changed(copy).withZ(element.z));
+  }
+
+  /// [source] as a drawing: a tikzpicture, put in one if it is only its
+  /// body.
+  static String _tikz(String source) {
+    final trimmed = source.trim();
+    if (trimmed.contains(r'\begin{tikzpicture}') ||
+        trimmed.startsWith(r'\tikz')) {
+      return trimmed;
+    }
+    return '\\begin{tikzpicture}\n$trimmed\n\\end{tikzpicture}';
+  }
+
+  /// The picture in the file at [path], put in the notes, as wide as it is
+  /// or [pictureWidth], whichever is less.
+  Future<ImageElement> _picture(String path, {required int at}) async {
+    if (!p.isAbsolute(path)) {
+      throw ToolFailure('$path is not an absolute path.');
+    }
+    final file = File(path);
+    if (!file.existsSync()) throw ToolFailure('There is no file $path.');
+    final mime = AssetStore.mimeTypeForPath(path);
+    if (!const <String>{
+      'image/png',
+      'image/jpeg',
+      'image/gif',
+      'image/webp',
+    }.contains(mime)) {
+      throw ToolFailure('$path is not a PNG, JPEG, GIF or WebP picture.');
+    }
+    final bytes = await file.readAsBytes();
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) throw ToolFailure('$path could not be read.');
+    final asset = await _store.assets.importBytes(
+      bytes,
+      mimeType: mime,
+      originalName: p.basename(path),
+    );
+    final width = decoded.width.toDouble().clamp(8.0, pictureWidth);
+    return ImageElement(
+      id: Ulid.generate(),
+      frame: Frame(
+        x: 0,
+        y: 0,
+        width: width,
+        height: width * decoded.height / decoded.width,
+      ),
+      createdAt: at,
+      updatedAt: at,
+      assetId: asset.id,
+      altText: p.basenameWithoutExtension(path),
     );
   }
 

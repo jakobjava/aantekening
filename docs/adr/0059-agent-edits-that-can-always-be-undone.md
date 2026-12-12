@@ -100,9 +100,14 @@ server. Its edits, in order, each: replace text found in a page
 (`replace` → `with`, as an agent's own editing tools do; found as the
 page shows it, or without the marks of Markdown `read_notes` writes),
 add paragraphs after one (`add_after`) or at a box's end (`add_to`), add
-a text box (`add_box`) or a plot (`add_plot`), or hide an element by its
-id (`hide`), which `read_notes` lists, with the changes made to the
-page. If one cannot be made, none is. Pages an agent makes with
+a text box (`add_box`), a plot (`add_plot`), a TikZ drawing
+(`add_drawing`) or a picture from a file (`add_picture`), each where
+`at` says if it says, move or resize an element (`move`), draw a plot or
+a TikZ drawing anew (`change_plot`, `change_drawing`), or hide an element
+by its id (`hide`), which `read_notes` lists with where each is, and the
+changes made to the page. Moving and changing are hiding the element and
+adding a copy of it as it is to be, so they are undone as the rest is;
+handwriting and printouts are moved, never resized. If one cannot be made, none is. Pages an agent makes with
 `create_page` are marked as its change too: undoing it hides the page's
 contents, keeping it removes the marks. Handwriting is not changed: an
 agent may hide a whole drawing or write beside it, never change a

@@ -154,13 +154,12 @@ final class PageReader {
     final named = <String>[
       for (final element in document.sortedByZ)
         if (_kindOf(element) case final kind?)
-          switch (element) {
-            TextElement(:final blocks) =>
-              '$kind ${element.id} ("${_start(blocks)}")',
-            PlotElement(:final plot) =>
-              '$kind ${element.id} (${plot.entries.map((entry) => entry.latex).where((latex) => latex.isNotEmpty).join('; ')})',
+          '${switch (element) {
+            TextElement(:final blocks) => '$kind ${element.id} ("${_start(blocks)}")',
+            PlotElement(:final plot) => '$kind ${element.id} (${plot.entries.map((entry) => entry.latex).where((latex) => latex.isNotEmpty).join('; ')})',
+            TikzElement() => 'TikZ $kind ${element.id}',
             _ => '$kind ${element.id}',
-          },
+          }} ${_where(element.frame)}',
     ];
     final out = StringBuffer();
     if (named.isNotEmpty) {
@@ -175,6 +174,11 @@ final class PageReader {
     }
     return out.toString();
   }
+
+  /// Where [frame] is, as edit_page's "at" takes it.
+  static String _where(Frame frame) =>
+      'at x ${frame.x.round()}, y ${frame.y.round()}, '
+      '${frame.width.round()} × ${frame.height.round()}';
 
   static String? _kindOf(NoteElement element) => switch (element) {
     TextElement() => 'text box',

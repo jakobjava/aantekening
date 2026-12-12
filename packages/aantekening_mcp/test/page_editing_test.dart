@@ -5,6 +5,7 @@ import 'package:aantekening_interchange/aantekening_interchange.dart';
 import 'package:aantekening_mcp/aantekening_mcp.dart';
 import 'package:aantekening_mcp/src/page_editing.dart';
 import 'package:aantekening_store/aantekening_store.dart';
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -220,6 +221,115 @@ void main() {
     expect(after, contains('Changes agents made here'));
     expect(after, contains('Claude Code'));
     expect(after, contains('Hid the box'));
+  });
+
+  test('drawings, pictures and plots added where asked, and moved', () async {
+    final picture = File(p.join(root.path, 'dot.png'))
+      ..writeAsBytesSync(img.encodePng(img.Image(width: 40, height: 20)));
+    final (said, error) = await call('edit_page', <String, Object?>{
+      'page_id': forces.id,
+      'why': 'Drew the forces',
+      'edits': <Object?>[
+        <String, Object?>{
+          'add_drawing': r'\draw[->] (0,0) -- (1,0);',
+          'at': <String, Object?>{'x': 500, 'y': 100, 'width': 200},
+        },
+        <String, Object?>{'add_picture': picture.path},
+        <String, Object?>{
+          'add_plot': <String, Object?>{
+            'formulas': <Object?>['y = x^2'],
+          },
+          'at': <String, Object?>{'x': 40, 'y': 600},
+        },
+      ],
+    });
+    expect(error, isFalse, reason: said);
+    final page = await inApp(forces.id);
+    final drawing = page.elements.whereType<TikzElement>().single;
+    expect(drawing.source, startsWith(r'\begin{tikzpicture}'));
+    expect(drawing.frame.x, 500);
+    expect(drawing.frame.width, 200);
+    final image = page.elements.whereType<ImageElement>().single;
+    expect(image.frame.width / image.frame.height, 2);
+    expect(await app.assets.readBytes(image.assetId), isNotNull);
+    expect(page.elements.whereType<PlotElement>().single.frame.y, 600);
+
+    final (read, _) = await call('read_notes', <String, Object?>{
+      'id': forces.id,
+    });
+    expect(read, contains('TikZ drawing ${drawing.id} at x 500, y 100'));
+
+    final (moved, movedError) = await call('edit_page', <String, Object?>{
+      'page_id': forces.id,
+      'why': 'Moved and redrew',
+      'edits': <Object?>[
+        <String, Object?>{
+          'move': drawing.id,
+          'at': <String, Object?>{'x': 60, 'y': 300},
+        },
+      ],
+    });
+    expect(movedError, isFalse, reason: moved);
+    final after = await inApp(forces.id);
+    final redrawn = after.elements.whereType<TikzElement>().single;
+    expect((redrawn.frame.x, redrawn.frame.y), (60.0, 300.0));
+    expect(redrawn.frame.width, 200);
+    final last = after.agentChanges.last.id;
+    final undone = after.withAgentChangeSwitched(last, on: false);
+    expect(undone.elements.whereType<TikzElement>().single.frame.x, 500);
+  });
+
+  test('a plot and a drawing changed where they are', () async {
+    await call('edit_page', <String, Object?>{
+      'page_id': forces.id,
+      'why': 'Added',
+      'edits': <Object?>[
+        <String, Object?>{
+          'add_plot': <String, Object?>{
+            'formulas': <Object?>['y = x'],
+          },
+        },
+        <String, Object?>{'add_drawing': r'\draw (0,0) circle (1);'},
+      ],
+    });
+    final page = await inApp(forces.id);
+    final plot = page.elements.whereType<PlotElement>().single;
+    final drawing = page.elements.whereType<TikzElement>().single;
+    final (said, error) = await call('edit_page', <String, Object?>{
+      'page_id': forces.id,
+      'why': 'Changed',
+      'edits': <Object?>[
+        <String, Object?>{
+          'change_plot': plot.id,
+          'plot': <String, Object?>{
+            'formulas': <Object?>['y = 2x'],
+          },
+        },
+        <String, Object?>{
+          'change_drawing': drawing.id,
+          'tikz': r'\draw (0,0) circle (2);',
+        },
+      ],
+    });
+    expect(error, isFalse, reason: said);
+    final after = await inApp(forces.id);
+    final changed = after.elements.whereType<PlotElement>().single;
+    expect(changed.plot.entries.first.latex, contains('2x'));
+    expect(changed.frame, plot.frame);
+    expect(
+      after.elements.whereType<TikzElement>().single.source,
+      contains('circle (2)'),
+    );
+
+    final (wrong, wrongError) = await call('edit_page', <String, Object?>{
+      'page_id': forces.id,
+      'why': 'x',
+      'edits': <Object?>[
+        <String, Object?>{'change_drawing': changed.id, 'tikz': 'x'},
+      ],
+    });
+    expect(wrongError, isTrue);
+    expect(wrong, contains('is not a TikZ drawing'));
   });
 
   test('a page made is marked as made by the agent', () async {
