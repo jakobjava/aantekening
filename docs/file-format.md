@@ -303,11 +303,13 @@ syncs folders can keep them on several computers (ADR 19):
 aantekening.json          {"workspace": "<ULID>", …} — which notes these are
 notebooks/<id>.json       sections/<id>.json
 pages/<id>.json.gz
+files/<id>.json.gz        the files of sections, beside their pages (ADR 60)
+chats/<id>.json.gz        the chats with agents (ADR 60)
 assets/<ab>/<sha-256>     pictures, PDFs and files, by their contents
 ```
 
-Every file is JSON — a page's gzipped — beginning with its `kind` and
-`format`:
+Every file is JSON — a page's, a file's and a chat's gzipped — beginning
+with its `kind` and `format`:
 
 ```jsonc
 { "kind": "page", "format": 1,
@@ -320,6 +322,47 @@ Every file is JSON — a page's gzipped — beginning with its `kind` and
 A notebook's file holds `notebook`, a section's `section`. A page's
 `assets` name the files in `assets/` its document refers to by
 `assetId`, so another computer can find them by their SHA-256.
+
+A file of a section (ADR 60) is in a section as a page is, its contents
+an asset:
+
+```jsonc
+{ "kind": "file", "format": 1,
+  "file": { "id": "01J…", "sectionId": "01J…", "title": "Integrale.html",
+            "position": 3, "createdAt": …, "updatedAt": …,
+            "contents": { "asset": { "id": "01J…", "sha256": "…",
+                                     "mimeType": "text/html", … },
+                          "at": …, "by": "Claude Code", "chat": "01J…" },
+            "earlier": [ { "asset": { … }, "at": …, "chosen": true } ] },
+  "text": "…" }   // read from what it holds, for search and agents
+```
+
+`by` names the agent that made what it holds, and `chat` the chat it
+was made in; neither is there for what the person brought in. `chosen`
+marks contents an agent made that the person took back. `earlier` holds
+what it held before, the latest first: the last five, and the person's
+last besides.
+
+A chat (ADR 60) is in no section:
+
+```jsonc
+{ "kind": "chat", "format": 1,
+  "chat": { "id": "01J…", "agent": "claudeCode", "title": "…",
+            "createdAt": …, "updatedAt": …, "conversation": "…",
+            "computer": "laptop" },
+  "notes": { "given": ["01J…"], "read": [], "made": [], "edited": [] },
+  "transcript": [ {"prompt": "…"}, {"answer": "…"}, {"thinking": "…"},
+                  {"tool": {"id": "…", "title": "…", "kind": "read",
+                            "status": "done", "detail": "…"}},
+                  {"question": {…}, "chosen": "Allow"}, {"problem": "…"} ] }
+```
+
+`conversation` is the agent's own id for it, by which it takes it up, on
+the `computer` it was had on. `notes` names the notebooks, sections,
+pages and files it was handed, read, made and changed.
+
+A build from before them (ADR 60) reads neither folder, and leaves them
+as they are.
 
 A notebook, section or page in the bin has `deletedAt` set, and is
 restored by clearing it. A thing deleted for good leaves a **tombstone** where its file was —

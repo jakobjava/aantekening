@@ -17,19 +17,46 @@ final class NotebookDraft {
   final int? color;
 }
 
-/// A section, with the sections beneath it and its pages.
+/// A section, with the sections beneath it, its pages and its files.
 final class SectionDraft {
   const SectionDraft({
     required this.title,
     this.sections = const <SectionDraft>[],
     this.pages = const <PageDraft>[],
+    this.files = const <FileDraft>[],
     this.color,
   });
 
   final String title;
   final List<SectionDraft> sections;
   final List<PageDraft> pages;
+  final List<FileDraft> files;
   final int? color;
+}
+
+/// A file of a section (ADR 60), what it holds named by the key of the
+/// [NotesDraft.assets] it is among, until it is stored. What it held before
+/// is not brought in.
+final class FileDraft {
+  const FileDraft({
+    required this.title,
+    required this.asset,
+    required this.createdAt,
+    this.text = '',
+    this.by,
+    this.chat,
+  });
+
+  final String title;
+  final String asset;
+  final int createdAt;
+
+  /// What was read from it, for search.
+  final String text;
+
+  /// The agent that made it, and the chat it was made in, if one did.
+  final String? by;
+  final String? chat;
 }
 
 /// A page, with its subpages.

@@ -8,6 +8,8 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_interchange/aantekening_interchange.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 
+import 'chat_trace.dart';
+import 'file_tools.dart';
 import 'mcp_server.dart';
 import 'page_editing.dart';
 import 'page_reading.dart';
@@ -24,9 +26,23 @@ final class NoteTools {
     DateTime Function()? clock,
     this.readingTokens = defaultReadingTokens,
     String? Function()? client,
+    this.trace,
   }) : _clock = clock ?? DateTime.now,
        _client = client ?? (() => null),
        _printouts = Printouts(_store.assets);
+
+  /// The chat of the app's the agent is in, if it is in one: told what it
+  /// reads, makes and changes (ADR 60).
+  final ChatTrace? trace;
+
+  /// The files of sections, as the tools give them.
+  late final FileTools _files = FileTools(
+    _store,
+    _printouts,
+    agent: () => agentName,
+    trace: trace,
+    readingTokens: readingTokens,
+  );
 
   /// What the agent calling names itself, if it has said.
   final String? Function() _client;
@@ -68,6 +84,11 @@ final class NoteTools {
       'edit_page. A page made is an ordinary page: it shows in the app as '
       'any other does. What you make or change is marked as yours, and the '
       'person can undo it. '
+      'Sections also hold files beside their pages — old exams, exercise '
+      'sheets, summaries as PDFs, pages of HTML: list_pages lists them, '
+      'search_notes finds them, read_notes reads their text. Make one with '
+      'add_file, for what is to be opened rather than written in: a '
+      'Lernskript as HTML, a summary as a PDF. '
       'Most notes are printouts — worksheets, slides, scripts — written on: '
       'read_notes gives a printout\'s text with what was typed onto it in '
       'its place, and pictures of every printout with handwriting or '
@@ -90,7 +111,8 @@ final class NoteTools {
       title: 'List pages',
       description:
           'The pages of a section, in order, subpages beneath their page, '
-          'each with its id and the day it was made.',
+          'each with its id and the day it was made; then its files, each '
+          'with its id and kind.',
       parameters: const <String, Map<String, Object?>>{
         'section_id': <String, Object?>{
           'type': 'string',
@@ -106,7 +128,8 @@ final class NoteTools {
       title: 'Search notes',
       description:
           'Full-text search of the pages\' titles and text, best match '
-          'first, with the words found and the id of each page.',
+          'first, with the words found and the id of each page; then of '
+          'the files\' names and text.',
       parameters: const <String, Map<String, Object?>>{
         'query': <String, Object?>{
           'type': 'string',
@@ -167,7 +190,9 @@ final class NoteTools {
       parameters: const <String, Map<String, Object?>>{
         'id': <String, Object?>{
           'type': 'string',
-          'description': 'The id of a page, a section or a notebook.',
+          'description':
+              'The id of a page, a section, a notebook, or a file of a '
+              'section.',
         },
         'start': <String, Object?>{
           'type': 'integer',
@@ -297,7 +322,13 @@ final class NoteTools {
         ),
       ),
     ),
-    PageEditing(_store, agent: () => agentName, clock: _clock).tool(_fresh),
+    PageEditing(
+      _store,
+      agent: () => agentName,
+      clock: _clock,
+      trace: trace,
+    ).tool(_fresh),
+    _files.tool(_fresh),
   ];
 
   /// Answers [answer] after reading what changed in the folder; then lets
@@ -327,9 +358,11 @@ final class NoteTools {
       );
       for (final entry in sections.walk()) {
         final count = (await _store.pages.listPages(entry.id)).length;
+        final files = (await _store.files.listFiles(entry.id)).length;
         out.writeln(
           '${'  ' * (entry.depth + 1)}${entry.item.title}  '
-          '(section ${entry.id}, ${_count(count, 'page')})',
+          '(section ${entry.id}, ${_count(count, 'page')}'
+          '${files == 0 ? '' : ', ${_count(files, 'file')}'})',
         );
       }
     }
@@ -339,9 +372,16 @@ final class NoteTools {
   Future<String> _pages(String sectionId) async {
     final section = await _section(sectionId);
     final pages = PageRef.hierarchy(await _store.pages.listPages(section.id));
-    if (pages.isEmpty) return 'The section ${await _pathOf(section)} is empty.';
+    final files = await _files.listing(section.id);
+    if (pages.isEmpty && files.isEmpty) {
+      return 'The section ${await _pathOf(section)} is empty.';
+    }
     final tags = await _store.tags.tagsByPage();
-    final out = StringBuffer('Pages of ${await _pathOf(section)}:\n');
+    final out = StringBuffer(
+      pages.isEmpty
+          ? 'The section ${await _pathOf(section)} has no pages.\n'
+          : 'Pages of ${await _pathOf(section)}:\n',
+    );
     for (final entry in pages.walk()) {
       out.writeln(
         '${'  ' * entry.depth}- ${_title(entry.item.title)}  '
@@ -349,6 +389,7 @@ final class NoteTools {
         '${_tagged(tags[entry.id])})',
       );
     }
+    if (files.isNotEmpty) out.write('\n$files');
     return out.toString();
   }
 
@@ -402,7 +443,14 @@ final class NoteTools {
       notebookId: notebookId,
       sectionId: sectionId,
     );
-    if (hits.isEmpty) return 'Nothing was found for "$query".';
+    final files = await _files.found(
+      query,
+      limit: limit.clamp(1, 100),
+      notebookId: notebookId,
+      sectionId: sectionId,
+      pathOf: _pathOf,
+    );
+    if (hits.isEmpty && files.isEmpty) return 'Nothing was found for "$query".';
     final out = StringBuffer();
     for (final hit in hits) {
       final page = await _store.pages.findPage(hit.pageId);
@@ -418,6 +466,9 @@ final class NoteTools {
         ..writeln('- ${_title(hit.title)}$path (page ${hit.pageId})')
         ..writeln('  $words');
     }
+    if (files.isNotEmpty) {
+      out.write('${hits.isEmpty ? '' : '\n'}Files:\n$files');
+    }
     return out.toString();
   }
 
@@ -428,8 +479,16 @@ final class NoteTools {
     required int start,
     required int picture,
   }) async {
+    if (await _files.read(id, start: start) case final file?) return file;
     final (what, pages) = await _pagesOf(id);
-    if (pages.isEmpty) return <ToolPart>[TextPart('$what holds no pages.')];
+    trace?.record('read', id);
+    // A section's files, named where its pages begin.
+    final files = start == 0 && picture <= 1 ? await _files.listing(id) : '';
+    if (pages.isEmpty) {
+      return <ToolPart>[
+        TextPart('$what holds no pages.${files.isEmpty ? '' : '\n\n$files'}'),
+      ];
+    }
     final first = start.clamp(0, pages.length - 1);
     final parts = <ToolPart>[];
     var tokens = 0;
@@ -479,6 +538,7 @@ final class NoteTools {
         ),
       );
     }
+    if (files.isNotEmpty) parts.insert(0, TextPart(files));
     if (next != null) {
       parts.add(
         TextPart(
@@ -523,7 +583,7 @@ final class NoteTools {
       );
     }
     throw ToolFailure(
-      'No page, section or notebook has the id $id; list_notebooks, '
+      'No page, section, notebook or file has the id $id; list_notebooks, '
       'list_pages and search_notes give ids.',
     );
   }
@@ -608,6 +668,7 @@ final class NoteTools {
       made.addElement(element);
     }
     await _store.pages.saveDocument(page.id, made.finish());
+    trace?.record('made', page.id);
     if (tags.isNotEmpty) await _store.tags.setTags(page.id, tags);
     // Written to the notes folder now, for the app to read.
     await _store.pages.idle;

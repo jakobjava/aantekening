@@ -230,6 +230,29 @@ final class Printouts {
     }
   }
 
+  /// The text of the PDF asset [assetId], its pages one after another, as
+  /// its own text has it: empty for a PDF with none, such as a scan, or
+  /// without PDFium.
+  Future<String> textOf(String assetId) async {
+    final document = await (_documents[assetId] ??= _open(assetId));
+    if (document == null) return '';
+    final out = StringBuffer();
+    for (final page in document.pages) {
+      try {
+        final text = (await page.loadText())?.fullText.trim() ?? '';
+        if (text.isEmpty) continue;
+        if (out.isNotEmpty) out.write('\n\n');
+        out.write(text);
+      } on Object catch (error) {
+        _log.writeln('The text of a PDF\'s page could not be read: $error');
+      }
+      if (out.length > readableTextLimit) break;
+    }
+    return out.length > readableTextLimit
+        ? out.toString().substring(0, readableTextLimit)
+        : out.toString();
+  }
+
   Future<PdfPage?> _page(String assetId, int index) async {
     final document = await (_documents[assetId] ??= _open(assetId));
     if (document == null || index < 0 || index >= document.pages.length) {

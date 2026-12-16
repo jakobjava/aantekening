@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../files/section_files.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
 import '../look/glass.dart';
@@ -179,6 +180,9 @@ class _SearchLineState extends ConsumerState<SearchLine>
     final hits = searching
         ? results ?? const <SearchHit>[]
         : const <SearchHit>[];
+    final files = searching
+        ? ref.watch(fileSearchProvider).value ?? const <FileHit>[]
+        : const <FileHit>[];
     final count = !searching || results == null
         ? ''
         : switch (results.length) {
@@ -263,6 +267,34 @@ class _SearchLineState extends ConsumerState<SearchLine>
                     current: index == showing,
                     onTap: () => _session.show(index),
                   ),
+                ),
+              ),
+            ],
+            // The files found, each opened with a click: not stepped
+            // through, as opening one opens another program.
+            if (files.isNotEmpty) ...<Widget>[
+              Divider(height: 1, color: tones.glassRim),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 12, 6),
+                child: Wrap(
+                  spacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      'Files',
+                      style: TextStyle(fontSize: 12, color: tones.muted),
+                    ),
+                    for (final found in files)
+                      SmallButton(
+                        found.file.title,
+                        tooltip: found.snippet
+                            .replaceAll(SnippetMarkers.start, '')
+                            .replaceAll(SnippetMarkers.end, ''),
+                        onPressed: () => unawaited(
+                          openSectionFile(context, ref, found.file),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],

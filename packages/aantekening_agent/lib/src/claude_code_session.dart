@@ -286,7 +286,7 @@ final class ClaudeCodeSession extends AgentSession {
             _tools[id] = ToolCall(
               id: id,
               title: toolTitle(tool),
-              kind: _kindOf(tool),
+              kind: claudeToolKind(tool),
               status: ToolStatus.running,
               detail: toolDetail(input),
             ),
@@ -340,7 +340,7 @@ final class ClaudeCodeSession extends AgentSession {
                 ToolCall(
                   id: toolId,
                   title: toolTitle(name),
-                  kind: _kindOf(name),
+                  kind: claudeToolKind(name),
                   detail: toolDetail(input),
                 ))
             .copyWith(status: ToolStatus.waiting);
@@ -461,7 +461,8 @@ String toolTitle(String tool) {
   );
 }
 
-ToolKind _kindOf(String tool) => switch (tool) {
+/// What kind of tool of Claude Code's [tool] is.
+ToolKind claudeToolKind(String tool) => switch (tool) {
   'Read' => ToolKind.read,
   'Write' || 'Edit' || 'MultiEdit' || 'NotebookEdit' => ToolKind.edit,
   'Bash' || 'PowerShell' => ToolKind.execute,

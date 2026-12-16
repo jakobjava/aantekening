@@ -87,6 +87,7 @@ extension _Reading on FolderMirror {
     final found = FolderChanges(
       pages: _found.pages,
       library: _found.library,
+      chats: _found.chats,
       damaged: damaged,
     );
     if (!found.isEmpty && !_changes.isClosed) _changes.add(found);
@@ -99,6 +100,8 @@ extension _Reading on FolderMirror {
     NotebookFile() => 0,
     SectionFile(:final section) => 1 + (section.parentId == null ? 0 : 1),
     PageFile(:final page) => 3 + (page.parentId == null ? 0 : 1),
+    FileFile() => 5,
+    ChatFile() => 0,
     Tombstone(:final kind) => 10 - kind.index,
   };
 
@@ -128,6 +131,12 @@ extension _Reading on FolderMirror {
         case PageFile():
           _pages.putPage(file);
           _found = _with(library: true, page: file.id);
+        case FileFile():
+          _files.putFile(file);
+          _found = _with(library: true);
+        case ChatFile():
+          _chats.putChat(file);
+          _found = _with(chats: true);
         case Tombstone(:final kind, :final id):
           switch (kind) {
             case EntityKind.notebook:
@@ -136,17 +145,29 @@ extension _Reading on FolderMirror {
               _bin.purgeSection(id);
             case EntityKind.page:
               _bin.purgePage(id);
+            case EntityKind.file:
+              _files.purgeFile(id);
+            case EntityKind.chat:
+              _chats.purgeChat(id);
           }
-          _found = _with(library: true);
+          _found = _with(
+            library: kind != EntityKind.chat,
+            chats: kind == EntityKind.chat,
+          );
       }
       _remember(arrival.path, kind, file.id, arrival.stat, arrival.digest);
     });
     return true;
   }
 
-  FolderChanges _with({bool library = false, String? page}) => FolderChanges(
+  FolderChanges _with({
+    bool library = false,
+    bool chats = false,
+    String? page,
+  }) => FolderChanges(
     pages: page == null ? _found.pages : <String>{..._found.pages, page},
     library: _found.library || library,
+    chats: _found.chats || chats,
   );
 
   /// Whether what [file] belongs in is there for it to go into.
@@ -162,6 +183,7 @@ extension _Reading on FolderMirror {
             exists('sections', section.parentId),
       PageFile(:final page) =>
         exists('sections', page.sectionId) && exists('pages', page.parentId),
+      FileFile(:final file) => exists('sections', file.sectionId),
       _ => true,
     };
   }
@@ -178,8 +200,9 @@ extension _Reading on FolderMirror {
     });
   }
 
-  /// Reads a copy a sync service made of a file: a page that differs from
-  /// the page is kept as a page of its own; then the copy goes.
+  /// Reads a copy a sync service made of a file: a page, file or chat that
+  /// differs from the one it is a copy of is kept as one of its own; then
+  /// the copy goes.
   Future<void> _readCopy(FolderEntry entry, EntityFile file) async {
     if (file is PageFile) {
       final ours = _pages.pageFile(file.id);
@@ -188,6 +211,10 @@ extension _Reading on FolderMirror {
           ours.page.title != file.page.title) {
         // Kept by the triggers, so it is written as a file of its own.
         _found = _with(library: true, page: await _keepAsCopy(file));
+      }
+    } else if (file is FileFile || file is ChatFile) {
+      if (_keepOther(file)) {
+        _found = _with(library: file is FileFile, chats: file is ChatFile);
       }
     }
     try {

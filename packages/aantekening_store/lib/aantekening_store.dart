@@ -12,8 +12,10 @@ library;
 // find them here.
 export 'package:aantekening_core/aantekening_core.dart'
     show
+        ChatFile,
         EntityFile,
         EntityKind,
+        FileFile,
         NotebookFile,
         PageFile,
         SectionFile,
@@ -24,8 +26,10 @@ export 'src/archive_export.dart';
 export 'src/asset_store.dart';
 export 'src/backups.dart';
 export 'src/bin_repository.dart';
+export 'src/chat_repository.dart';
 export 'src/database.dart';
 export 'src/draft_storing.dart';
+export 'src/file_repository.dart';
 export 'src/files/folder_mirror.dart';
 export 'src/files/notes_folder.dart';
 export 'src/fts_query.dart';

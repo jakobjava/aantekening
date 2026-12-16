@@ -12,8 +12,10 @@ import 'package:sqlite3/sqlite3.dart';
 import 'archive_export.dart';
 import 'asset_store.dart';
 import 'bin_repository.dart';
+import 'chat_repository.dart';
 import 'database.dart';
 import 'draft_storing.dart';
+import 'file_repository.dart';
 import 'files/folder_mirror.dart';
 import 'files/notes_folder.dart';
 import 'library_repository.dart';
@@ -62,6 +64,8 @@ class AantekeningStore {
     required this.database,
     required this.library,
     required this.pages,
+    required this.files,
+    required this.chats,
     required this.search,
     required this.tags,
     required this.assets,
@@ -175,22 +179,26 @@ class AantekeningStore {
   }) {
     final pages = PageRepository(database);
     final library = LibraryRepository(database, pages);
-    final bin = BinRepository(database, library, pages);
+    final files = FileRepository(database);
+    final chats = ChatRepository(database);
+    final bin = BinRepository(database, library, pages, files, chats);
     return AantekeningStore._(
       directory: directory,
       database: database,
       library: library,
       pages: pages,
+      files: files,
+      chats: chats,
       search: SearchRepository(database),
       tags: TagRepository(database),
       assets: assets,
       bin: bin,
-      drafts: DraftStoring(database, library, pages, assets),
+      drafts: DraftStoring(database, library, pages, files, assets),
       rescue: rescue,
       folder: folder,
       mirror: folder == null
           ? null
-          : FolderMirror(database, folder, library, pages, bin),
+          : FolderMirror(database, folder, library, pages, bin, files, chats),
     );
   }
 
@@ -266,6 +274,12 @@ class AantekeningStore {
   /// Pages, their bodies and the search index.
   final PageRepository pages;
 
+  /// The files of sections, beside their pages (ADR 60).
+  final FileRepository files;
+
+  /// The chats with agents, kept with the notes (ADR 60).
+  final ChatRepository chats;
+
   /// Full-text search.
   final SearchRepository search;
 
@@ -302,7 +316,7 @@ class AantekeningStore {
   }
 
   /// Writing notebooks, sections and pages out in this app's own form.
-  ArchiveExport get exports => ArchiveExport(database, pages, assets);
+  ArchiveExport get exports => ArchiveExport(database, pages, files, assets);
 
   /// The notes folder, or null for a store in memory.
   final NotesFolder? folder;

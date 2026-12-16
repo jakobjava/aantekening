@@ -59,6 +59,21 @@ extension _Columns on _PickerState {
                   },
                   onFold: ref.read(collapsedRowsProvider.notifier).toggle,
                   into: _dropInto(column),
+                  onFilesDropped:
+                      column == _Column.pages &&
+                          _cursorOf(_Column.sections) != null
+                      ? (paths) => unawaited(
+                          runReported(
+                            context,
+                            'The files could not be added',
+                            () => addFiles(
+                              ref,
+                              _cursorOf(_Column.sections)!,
+                              paths,
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
               ),
             ],
@@ -72,28 +87,38 @@ extension _Columns on _PickerState {
   /// it moves there; held over a notebook, its sections show, and over a
   /// folded section, what is beneath it unfolds. Pages are only arranged
   /// among pages.
-  Widget Function(_Row row, Widget child)? _dropInto(_Column column) =>
-      switch (column) {
-        _Column.notebooks => (row, child) => DropIntoRow<PageRef>(
-          accepts: (_) => row.node.id != _cursorOf(_Column.notebooks),
-          onLinger: () => _put(_Column.notebooks, row.node.id),
+  Widget Function(_Row row, Widget child)? _dropInto(
+    _Column column,
+  ) => switch (column) {
+    _Column.notebooks => (row, child) => DropIntoRow<PageRef>(
+      accepts: (_) => row.node.id != _cursorOf(_Column.notebooks),
+      onLinger: () => _put(_Column.notebooks, row.node.id),
+      child: child,
+    ),
+    _Column.sections => (row, child) => switch (row.node) {
+      final Section section => DropIntoRow<FileRef>(
+        accepts: (file) => file.sectionId != section.id,
+        onDrop: (file) => unawaited(
+          runReported(
+            context,
+            'The file could not be moved',
+            () => ref.read(libraryActionsProvider).moveFileInto(file, section),
+          ),
+        ),
+        child: DropIntoRow<PageRef>(
+          accepts: (page) => page.sectionId != section.id,
+          onDrop: (page) => moveIntoReported(context, ref, page, section),
+          onLinger: row.place.expanded == false
+              ? () =>
+                    ref.read(collapsedRowsProvider.notifier).toggle(section.id)
+              : null,
           child: child,
         ),
-        _Column.sections => (row, child) => switch (row.node) {
-          final Section section => DropIntoRow<PageRef>(
-            accepts: (page) => page.sectionId != section.id,
-            onDrop: (page) => moveIntoReported(context, ref, page, section),
-            onLinger: row.place.expanded == false
-                ? () => ref
-                      .read(collapsedRowsProvider.notifier)
-                      .toggle(section.id)
-                : null,
-            child: child,
-          ),
-          _ => child,
-        },
-        _Column.pages => null,
-      };
+      ),
+      _ => child,
+    },
+    _Column.pages => null,
+  };
 }
 
 /// The picker's views, named along its top, the one showing marked, and
@@ -168,6 +193,7 @@ class _ColumnView extends ConsumerWidget {
     required this.onMenu,
     required this.onFold,
     this.into,
+    this.onFilesDropped,
     super.key,
   });
 
@@ -185,12 +211,27 @@ class _ColumnView extends ConsumerWidget {
   /// Wraps a row in what can be dropped into it, if anything can.
   final Widget Function(_Row row, Widget child)? into;
 
+  /// Adds the files at the paths dropped on the column from elsewhere on
+  /// the computer, if it takes them: the pages column, to its section.
+  final ValueChanged<List<String>>? onFilesDropped;
+
   /// How tall a column is, but for its rows: its heading, and the space
   /// at its foot.
   static const double chrome = 34;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final dropped = onFilesDropped;
+    final column = _column(context, ref);
+    if (dropped == null) return column;
+    return DropTarget(
+      onDragDone: (details) =>
+          dropped(<String>[for (final file in details.files) file.path]),
+      child: column,
+    );
+  }
+
+  Widget _column(BuildContext context, WidgetRef ref) {
     final tones = context.tones;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,6 +274,11 @@ class _ColumnView extends ConsumerWidget {
                     final row = _PickerRow(
                       node: node,
                       place: place,
+                      // The files set off from the pages above them.
+                      ruled:
+                          node is FileRef &&
+                          index > 0 &&
+                          rows[index - 1].node is! FileRef,
                       cursor: node.id == cursor,
                       active: active,
                       open: open.contains(node.id),
@@ -259,6 +305,7 @@ class _ColumnView extends ConsumerWidget {
                       final Notebook notebook => arrangeable(notebook),
                       final Section section => arrangeable(section),
                       final PageRef page => arrangeable(page),
+                      final FileRef file => arrangeable(file),
                       _ => row,
                     };
                     return into?.call(rows[index], arranged) ?? arranged;
@@ -282,10 +329,15 @@ class _PickerRow extends StatelessWidget {
     required this.onTap,
     required this.onMenu,
     required this.onFold,
+    this.ruled = false,
   });
 
   final TreeNode node;
   final TreePlace place;
+
+  /// Whether a rule is drawn along its top: the first of a section's files,
+  /// beneath its pages.
+  final bool ruled;
 
   /// Whether the cursor of its column is on it.
   final bool cursor;
@@ -306,8 +358,13 @@ class _PickerRow extends StatelessWidget {
     final tones = context.tones;
     final lit = cursor && active;
     final expanded = place.expanded;
-    return Padding(
+    return Container(
       padding: const EdgeInsets.symmetric(vertical: 1),
+      decoration: ruled
+          ? BoxDecoration(
+              border: Border(top: BorderSide(color: tones.glassRim)),
+            )
+          : null,
       child: Material(
         color: lit
             ? tones.lift
@@ -364,7 +421,15 @@ class _PickerRow extends StatelessWidget {
                   ),
                 ),
               ),
-              if (node is! PageRef)
+              if (node case final FileRef file)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Text(
+                    fileKind(file),
+                    style: TextStyle(fontSize: 10.5, color: tones.faint),
+                  ),
+                )
+              else if (node is! PageRef)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Mark(

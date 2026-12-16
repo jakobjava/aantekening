@@ -12,6 +12,7 @@ import 'package:archive/archive_io.dart';
 import 'asset_store.dart';
 import 'away.dart';
 import 'database.dart';
+import 'file_repository.dart';
 import 'library_repository.dart';
 import 'page_repository.dart';
 import 'row_read.dart';
@@ -23,16 +24,18 @@ import 'row_read.dart';
 /// aantekening-export.json   {"kind": "aantekening export", "notebooks":
 ///                           [...], "sections": [...], "pages": [...]}
 /// notebooks/<id>.json, sections/<id>.json, pages/<id>.json.gz
+/// files/<id>.json.gz        the files of the sections exported (ADR 60)
 /// assets/<ab>/<sha-256>
 /// ```
 ///
 /// Nothing is lost: an export read back is what was exported, down to the
 /// identity of its pages, so links between them still lead there.
 final class ArchiveExport {
-  ArchiveExport(this._db, this._pages, this._assets);
+  ArchiveExport(this._db, this._pages, this._files, this._assets);
 
   final AantekeningDatabase _db;
   final PageRepository _pages;
+  final FileRepository _files;
   final AssetStore _assets;
 
   static const String manifestName = exportManifestName;
@@ -82,6 +85,14 @@ final class ArchiveExport {
           ))
             str(page, 'id'),
         ]);
+        for (final row in _db.select(
+          'SELECT id FROM files WHERE section_id = ? AND deleted_at IS NULL',
+          <Object?>[id],
+        )) {
+          if (_files.fileFile(str(row, 'id')) case final file?) {
+            files['files/${EntityKind.file.fileName(file.id)}'] = file;
+          }
+        }
       }
     }
     // Pages are read and written one at a time, a long one away from the
@@ -109,6 +120,9 @@ final class ArchiveExport {
         ),
       );
       for (final entry in files.entries) {
+        if (entry.value case final FileFile file) {
+          assets.addAll(file.assets.map((asset) => asset.sha256));
+        }
         encoder.addArchiveFile(
           ArchiveFile.bytes(entry.key, entry.value.encode()),
         );

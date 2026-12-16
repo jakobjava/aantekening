@@ -37,7 +37,19 @@ Future<OpenedFile> openAttachedFile(
 ) async {
   final asset = await store.assets.find(file.assetId);
   if (asset == null) return OpenedFile.failed;
-  final name = safeFileName(await _nameOf(store, file));
+  return openAssetCopy(store, asset, await _nameOf(store, file));
+}
+
+/// Opens a copy of [asset], named [named], with whatever this computer
+/// opens its kind of file with: changing it there changes nothing in the
+/// notes. A program, or anything else that would run as one, is not
+/// opened.
+Future<OpenedFile> openAssetCopy(
+  AantekeningStore store,
+  AssetRef asset,
+  String named,
+) async {
+  final name = safeFileName(named);
   if (runsCode(name)) return OpenedFile.runsCode;
   final source = store.assets.fileFor(asset);
   if (!source.existsSync()) return OpenedFile.failed;
@@ -71,7 +83,6 @@ Future<OpenedFile> openAttachedFile(
 /// [name], as written in a note — by anyone it is shared with — made the
 /// name of one file: no folders, nothing leading out of where it is put,
 /// nothing the system would not take as a name.
-@visibleForTesting
 String safeFileName(String name) {
   final last = name.split(RegExp(r'[/\\]')).last;
   final cleaned = last

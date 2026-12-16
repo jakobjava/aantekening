@@ -126,11 +126,15 @@ final class FakeAgents {
   final List<({String? resume, String? effort})> setups =
       <({String? resume, String? effort})>[];
 
-  AgentLauncher get launcher => (kind, {resume, effort}) async {
+  /// The chat each agent was started for.
+  final List<String?> chats = <String?>[];
+
+  AgentLauncher get launcher => (kind, {resume, effort, chat}) async {
     if (unavailable case final unavailable?) throw unavailable;
     final agent = _make(kind)..resuming = resume;
     launched.add(agent);
     setups.add((resume: resume, effort: effort));
+    chats.add(chat);
     return (session: agent, warning: warning);
   };
 }

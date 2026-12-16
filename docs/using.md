@@ -611,15 +611,54 @@ answers are set as they are written, formulas typeset. When it asks leave
 to do something on the computer — run a command, write a file — the chat
 asks you. Choose its model and effort at the top; the choices are kept.
 **Stop** stops an answer, **New** begins a new chat, and Esc closes the
-pane. Chats are kept, also when the app closes: **Chats** lists them, and
-one chosen again is taken up by its agent where it was left. Choosing
-another agent begins a new chat with it; while the agent is still at
-work, the app asks before it leaves the chat.
+pane. Choosing another agent begins a new chat with it; while the agent
+is still at work, the app asks before it leaves the chat.
+
+Chats are kept with your notes, in no section: they sync and are backed
+up as the notes are, and go into the bin and out of it. **Chats** lists
+them all, the latest first, each with the notebooks it read or wrote in;
+type to find one by its words, or choose a notebook to see only its
+chats. One chosen again is taken up by its agent where it was left — on
+the computer it was had on; elsewhere it is shown, and the agent begins
+anew. What a chat did with the notes is kept with it, without your
+filing anything: the page that was open, what the agent read, and the
+pages and files it made or changed. Beneath the conversation, **Made
+here** lists what it made, each opened with a click; beneath a page's
+title, **in 2 chats** lists the chats it was in.
+
+**Open in Claude Code** (or **opencode**) goes on with the chat in the
+agent itself, in a terminal, with your notes as in the app: its own
+commands, its own way of working. The chat says it is continued there;
+**Take back** brings what was said there into the chat, and it goes on
+in the app. The terminal is the one named under **Settings › Files ›
+Chats** — say `alacritty -e`, or a script of your own — or else the one
+`$TERMINAL` names, `xdg-terminal-exec`, or the first of the usual ones.
+
+**Files beside the pages.** A section holds files beside its pages: an
+old exam, a sheet of exercises, a summary an agent made as a PDF, a
+Lernskript as a page of HTML. They follow the pages in the picker, after
+a thin line, each with its kind — and who made it, if an agent did — and
+are ordered as pages are, in an order of their own (**o** with the cursor
+on one). Drop files from the file manager onto the pages column, or
+choose **Add files…** on a section's menu; each is copied into the
+notes, so it syncs, and is there on every computer.
+Enter, or a click, opens one with the program your computer opens its
+kind with — a page of HTML in your browser; nothing that would run as a
+program is opened. Its menu saves a copy elsewhere, replaces it — what it
+held is kept, with **What it held before…** to take it back — opens **The
+chat that made it**, and cuts, copies, renames and deletes it as a page.
+The last five things a file held are kept, and the last that was yours
+however often an agent replaced it since. Search finds files by their
+names and words, listed under the pages found; an agent reads them as it
+reads pages, so it can work from an old exam. Ask an agent for something
+to open rather than write in — *"Make me a Lernskript of this section as
+HTML"* — and it adds it as a file of the section.
 
 **An agent outside the app, through `aantekening-mcp`.** The app comes with a small program
 that lets an agent — Claude Code, or any program that speaks the Model
-Context Protocol — find, search and read your notes, make new pages in
-them, and change pages, always so that you can undo it. Add it to Claude Code once:
+Context Protocol — find, search and read your notes and their files,
+make new pages and files in them, and change pages, always so that you
+can undo it. Add it to Claude Code once:
 
 ```bash
 claude mcp add --scope user aantekening -- aantekening-mcp

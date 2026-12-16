@@ -44,6 +44,12 @@ String mimeTypeOfName(String name) => switch (_extension(name)) {
   '.svg' => 'image/svg+xml',
   '.pdf' => 'application/pdf',
   '.txt' => 'text/plain',
+  '.html' || '.htm' => 'text/html',
+  '.xhtml' => 'application/xhtml+xml',
+  '.md' || '.markdown' => 'text/markdown',
+  '.tex' => 'application/x-tex',
+  '.csv' => 'text/csv',
+  '.json' => 'application/json',
   _ => 'application/octet-stream',
 };
 

@@ -1,5 +1,5 @@
-/// The picker: the notebooks, their sections and the sections' pages in
-/// three columns on one pane of glass summoned over the page, gone again
+/// The picker: the notebooks, their sections and the sections' pages —
+/// and files, after them (ADR 60) — in three columns on one pane of glass summoned over the page, gone again
 /// once a page is picked — worked from the keys as a file manager's columns
 /// are, or with the pointer — the graph of them all, and the timeline of
 /// the pages, all of them or those with a tag.
@@ -10,11 +10,13 @@ import 'dart:math' as math;
 
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../command_menu.dart';
 import '../files/bin_view.dart';
+import '../files/section_files.dart';
 import '../graph/graph_panel.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
@@ -117,6 +119,7 @@ typedef _Row = ({TreeNode node, TreePlace place});
 /// the cursor was put on.
 typedef _Listing = ({
   Object? from,
+  List<FileRef>? files,
   Set<String> collapsed,
   String? wanted,
   List<_Row> rows,

@@ -275,9 +275,34 @@ class LibraryActions {
             above: above,
           )?.id,
         );
+      case (final FileRef file, final FileRef beside):
+        final shown = await _ref.read(
+          sectionFilesProvider(beside.sectionId).future,
+        );
+        await _keepShown(
+          OrderedList.files,
+          () => store.files.arrangeFilesAs(<String>[
+            for (final file in shown) file.id,
+          ]),
+        );
+        if (file.sectionId != beside.sectionId) {
+          await store.files.moveFile(file.id, sectionId: beside.sectionId);
+        }
+        await store.files.arrangeFile(
+          file.id,
+          after: _after(shown, file, beside, above: above)?.id,
+        );
       case _:
         return;
     }
+    _changed();
+  }
+
+  /// Moves [file] to the end of [section]'s files — dropped on it.
+  Future<void> moveFileInto(FileRef file, Section section) async {
+    if (file.sectionId == section.id) return;
+    final store = await _store;
+    await store.files.moveFile(file.id, sectionId: section.id);
     _changed();
   }
 
@@ -432,11 +457,13 @@ class LibraryActions {
         await store.library.renameSection(id, title);
       case PageRef(:final id):
         return renamePage(id, title);
+      case FileRef(:final id):
+        await store.files.renameFile(id, title);
       default:
         throw ArgumentError.value(
           node,
           'node',
-          'not a notebook, section or page',
+          'not a notebook, section, page or file',
         );
     }
     _changed();
@@ -491,11 +518,14 @@ class LibraryActions {
         deleted = await store.library.deleteSection(id);
       case PageRef(:final id):
         deleted = await store.pages.deletePage(id);
+      case FileRef(:final id):
+        await store.files.deleteFile(id);
+        deleted = <String>[id];
       default:
         throw ArgumentError.value(
           node,
           'node',
-          'not a notebook, section or page',
+          'not a notebook, section, page or file',
         );
     }
     // No tab goes on showing what was deleted, nor what was in it.
@@ -513,6 +543,7 @@ class LibraryActions {
     final kind = switch (node) {
       Notebook() => BinKind.notebook,
       Section() => BinKind.section,
+      FileRef() => BinKind.file,
       _ => BinKind.page,
     };
     await store.bin.restoreItem(kind, node.id);
@@ -542,6 +573,7 @@ class LibraryActions {
               target,
               id,
             ),
+      (FileRef(), Section() || PageRef() || FileRef()) => true,
       (Section(), Notebook()) => true,
       (Section(:final id), Section(:final notebookId)) => !_isWithin(
         _ref.read(sectionTreeProvider(notebookId)).value,
@@ -581,6 +613,12 @@ class LibraryActions {
           parentId: after.parentId,
           after: after.id,
         );
+      case (final FileRef file, final Section section):
+        await _pasteFile(store, clip, file, section.id);
+      case (final FileRef file, final PageRef page):
+        await _pasteFile(store, clip, file, page.sectionId);
+      case (final FileRef file, final FileRef after):
+        await _pasteFile(store, clip, file, after.sectionId, after: after.id);
       case (final Section section, final Notebook notebook):
         await _pasteSection(store, clip, section, notebook.id);
       case (final Section section, final Section parent):
@@ -626,6 +664,30 @@ class LibraryActions {
       pageId = copy.id;
     }
     openPage(notebookId: notebookId, sectionId: sectionId, pageId: pageId);
+  }
+
+  /// Moves [file] into [sectionId], cut, or adds a copy of it there —
+  /// after the file [after], or at the end.
+  Future<void> _pasteFile(
+    AantekeningStore store,
+    LibraryClip clip,
+    FileRef file,
+    String sectionId, {
+    String? after,
+  }) async {
+    if (clip.cut) {
+      await store.files.moveFile(file.id, sectionId: sectionId, after: after);
+      return;
+    }
+    await store.files.addFile(
+      sectionId: sectionId,
+      title: file.title,
+      asset: file.contents.asset,
+      text: await store.files.textOf(file.id),
+      by: file.contents.by,
+      chat: file.contents.chat,
+      after: after,
+    );
   }
 
   Future<void> _pasteSection(

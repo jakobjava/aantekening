@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_interchange/aantekening_interchange.dart';
@@ -152,6 +154,7 @@ void main() {
           'read_notes',
           'create_page',
           'edit_page',
+          'add_file',
         ],
       );
     });
@@ -273,7 +276,7 @@ void main() {
         'id': 'nothing',
       });
       expect(error, isTrue);
-      expect(text, contains('No page, section or notebook has the id'));
+      expect(text, contains('No page, section, notebook or file has the id'));
     });
 
     test('the tags the app gives pages are listed, with their pages, and '
@@ -495,6 +498,86 @@ void main() {
       expect(missingError, isTrue);
       expect(missing, contains('content is missing'));
       expect(await app.pages.listPages(mechanics.id), hasLength(1));
+    });
+  });
+
+  group('files', () {
+    test('an agent adds a file, which the app reads, and lists, finds and '
+        'reads it', () async {
+      final (added, failed) = await call('add_file', <String, Object?>{
+        'section_id': mechanics.id,
+        'name': 'Kräfte.html',
+        'content': '<h1>Kräfte</h1><p>Newton &amp; Hooke</p>',
+      });
+      expect(failed, isFalse, reason: added);
+      expect(added, contains('Added the file Kräfte.html'));
+
+      await app.mirror!.scan();
+      final file = (await app.files.listFiles(mechanics.id)).single;
+      expect(file.title, 'Kräfte.html');
+      expect(file.mimeType, 'text/html');
+      expect(file.contents.by, 'An agent');
+      expect(
+        utf8.decode((await app.assets.readBytes(file.contents.asset.id))!),
+        '<h1>Kräfte</h1><p>Newton &amp; Hooke</p>',
+      );
+
+      final (listed, _) = await call('list_pages', <String, Object?>{
+        'section_id': mechanics.id,
+      });
+      expect(listed, contains('Kräfte.html  (file ${file.id}, text/html'));
+      final (found, _) = await call('search_notes', <String, Object?>{
+        'query': 'hooke',
+      });
+      expect(found, contains('(file ${file.id})'));
+      final (read, _) = await call('read_notes', <String, Object?>{
+        'id': file.id,
+      });
+      expect(read, contains('Kräfte\nNewton & Hooke'));
+    });
+
+    test('replacing a file keeps what it held, and the chat is told', () async {
+      final log = File(p.join(root.path, 'touched.jsonl'));
+      server = McpServer(
+        name: 'aantekening',
+        version: 'test',
+        tools: NoteTools(served, trace: ChatTrace('chat-1', log: log)).tools,
+      );
+      final mine = await app.files.addFile(
+        sectionId: mechanics.id,
+        title: 'Blatt.txt',
+        asset: await app.assets.importBytes(
+          Uint8List.fromList(utf8.encode('mine')),
+          mimeType: 'text/plain',
+        ),
+      );
+      await app.mirror!.flush();
+
+      await call('read_notes', <String, Object?>{'id': forces.id});
+      final (replaced, failed) = await call('add_file', <String, Object?>{
+        'file_id': mine.id,
+        'content': 'the agent\'s',
+      });
+      expect(failed, isFalse, reason: replaced);
+      await app.mirror!.scan();
+      final file = (await app.files.findFile(mine.id))!;
+      expect(file.contents.chat, 'chat-1');
+      expect(file.earlier.single.isPersons, isTrue);
+      expect(
+        ChatTrace.read(log).map((done) => '${done.how} ${done.id}'),
+        <String>['read ${forces.id}', 'edited ${mine.id}'],
+      );
+    });
+
+    test('content and a path are not both given', () async {
+      final (text, failed) = await call('add_file', <String, Object?>{
+        'section_id': mechanics.id,
+        'name': 'a.txt',
+        'content': 'x',
+        'path': '/etc/hostname',
+      });
+      expect(failed, isTrue);
+      expect(text, contains('either content or path'));
     });
   });
 }

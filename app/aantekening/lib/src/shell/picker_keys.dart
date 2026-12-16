@@ -3,9 +3,12 @@ part of 'picker.dart';
 /// The picker's keys: what each does in the columns and in the graph, and
 /// how a key pressed finds what it does.
 extension _Keys on _PickerState {
-  /// How the column is ordered, to choose from.
+  /// How the column is ordered, to choose from: on a file, how the
+  /// section's files are, which have an order of their own.
   KeyLayer _orders() {
-    final list = _listOf(_column);
+    final list = _column == _Column.pages && _nodeAt(_Column.pages) is FileRef
+        ? OrderedList.files
+        : _listOf(_column);
     final order = ref.read(listOrderProvider(list));
     final keys = galleryKeys(ListOrder.values.length);
     return KeyLayer.of('Order of the ${list.name}', <KeyAction>[

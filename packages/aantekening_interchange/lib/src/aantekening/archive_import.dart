@@ -81,6 +81,7 @@ final class AantekeningImporter implements NotesImporter {
       final notebooks = <String, Notebook>{};
       final sections = <String, Section>{};
       final pageFiles = <String, PageFile>{};
+      final fileFiles = <String, List<FileFile>>{};
       final assetFiles = <String, ArchiveFile>{};
       for (final file in archive.files) {
         if (!file.isFile) continue;
@@ -97,14 +98,20 @@ final class AantekeningImporter implements NotesImporter {
             sections[section.id] = section;
           case PageFile(:final page) when !page.isDeleted:
             pageFiles[page.id] = entity;
+          case FileFile(:final file) when !file.isDeleted:
+            (fileFiles[file.sectionId] ??= <FileFile>[]).add(entity);
           default:
             break;
         }
       }
 
       final assets = <String, AssetDraft>{};
-      for (final page in pageFiles.values) {
-        for (final asset in page.assets) {
+      for (final page in <List<AssetRef>>[
+        for (final page in pageFiles.values) page.assets,
+        for (final files in fileFiles.values)
+          for (final file in files) <AssetRef>[file.file.contents.asset],
+      ]) {
+        for (final asset in page) {
           if (assets.containsKey(asset.id)) continue;
           final file = assetFiles[asset.sha256];
           if (file == null) continue;
@@ -165,6 +172,20 @@ final class AantekeningImporter implements NotesImporter {
           title: section.title,
           color: section.color,
           pages: pagesIn(section.id, null),
+          files: <FileDraft>[
+            for (final kept in <FileFile>[
+              ...?fileFiles[section.id],
+            ]..sort((a, b) => a.file.position.compareTo(b.file.position)))
+              if (assets.containsKey(kept.file.contents.asset.id))
+                FileDraft(
+                  title: kept.file.title,
+                  asset: kept.file.contents.asset.id,
+                  createdAt: kept.file.createdAt,
+                  text: kept.text,
+                  by: kept.file.contents.by,
+                  chat: kept.file.contents.chat,
+                ),
+          ],
           sections: <SectionDraft>[
             for (final child in _sorted(
               (sectionsUnder[section.id] ?? const <Section>[]).where(

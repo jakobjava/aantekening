@@ -177,8 +177,9 @@ class AssetStore {
     return file.readAsBytes();
   }
 
-  /// Sets aside the files of assets that no page references any more —
-  /// none, not even a page in the bin, which may yet be restored — and
+  /// Sets aside the files of assets that no page references any more, nor
+  /// any file of a section holds or held — none, not even one in the bin,
+  /// which may yet be restored — and
   /// deletes for good those set aside [keepFor] ago that still none does.
   ///
   /// A file is set aside rather than deleted because the notes folder is
@@ -200,6 +201,8 @@ class AssetStore {
       FROM assets a
       WHERE NOT EXISTS (
         SELECT 1 FROM page_assets pa WHERE pa.asset_id = a.id
+      ) AND NOT EXISTS (
+        SELECT 1 FROM file_assets fa WHERE fa.asset_id = a.id
       ) AND a.created_at <= ?
     ''',
       <Object?>[_clock().subtract(grace).millisecondsSinceEpoch],

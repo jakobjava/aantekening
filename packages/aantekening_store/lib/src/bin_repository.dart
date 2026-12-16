@@ -1,14 +1,16 @@
 /// The bin: what was deleted, until it is restored or deleted for good.
 library;
 
+import 'chat_repository.dart';
 import 'database.dart';
+import 'file_repository.dart';
 import 'library_repository.dart';
 import 'page_repository.dart';
 import 'row_read.dart';
 
-/// What the bin holds: a notebook, section or page deleted, with everything
-/// that went with it.
-enum BinKind { notebook, section, page }
+/// What the bin holds: a notebook, section, page, file or chat deleted,
+/// with everything that went with it.
+enum BinKind { notebook, section, page, file, chat }
 
 final class BinEntry {
   const BinEntry({
@@ -25,7 +27,8 @@ final class BinEntry {
   final String title;
   final int deletedAt;
 
-  /// Where it was: its notebook and the sections above it.
+  /// Where it was: its notebook and the sections above it; nothing for a
+  /// chat, which was in none.
   final List<String> place;
 
   /// How many pages went with it, itself among them for a page.
@@ -43,17 +46,22 @@ class BinRepository {
   BinRepository(
     this._db,
     this._library,
-    this._pages, {
+    this._pages,
+    this._files,
+    this._chats, {
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
   final AantekeningDatabase _db;
   final LibraryRepository _library;
   final PageRepository _pages;
+  final FileRepository _files;
+  final ChatRepository _chats;
   final DateTime Function() _clock;
 
   /// Everything in the bin, what was deleted last first: each notebook,
-  /// section and page deleted by itself — not those that went with one.
+  /// section, page, file and chat deleted by itself — not those that went
+  /// with one.
   Future<List<BinEntry>> list() async {
     final entries = <BinEntry>[
       for (final row in _db.select(
@@ -106,6 +114,29 @@ class BinRepository {
               )
               .length,
         ),
+      for (final row in _db.select(
+        'SELECT id, title, section_id, deleted_at FROM files '
+        'WHERE deleted_at IS NOT NULL',
+      ))
+        BinEntry(
+          kind: BinKind.file,
+          id: str(row, 'id'),
+          title: str(row, 'title'),
+          deletedAt: integer(row, 'deleted_at'),
+          place: _sectionPlace(str(row, 'section_id'), includeSelf: true),
+          pages: 0,
+        ),
+      for (final row in _db.select(
+        'SELECT id, title, deleted_at FROM chats WHERE deleted_at IS NOT NULL',
+      ))
+        BinEntry(
+          kind: BinKind.chat,
+          id: str(row, 'id'),
+          title: str(row, 'title'),
+          deletedAt: integer(row, 'deleted_at'),
+          place: const <String>[],
+          pages: 0,
+        ),
     ]..sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
     return entries;
   }
@@ -131,6 +162,16 @@ class BinRepository {
         if (section.isEmpty) return;
         _restoreAbove(str(section.first, 'section_id'), now, includeSelf: true);
         await _pages.restorePage(id);
+      case BinKind.file:
+        final section = _db.select(
+          'SELECT section_id FROM files WHERE id = ?',
+          <Object?>[id],
+        );
+        if (section.isEmpty) return;
+        _restoreAbove(str(section.first, 'section_id'), now, includeSelf: true);
+        await _files.restoreFile(id);
+      case BinKind.chat:
+        await _chats.restoreChat(id);
     }
   }
 
@@ -158,6 +199,10 @@ class BinRepository {
                   .reversed) {
             purgePage(id);
           }
+        case BinKind.file:
+          _files.purgeFile(entry.id);
+        case BinKind.chat:
+          _chats.purgeChat(entry.id);
       }
     });
   }
@@ -191,8 +236,8 @@ class BinRepository {
     });
   }
 
-  /// Deletes section [id], the sections beneath it and their pages, for
-  /// good.
+  /// Deletes section [id], the sections beneath it and their pages and
+  /// files, for good.
   void purgeSection(String id) {
     _db.transaction(() {
       final sections = _db.subtree('sections', id);
@@ -202,6 +247,12 @@ class BinRepository {
           <Object?>[section],
         )) {
           purgePage(str(row, 'id'));
+        }
+        for (final row in _db.select(
+          'SELECT id FROM files WHERE section_id = ?',
+          <Object?>[section],
+        )) {
+          _files.purgeFile(str(row, 'id'));
         }
         _db.run('DELETE FROM sections WHERE id = ?', <Object?>[section]);
       }

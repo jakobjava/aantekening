@@ -13,7 +13,9 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../away.dart';
 import '../bin_repository.dart';
+import '../chat_repository.dart';
 import '../database.dart';
+import '../file_repository.dart';
 import '../library_repository.dart';
 import '../page_repository.dart';
 import '../rescue.dart';
@@ -31,20 +33,24 @@ final class FolderChanges {
   const FolderChanges({
     this.pages = const <String>{},
     this.library = false,
+    this.chats = false,
     this.damaged = const <String>[],
   });
 
   /// Pages whose contents changed.
   final Set<String> pages;
 
-  /// Whether any notebook, section or page was added, moved, renamed or
-  /// deleted.
+  /// Whether any notebook, section, page or file was added, moved,
+  /// renamed or deleted.
   final bool library;
+
+  /// Whether any chat was added, went on, or was deleted.
+  final bool chats;
 
   /// Files that could not be read, by path.
   final List<String> damaged;
 
-  bool get isEmpty => pages.isEmpty && !library && damaged.isEmpty;
+  bool get isEmpty => pages.isEmpty && !library && !chats && damaged.isEmpty;
 }
 
 /// How the folder is doing: how much is waiting to be written to it, and
@@ -81,7 +87,9 @@ final class FolderMirror {
     this.folder,
     this._library,
     this._pages,
-    this._bin, {
+    this._bin,
+    this._files,
+    this._chats, {
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -90,6 +98,8 @@ final class FolderMirror {
   final LibraryRepository _library;
   final PageRepository _pages;
   final BinRepository _bin;
+  final FileRepository _files;
+  final ChatRepository _chats;
   final DateTime Function() _clock;
 
   /// One flush or scan at a time: both work on what was written last.
@@ -157,6 +167,8 @@ final class FolderMirror {
         ('notebooks', 'notebook'),
         ('sections', 'section'),
         ('pages', 'page'),
+        ('files', 'file'),
+        ('chats', 'chat'),
       ]) {
         _db.run(
           'INSERT INTO mirror_outbox (kind, id, seq) '

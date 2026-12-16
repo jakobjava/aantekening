@@ -1,5 +1,5 @@
-/// The files the notes folder keeps: one for each notebook, section and
-/// page. They are here, beside the page format, rather than in the store
+/// The files the notes folder keeps: one for each notebook, section, page,
+/// file of a section and chat. They are here, beside the page format, rather than in the store
 /// that keeps them, so that what reads them from an export needs nothing
 /// of the store.
 library;
@@ -8,7 +8,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../chats/chats.dart';
 import '../document/page_document.dart';
+import '../tree/files.dart';
 import '../tree/tree.dart';
 import '../util/json_read.dart';
 import '../util/media_types.dart';
@@ -28,7 +30,14 @@ const int heavyBytes = 128 * 1024;
 enum EntityKind {
   notebook('notebooks', compressed: false),
   section('sections', compressed: false),
-  page('pages', compressed: true);
+  page('pages', compressed: true),
+
+  /// A file of a section (ADR 60): gzipped, as the text of a long PDF
+  /// read for search is kept in it.
+  file('files', compressed: true),
+
+  /// A chat with an agent, and all that was said in it (ADR 60).
+  chat('chats', compressed: true);
 
   const EntityKind(this.folder, {required this.compressed});
 
@@ -102,6 +111,20 @@ sealed class EntityFile {
               AssetRef.fromJson(asset),
           ],
           tags: readStringList(json, 'tags'),
+        ),
+        EntityKind.file => FileFile(
+          FileRef.fromJson(readObject(json, 'file')),
+          text: readString(json, 'text'),
+        ),
+        EntityKind.chat => ChatFile(
+          ChatRef.fromJson(
+            readObject(json, 'chat'),
+            notes: ChatNotes.fromJson(readObject(json, 'notes')),
+          ),
+          transcript: switch (json['transcript']) {
+            final List<Object?> transcript => transcript,
+            _ => const <Object?>[],
+          },
         ),
       };
     } on Object {
@@ -277,6 +300,56 @@ final class PageFile extends EntityFile {
       '"tags":${jsonEncode(tags)},'
       '"assets":${jsonEncode(<Object?>[for (final asset in assets) asset.toJson()])},'
       '"document":';
+}
+
+/// A file of a section, as the notes folder keeps it: its name, place and
+/// contents — which are in the folder's assets, by their SHA-256 — and
+/// what it held before; and its [text], read from it, so search finds it
+/// and an agent reads it on every computer, as a page's is.
+final class FileFile extends EntityFile {
+  const FileFile(this.file, {this.text = ''});
+
+  final FileRef file;
+  final String text;
+
+  /// The assets it holds or held, whose bytes the folder must keep.
+  List<AssetRef> get assets => <AssetRef>[
+    file.contents.asset,
+    for (final held in file.earlier) held.asset,
+  ];
+
+  @override
+  EntityKind get kind => EntityKind.file;
+
+  @override
+  String get id => file.id;
+
+  @override
+  String _json() =>
+      '${EntityFile._header(kind)},"file":${jsonEncode(file.toJson())},'
+      '"text":${jsonEncode(text)}}';
+}
+
+/// A chat, as the notes folder keeps it: with whom, what it did with the
+/// notes, and what was said — the [transcript] as the app keeps it, which
+/// this package does not read.
+final class ChatFile extends EntityFile {
+  const ChatFile(this.chat, {this.transcript = const <Object?>[]});
+
+  final ChatRef chat;
+  final List<Object?> transcript;
+
+  @override
+  EntityKind get kind => EntityKind.chat;
+
+  @override
+  String get id => chat.id;
+
+  @override
+  String _json() =>
+      '${EntityFile._header(kind)},"chat":${jsonEncode(chat.toJson())},'
+      '"notes":${jsonEncode(chat.notes.toJson())},'
+      '"transcript":${jsonEncode(transcript)}}';
 }
 
 /// What is left of something deleted for good: that it was, and when, so

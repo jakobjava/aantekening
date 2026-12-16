@@ -5,6 +5,7 @@
 /// and the test suite, and it can run inside a background isolate.
 library;
 
+export 'src/chats/chats.dart';
 export 'src/digest/page_digest.dart';
 export 'src/digest/rich_markdown.dart';
 export 'src/digest/sheet_reading.dart';
@@ -24,12 +25,14 @@ export 'src/document/sheets.dart';
 export 'src/document/table_editing.dart';
 export 'src/document/text_tables.dart';
 export 'src/files/entity_files.dart';
+export 'src/files/readable_text.dart';
 export 'src/interchange/drafts.dart';
 export 'src/latex/latex_preamble.dart';
 export 'src/latex/latex_source.dart';
 export 'src/link/note_link.dart';
 export 'src/print/print_layout.dart';
 export 'src/search/search_terms.dart';
+export 'src/tree/files.dart';
 export 'src/tree/hierarchy.dart';
 export 'src/tree/tree.dart';
 export 'src/util/fractional_index.dart';

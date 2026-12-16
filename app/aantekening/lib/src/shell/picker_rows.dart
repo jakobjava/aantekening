@@ -34,6 +34,13 @@ extension _Rows on _PickerState {
         null => null,
       },
     };
+    // A section's files follow its pages.
+    final files = column == _Column.pages
+        ? switch (_cursorOf(_Column.sections)) {
+            final section? => ref.watch(sectionFilesProvider(section)).value,
+            null => null,
+          }
+        : null;
     final collapsed = ref.watch(collapsedRowsProvider);
     final wanted = switch (column) {
       _Column.notebooks => _notebook,
@@ -44,6 +51,7 @@ extension _Rows on _PickerState {
     final same =
         kept != null &&
         identical(kept.from, from) &&
+        identical(kept.files, files) &&
         identical(kept.collapsed, collapsed);
     if (same && kept.wanted == wanted) return kept;
     final rows = same
@@ -53,7 +61,11 @@ extension _Rows on _PickerState {
               for (final notebook in notebooks)
                 (node: notebook, place: TreePlace(id: notebook.id)),
             ],
-            final Hierarchy<TreeNode> tree => _treeOf(tree, collapsed),
+            final Hierarchy<TreeNode> tree => <_Row>[
+              ..._treeOf(tree, collapsed),
+              for (final file in files ?? const <FileRef>[])
+                (node: file, place: TreePlace(id: file.id)),
+            ],
             _ => const <_Row>[],
           };
     final at =
@@ -61,6 +73,7 @@ extension _Rows on _PickerState {
         rows.firstOrNull;
     return _listed[column] = (
       from: from,
+      files: files,
       collapsed: collapsed,
       wanted: wanted,
       rows: rows,
@@ -109,6 +122,12 @@ extension _Rows on _PickerState {
   }
 
   void _open(TreeNode? node) {
+    // A file opens in the program this computer opens its kind with; the
+    // picker stays, for another.
+    if (node is FileRef) {
+      unawaited(openSectionFile(context, ref, node));
+      return;
+    }
     final notebook = _cursorOf(_Column.notebooks);
     if (node is! PageRef || notebook == null) return;
     ref

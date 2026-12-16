@@ -23,9 +23,13 @@ const String _usage = '''
 aantekening-mcp: the notes of aantekening, served to agents over the Model
 Context Protocol on standard input and output.
 
-  aantekening-mcp [--notes FOLDER]
+  aantekening-mcp [--notes FOLDER] [--chat ID [--touched FILE]]
 
   --notes FOLDER   the notes folder; by default the one the app opens
+  --chat ID        the app's chat the agent is in: what it makes is
+                   marked as made in it
+  --touched FILE   where to tell the app, a line of JSON each, what the
+                   agent read, made and changed in the chat
   --help           this
   --version        the version
 
@@ -33,6 +37,8 @@ With Claude Code: claude mcp add aantekening -- aantekening-mcp''';
 
 Future<void> main(List<String> arguments) async {
   String? notes;
+  String? chat;
+  String? touched;
   for (var i = 0; i < arguments.length; i++) {
     switch (arguments[i]) {
       case '--help' || '-h':
@@ -43,6 +49,10 @@ Future<void> main(List<String> arguments) async {
         return;
       case '--notes' when i + 1 < arguments.length:
         notes = arguments[++i];
+      case '--chat' when i + 1 < arguments.length:
+        chat = arguments[++i];
+      case '--touched' when i + 1 < arguments.length:
+        touched = arguments[++i];
       default:
         stderr.writeln('Not understood: ${arguments[i]}\n\n$_usage');
         exitCode = 64;
@@ -87,7 +97,13 @@ Future<void> main(List<String> arguments) async {
   server = McpServer(
     name: 'aantekening',
     version: _version,
-    tools: NoteTools(store, client: () => server.clientName).tools,
+    tools: NoteTools(
+      store,
+      client: () => server.clientName,
+      trace: chat == null
+          ? null
+          : ChatTrace(chat, log: touched == null ? null : File(touched)),
+    ).tools,
     instructions: NoteTools.instructions,
   );
 

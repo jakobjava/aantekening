@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../command_menu.dart';
 import '../files/export_flow.dart';
 import '../files/pdf_export.dart';
+import '../files/section_files.dart';
 import '../look/glass.dart';
 import '../look/icons.dart';
 import '../look/motion.dart';
@@ -39,6 +40,7 @@ Future<void> showLibraryMenu(
   WidgetRef ref,
   TreeNode node,
 ) {
+  if (node is FileRef) return showFileMenu(context, ref, node);
   final actions = ref.read(libraryActionsProvider);
   final clip = ref.read(libraryClipboardProvider);
 
@@ -60,6 +62,11 @@ Future<void> showLibraryMenu(
         'New page',
         () => createChosenPage(context, ref, sectionId: id),
         icon: AppIcon.page,
+      ),
+      MenuCommand(
+        'Add files…',
+        () => unawaited(chooseFilesFor(context, ref, id)),
+        icon: AppIcon.folder,
       ),
       MenuCommand(
         'New subsection',
@@ -91,6 +98,7 @@ Future<void> showLibraryMenu(
   final pasteLabel = switch (clip?.node) {
     PageRef() => 'Paste page',
     Section() => 'Paste section',
+    FileRef() => 'Paste file',
     _ => 'Paste',
   };
   final paste = MenuCommand(
@@ -285,6 +293,7 @@ Future<String?> promptForName(
 String _kindOf(TreeNode node) => switch (node) {
   Notebook() => 'notebook',
   Section() => 'section',
+  FileRef() => 'file',
   _ => 'page',
 };
 

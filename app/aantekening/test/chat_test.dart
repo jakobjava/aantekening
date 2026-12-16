@@ -281,7 +281,9 @@ void main() {
     await tester.tap(inChat(find.text('opencode')));
     await tester.pumpAndSettle();
     expect(inChat(find.text('Summarise the waves')), findsNothing);
-    expect(preferences['chat.history'], hasLength(1));
+    // Kept with the notes, not in the preferences.
+    expect(await store.chats.listChats(), hasLength(1));
+    expect(agents.chats.first, (await store.chats.listChats()).single.id);
 
     await tester.tap(inChat(find.text('Chats')));
     await tester.pumpAndSettle();

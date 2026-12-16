@@ -6,10 +6,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:aantekening_agent/aantekening_agent.dart';
+import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../files/section_files.dart';
 import '../look/appearance.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
@@ -17,7 +19,10 @@ import '../look/glass.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/tones.dart';
+import '../shell/library_actions.dart';
+import '../shell/library_menu.dart';
 import 'chat.dart';
+import 'chat_list.dart';
 import 'chat_markdown.dart';
 
 /// The chat, floating at the window's side over the page, which can still
@@ -77,10 +82,17 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
   Future<void> _pickChat(ChatState state) async {
     final id = await showAppDialog<String>(
       context: context,
-      builder: (_) => _ChatList(chats: state.history, shown: state.id),
+      builder: (_) => ChatList(shown: state.id, onForget: _chat.forgetChat),
     );
     if (id == null || id == state.id || !mounted) return;
     await _leaving(state, () => _chat.openChat(id));
+  }
+
+  /// Goes on with the chat in its agent's own app, saying why not if it
+  /// cannot.
+  Future<void> _handOver() async {
+    final problem = await _chat.handOver();
+    if (problem != null && mounted) context.say(problem);
   }
 
   @override
@@ -142,10 +154,10 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                       const SizedBox(width: 6),
                       SmallButton(
                         'Chats',
-                        tooltip: 'The chats kept, to go back to one',
-                        onPressed: state.history.isEmpty
-                            ? null
-                            : () => unawaited(_pickChat(state)),
+                        tooltip:
+                            'The chats kept with the notes, to go back '
+                            'to one',
+                        onPressed: () => unawaited(_pickChat(state)),
                       ),
                       SmallButton(
                         'New',
@@ -189,19 +201,36 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                         onChosen: (value) =>
                             unawaited(_chat.choose(option, value)),
                       ),
+                    SmallButton(
+                      'Open in ${state.agent.label}',
+                      tooltip:
+                          'Go on with this chat in ${state.agent.label} '
+                          'itself, in a terminal, with the notes as here; '
+                          'take it back here afterwards',
+                      onPressed: state.away || state.transcript.isEmpty
+                          ? null
+                          : () => unawaited(_handOver()),
+                    ),
                   ],
                 ),
               ),
               Divider(height: 1, color: tones.glassRim),
               Expanded(child: _Conversation(state: state)),
+              if (state.notes.made.isNotEmpty) _MadeHere(ids: state.notes.made),
               Divider(height: 1, color: tones.glassRim),
-              _AskLine(
-                controller: _typed,
-                focusNode: _field,
-                state: state,
-                onSend: _send,
-                onStop: _chat.stop,
-              ),
+              if (state.away)
+                _AwayLine(
+                  agent: state.agent,
+                  onTakeBack: () => unawaited(_chat.takeBack()),
+                )
+              else
+                _AskLine(
+                  controller: _typed,
+                  focusNode: _field,
+                  state: state,
+                  onSend: _send,
+                  onStop: _chat.stop,
+                ),
             ],
           ),
         ),
@@ -717,62 +746,85 @@ class _AskLine extends StatelessWidget {
   }
 }
 
-/// The chats kept, the latest first, to choose one from.
-class _ChatList extends StatelessWidget {
-  const _ChatList({required this.chats, required this.shown});
+/// Where the field to ask in is, while the chat goes on in the agent's own
+/// app: that it does, and the way to take it back.
+class _AwayLine extends StatelessWidget {
+  const _AwayLine({required this.agent, required this.onTakeBack});
 
-  final List<PastChat> chats;
-  final String shown;
+  final AgentKind agent;
+  final VoidCallback onTakeBack;
 
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
-    return Center(
-      child: SizedBox(
-        width: 420,
-        height: math.min(520, 64 + 52.0 * chats.length),
-        child: Glass(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              const PaneHeader(title: 'Chats'),
-              Divider(height: 1, color: tones.glassRim),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(4),
-                  itemCount: chats.length,
-                  itemBuilder: (context, index) {
-                    final chat = chats[index];
-                    return RowTile(
-                      title: Text(
-                        chat.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text(
-                        '${chat.agent.label} · ${_when(chat.at)}',
-                        style: TextStyle(fontSize: 11, color: tones.muted),
-                      ),
-                      selected: chat.id == shown,
-                      onTap: () => Navigator.of(context).pop(chat.id),
-                    );
-                  },
-                ),
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              'Continued in ${agent.label}. Take it back to go on here, '
+              'with what was said there.',
+              style: TextStyle(fontSize: 13, color: tones.muted),
+            ),
           ),
-        ),
+          const SizedBox(width: 8),
+          PillButton(
+            'Take back',
+            lit: true,
+            tooltip: 'Go on with the chat here',
+            onPressed: onTakeBack,
+          ),
+        ],
       ),
     );
   }
+}
 
-  static String _when(DateTime at) {
-    final now = DateTime.now();
-    String two(int n) => n.toString().padLeft(2, '0');
-    final time = '${two(at.hour)}:${two(at.minute)}';
-    if (at.year == now.year && at.month == now.month && at.day == now.day) {
-      return 'today $time';
-    }
-    return '${at.day}.${at.month}.${at.year} $time';
+/// What the chat made in the notes — pages and files — each opened with a
+/// click, and its menu with a right one.
+class _MadeHere extends ConsumerWidget {
+  const _MadeHere({required this.ids});
+
+  final List<String> ids;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final made = ref.watch(madeProvider(ids.join(','))).value;
+    if (made == null || made.isEmpty) return const SizedBox.shrink();
+    final tones = context.tones;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 2,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          Text(
+            'Made here:',
+            style: TextStyle(fontSize: 12, color: tones.muted),
+          ),
+          for (final node in made)
+            GestureDetector(
+              onSecondaryTap: () =>
+                  unawaited(showLibraryMenu(context, ref, node)),
+              child: SmallButton(
+                displayTitle(node),
+                tooltip: node is FileRef
+                    ? 'Open it, as this computer opens a ${fileKind(node)}'
+                    : 'Open the page',
+                onPressed: () => switch (node) {
+                  final FileRef file => unawaited(
+                    openSectionFile(context, ref, file),
+                  ),
+                  _ => unawaited(
+                    ref.read(libraryActionsProvider).openPageId(node.id),
+                  ),
+                },
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

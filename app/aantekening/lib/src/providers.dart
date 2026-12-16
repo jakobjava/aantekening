@@ -213,6 +213,27 @@ final pageTreeProvider = FutureProvider.autoDispose
       );
     });
 
+/// The files of a section (ADR 60), in the order they are listed in.
+final sectionFilesProvider = FutureProvider.autoDispose
+    .family<List<FileRef>, String>((ref, sectionId) async {
+      ref
+        ..keepAWhile()
+        ..watch(libraryRevisionProvider);
+      final order = ref.watch(listOrderProvider(OrderedList.files));
+      final store = await ref.watch(storeProvider.future);
+      return order.sort(await store.files.listFiles(sectionId));
+    });
+
+/// One file of a section, as it is now; null if there is none.
+final fileRefProvider = FutureProvider.autoDispose.family<FileRef?, String>((
+  ref,
+  fileId,
+) async {
+  ref.watch(libraryRevisionProvider);
+  final store = await ref.watch(storeProvider.future);
+  return store.files.findFile(fileId);
+});
+
 /// One page's metadata, its title and date among them.
 final pageProvider = FutureProvider.autoDispose.family<PageRef?, String>((
   ref,
@@ -239,6 +260,18 @@ class SearchQuery extends Notifier<String> {
 final searchQueryProvider = NotifierProvider<SearchQuery, String>(
   SearchQuery.new,
 );
+
+/// The files of sections whose names or text match what the tab showing
+/// is searching for (ADR 60), the best first.
+final fileSearchProvider = FutureProvider.autoDispose<List<FileHit>>((
+  ref,
+) async {
+  final query = ref.watch(searchQueryProvider);
+  ref.watch(libraryRevisionProvider);
+  if (query.trim().isEmpty) return const <FileHit>[];
+  final store = await ref.watch(storeProvider.future);
+  return store.files.search(query, limit: 12);
+});
 
 /// Results for the current search text.
 final searchResultsProvider = FutureProvider<List<SearchHit>>((ref) async {

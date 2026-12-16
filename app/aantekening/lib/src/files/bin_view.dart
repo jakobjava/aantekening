@@ -212,9 +212,12 @@ class BinView extends ConsumerWidget {
       BinKind.notebook => 'Notebook',
       BinKind.section => 'Section',
       BinKind.page => 'Page',
+      BinKind.file => 'File',
+      BinKind.chat => 'Chat',
     };
     final pages = switch (entry.kind) {
       BinKind.page when entry.pages <= 1 => '',
+      BinKind.file || BinKind.chat => '',
       _ when entry.pages == 1 => '  ·  one page',
       _ => '  ·  ${entry.pages} pages',
     };

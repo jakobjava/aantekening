@@ -7,6 +7,7 @@ import 'package:aantekening_core/aantekening_core.dart';
 
 import 'asset_store.dart';
 import 'database.dart';
+import 'file_repository.dart';
 import 'library_repository.dart';
 import 'page_repository.dart';
 
@@ -33,6 +34,7 @@ final class DraftStoring {
     this._db,
     this._library,
     this._pages,
+    this._files,
     this._assets, {
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
@@ -40,6 +42,7 @@ final class DraftStoring {
   final AantekeningDatabase _db;
   final LibraryRepository _library;
   final PageRepository _pages;
+  final FileRepository _files;
   final AssetStore _assets;
   final DateTime Function() _clock;
 
@@ -142,6 +145,34 @@ final class _Writer {
     );
     this.notebookId = notebookId;
     pages(draft.pages, sectionId: id, parentId: null);
+    for (final file in draft.files) {
+      final assetId = _assetIds[file.asset];
+      final asset = assetId == null
+          ? null
+          : _db.select('SELECT * FROM assets WHERE id = ?', <Object?>[assetId]);
+      if (asset == null || asset.isEmpty) continue;
+      _storing._files.putFile(
+        FileFile(
+          FileRef(
+            id: Ulid.generate(),
+            sectionId: id,
+            title: file.title,
+            position: _db.nextPosition('files', 'section_id = ?', <Object?>[
+              id,
+            ]),
+            createdAt: file.createdAt,
+            updatedAt: _now,
+            contents: FileContents(
+              asset: AssetStore.assetOf(asset.first),
+              at: _now,
+              by: file.by,
+              chat: file.chat,
+            ),
+          ),
+          text: file.text,
+        ),
+      );
+    }
     for (final child in draft.sections) {
       section(child, notebookId: notebookId, parentId: id);
     }

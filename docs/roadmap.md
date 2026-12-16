@@ -47,11 +47,29 @@ with them, and makes pages. It does not yet
 * place a plot where the text refers to it: plots go beside the text.
 
 ### The chat, further
-The chat (ADR 58) talks with Claude Code and opencode. It does not yet
+The chat (ADR 58) talks with Claude Code and opencode, its chats kept
+with the notes and opened in the agent's own app (ADR 60). It does not
+yet
 * talk with other agents: one that speaks the Agent Client Protocol —
   Gemini CLI, Codex through its adapter — is one more `AgentKind`;
-* keep a chat when the app closes, or go on with one an agent kept;
-* take pictures or files dropped on it, or a selection on the page.
+* take pictures or files dropped on it, or a selection on the page;
+* show what the agent is given as marks above the line asked in, to be
+  taken away, or have other pages and sections added;
+* let the agent, model and effort be chosen as one control, searched as
+  it is typed, with favourites, presets and a notebook's own default;
+* read back opencode's own record of a chat continued in it with
+  certainty: its export is read as far as it is understood, and was not
+  yet checked against a long conversation there.
+
+### Files of sections, further
+Files are kept beside the pages (ADR 60). Not yet:
+* a file made from pages changed since is not marked so, nor asked for
+  again from its chat;
+* a notebook has no pane of all its files, and the timeline lists
+  neither files nor chats;
+* a file attached to a page cannot be moved among its section's files;
+* an export of a notebook leaves its chats out, and a file brings only
+  what it holds now, not what it held before.
 
 ### Smaller gaps
 * Pictures inside a text box grow no wider than the box, as a table's

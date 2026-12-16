@@ -145,6 +145,61 @@ enum AgentKind {
     },
   );
 
+  /// What goes on with the conversation [setup] names, `resume`, in the
+  /// agent's own app, as it is run in a terminal (ADR 60): its arguments,
+  /// and what its environment is to hold. The notes' server is given it as
+  /// in a chat — to opencode in a file of its settings, written by whoever
+  /// starts it at [opencodeSettings], holding [opencodeSettingsFor] —
+  /// and the notes' tools need no leave there either.
+  ({List<String> arguments, Map<String, String> environment}) inOwnApp(
+    AgentSetup setup, {
+    String? opencodeSettings,
+  }) => switch (protocol) {
+    AgentProtocol.claudeCode => (
+      arguments: <String>[
+        if (setup.resume case final resume?) ...<String>['--resume', resume],
+        if (setup.effort case final effort?) ...<String>['--effort', effort],
+        if (setup.mcpServers.isNotEmpty) ...<String>[
+          '--mcp-config',
+          jsonEncode(<String, Object?>{
+            'mcpServers': <String, Object?>{
+              for (final server in setup.mcpServers)
+                server.name: <String, Object?>{
+                  'type': 'stdio',
+                  'command': server.command,
+                  'args': server.arguments,
+                },
+            },
+          }),
+          '--allowedTools',
+          for (final server in setup.mcpServers) 'mcp__${server.name}',
+        ],
+      ],
+      environment: const <String, String>{},
+    ),
+    AgentProtocol.acp => (
+      arguments: <String>[
+        if (setup.resume case final resume?) ...<String>['--session', resume],
+      ],
+      environment: <String, String>{'OPENCODE_CONFIG': ?opencodeSettings},
+    ),
+  };
+
+  /// The settings that give opencode, run as its own app, the servers
+  /// [setup] names.
+  static String opencodeSettingsFor(AgentSetup setup) =>
+      const JsonEncoder.withIndent('  ').convert(<String, Object?>{
+        r'$schema': 'https://opencode.ai/config.json',
+        'mcp': <String, Object?>{
+          for (final server in setup.mcpServers)
+            server.name: <String, Object?>{
+              'type': 'local',
+              'command': <String>[server.command, ...server.arguments],
+              'enabled': true,
+            },
+        },
+      });
+
   /// A conversation with it over [channel].
   AgentSession session(AgentChannel channel, AgentSetup setup) =>
       switch (protocol) {

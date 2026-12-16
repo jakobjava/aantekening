@@ -11,20 +11,28 @@ import 'package:aantekening_store/aantekening_store.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
+import 'chat_trace.dart';
 import 'mcp_server.dart';
 import 'note_tools.dart';
 
 /// The `edit_page` tool, on the notes in [_store], marking each change as
 /// the agent's that [_agent] names.
 final class PageEditing {
-  PageEditing(this._store, {required this.agent, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  PageEditing(
+    this._store, {
+    required this.agent,
+    DateTime Function()? clock,
+    this.trace,
+  }) : _clock = clock ?? DateTime.now;
 
   final AantekeningStore _store;
   final DateTime Function() _clock;
 
   /// What the agent calling is called, as it names itself.
   final String Function() agent;
+
+  /// The chat of the app's the agent is in, told of each page changed.
+  final ChatTrace? trace;
 
   McpTool tool(
     Future<List<ToolPart>> Function(Future<Object> Function()) fresh,
@@ -228,6 +236,7 @@ final class PageEditing {
       }
     }
     await _store.pages.saveDocument(pageId, edit.finish());
+    trace?.record('edited', pageId);
     // Written to the notes folder now, for the app to read.
     await _store.pages.idle;
     await _store.mirror?.flush();

@@ -11,6 +11,9 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/chat.dart';
+import '../chat/kept_chats.dart';
+import '../command_menu.dart';
 import '../look/date_time_dialogs.dart';
 import '../look/tones.dart';
 import '../providers.dart';
@@ -77,6 +80,10 @@ class _PageTitleState extends ConsumerState<PageTitle> {
 
   /// The page's tags, as they were when the title was last built.
   List<String> _tagList = const <String>[];
+
+  /// How many chats with agents this page was in (ADR 60), as the title
+  /// was last built.
+  int _chats = 0;
 
   Timer? _typing;
 
@@ -180,6 +187,7 @@ class _PageTitleState extends ConsumerState<PageTitle> {
     // reach it.
     _tagList =
         ref.watch(pageTagsProvider(widget.pageId)).value ?? const <String>[];
+    _chats = ref.watch(chatCountsProvider).value?[widget.pageId] ?? 0;
     final date = page == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(page.createdAt);
@@ -343,7 +351,22 @@ extension on _PageTitleState {
     // With tags, the gap before them and enough of them to see they are
     // there.
     final tags = _tagList.isEmpty ? 0 : 12 + 48;
-    return width + _DateButton.padding.horizontal + 6 + tags + 1;
+    // The chats it was in, after them, whole.
+    var chats = 0.0;
+    if (_chats > 0) {
+      final said = TextPainter(
+        text: TextSpan(
+          text: _chatsLabel,
+          style: DefaultTextStyle.of(context).style.merge(muted),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      chats = said.width + _DateButton.padding.horizontal + 12;
+      said.dispose();
+    }
+    return width + _DateButton.padding.horizontal + 6 + tags + chats + 1;
   }
 
   /// The page's tags, after its date and time on their line — as many as
@@ -372,7 +395,33 @@ extension on _PageTitleState {
         ),
         onPressed: () => unawaited(_editTags()),
       ),
+      if (_chats > 0) ...<Widget>[
+        const SizedBox(width: 12),
+        _DateButton(
+          label: _chatsLabel,
+          tooltip: 'The chats with agents that read, made or changed it',
+          style: muted,
+          onPressed: () => unawaited(_showChats()),
+        ),
+      ],
     ];
+  }
+
+  String get _chatsLabel => _chats == 1 ? 'in 1 chat' : 'in $_chats chats';
+
+  /// The chats this page was in, to open one beside it.
+  Future<void> _showChats() async {
+    final chats = await ref.read(chatsAboutProvider(widget.pageId).future);
+    if (!mounted || chats.isEmpty) return;
+    await showCommandMenu(context, <List<MenuCommand>>[
+      <MenuCommand>[
+        for (final chat in chats)
+          MenuCommand(chat.title, () {
+            unawaited(ref.read(chatProvider.notifier).openChat(chat.id));
+            ref.read(chatOpenProvider.notifier).open();
+          }),
+      ],
+    ]);
   }
 }
 

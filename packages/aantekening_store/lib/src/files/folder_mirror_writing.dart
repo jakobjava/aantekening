@@ -67,6 +67,8 @@ extension _Writing on FolderMirror {
         (row) => SectionFile(LibraryRepository.sectionOf(row)),
       ),
       EntityKind.page => _pages.pageFile(id),
+      EntityKind.file => _files.fileFile(id),
+      EntityKind.chat => _chats.chatFile(id),
     };
     return file ?? Tombstone(kind, id, now);
   }
@@ -158,6 +160,14 @@ extension _Writing on FolderMirror {
   /// or if [ours] is the page deleted for good here, which it was changed
   /// elsewhere since.
   Future<void> _keepTheirs(EntityFile? theirs, EntityFile ours) async {
+    if (theirs is FileFile || theirs is ChatFile) {
+      if (_keepOther(theirs!, ours: ours) && !_changes.isClosed) {
+        _changes.add(
+          FolderChanges(library: theirs is FileFile, chats: theirs is ChatFile),
+        );
+      }
+      return;
+    }
     if (theirs is! PageFile) return;
     if (ours is! Tombstone) {
       if (ours is! PageFile) return;
@@ -211,5 +221,78 @@ extension _Writing on FolderMirror {
       ),
     );
     return id;
+  }
+
+  /// Keeps [theirs], a file of a section or a chat another copy of the
+  /// notes wrote, as one of its own beside [ours] — the one here, read if
+  /// not given — if they differ: a file's contents or name, a chat's words
+  /// or title. Reports whether it was kept.
+  bool _keepOther(EntityFile theirs, {EntityFile? ours}) {
+    final now = _clock().millisecondsSinceEpoch;
+    switch (theirs) {
+      case FileFile(:final file, :final text):
+        final here = ours ?? _files.fileFile(file.id);
+        if (here is FileFile &&
+            here.file.contents.asset.sha256 == file.contents.asset.sha256 &&
+            here.file.title == file.title) {
+          return false;
+        }
+        final sectionExists = _db.select(
+          'SELECT 1 FROM sections WHERE id = ?',
+          <Object?>[file.sectionId],
+        ).isNotEmpty;
+        if (!sectionExists) return false;
+        _files.putFile(
+          FileFile(
+            FileRef(
+              id: Ulid.generate(),
+              sectionId: file.sectionId,
+              title: _otherVersion(file.title),
+              position: file.position + 1e-6,
+              createdAt: file.createdAt,
+              updatedAt: now,
+              contents: file.contents,
+              earlier: file.earlier,
+              color: file.color,
+            ),
+            text: text,
+          ),
+        );
+        return true;
+      case ChatFile(:final chat, :final transcript):
+        final here = ours ?? _chats.chatFile(chat.id);
+        if (here is ChatFile &&
+            jsonEncode(here.transcript) == jsonEncode(transcript) &&
+            here.chat.title == chat.title) {
+          return false;
+        }
+        _chats.putChat(
+          ChatFile(
+            ChatRef(
+              id: Ulid.generate(),
+              agent: chat.agent,
+              title: _otherVersion(chat.title),
+              createdAt: chat.createdAt,
+              updatedAt: now,
+              conversation: chat.conversation,
+              computer: chat.computer,
+              notes: chat.notes,
+            ),
+            transcript: transcript,
+          ),
+        );
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  static String _otherVersion(String title) {
+    final dot = title.lastIndexOf('.');
+    // A file's name keeps its extension last, so it still opens.
+    if (dot > 0 && title.length - dot <= 6 && !title.contains(' ', dot)) {
+      return '${title.substring(0, dot)} (other version)${title.substring(dot)}';
+    }
+    return '$title (other version)';
   }
 }

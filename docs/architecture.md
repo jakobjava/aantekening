@@ -29,9 +29,10 @@ three of them. Dependencies point in one direction only.
   It runs anywhere: in the UI, in the store, in a background isolate, in tests,
   and in any future command-line importer.
 * **`aantekening_store`** — the notes folder (a file for each notebook,
-  section and page, ADR 19) and the SQLite index beside it that keeps them
-  in step both ways; full-text search, the content-addressed asset store,
-  the bin, backups and exports, and the tags pages are given.
+  section and page, ADR 19, and for each file of a section and chat, ADR
+  60) and the SQLite index beside it that keeps them in step both ways;
+  full-text search, the content-addressed asset store, the bin, backups
+  and exports, and the tags pages are given.
 * **`aantekening_interchange`** — pure Dart: reading notes kept by other
   programs into drafts the store keeps whole (ADR 20), needing nothing of
   the store itself. OneNote's `.onepkg` cabinets (LZX), its revision store
@@ -54,12 +55,16 @@ three of them. Dependencies point in one direction only.
   to agents over the Model Context Protocol (ADR 54), and the tools it
   serves: listing, searching and reading the notes — printouts read with
   PDFium (`pdfrx_engine`) and drawn with the ink over them — making a
-  page, and changing one as an agent's change that can be undone
-  (`edit_page`, ADR 59).
+  page, changing one as an agent's change that can be undone
+  (`edit_page`, ADR 59), and adding a file to a section (`add_file`, ADR
+  60); started for a chat of the app's, it tells the app what the agent
+  did there (`ChatTrace`).
 * **`aantekening_agent`** — pure Dart: a conversation with an agent on
   this computer, run as a program of its own (ADR 58) — over the Agent
   Client Protocol (opencode), or Claude Code's stream of JSON — told as
-  events and folded into a transcript. Depends on nothing else here.
+  events and folded into a transcript; and an agent's own record of a
+  conversation read back, for a chat that went on in its own app (ADR
+  60). Depends on nothing else here.
 * **`aantekening_spell`** — pure Dart: Hunspell's checking and suggesting,
   ported, and a checker that runs it in an isolate of its own (ADR 12). It
   depends on nothing else here.
@@ -120,6 +125,11 @@ Three ways out are built:
   folder with an index of its own, as another computer sharing the
   folder would, reads what changed in it before each call, and writes a
   page it makes to the folder, where the app reads it as it reads a sync.
+* **The app is the bridge between the notes, what is brought to them,
+  and the agents** (ADR 60): a section's files and the chats are kept in
+  the notes folder with the pages, each link between them recorded as it
+  is made — the chat a file was made in, the notes a chat read and made —
+  and a chat can go on in the agent's own app and come back whole.
 * **What agents change can always be undone** (ADR 59), by the page's
   own data: an agent's change only adds runs, paragraphs and elements
   and marks others hidden, each mark naming the change. What is shown is

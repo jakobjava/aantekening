@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../preferences.dart';
 
 /// The lists that can be ordered.
-enum OrderedList { pages, sections, notebooks }
+enum OrderedList { pages, sections, notebooks, files }
 
 enum ListOrder {
   /// As the person arranged them, by dragging them where they belong.

@@ -12,7 +12,7 @@ import 'files/folder_mirror.dart' show FolderMirror;
 /// same code path.
 abstract final class Schema {
   /// The schema version this build expects.
-  static const int version = 7;
+  static const int version = 8;
 
   /// Migrations indexed by the version they produce.
   ///
@@ -20,7 +20,7 @@ abstract final class Schema {
   /// self-contained; to change an existing table, create the new one, copy the
   /// rows across and drop the old one within the same migration.
   static final List<void Function(Database db)> _migrations =
-      <void Function(Database db)>[_v1, _v2, _v3, _v4, _v5, _v6, _v7];
+      <void Function(Database db)>[_v1, _v2, _v3, _v4, _v5, _v6, _v7, _v8];
 
   /// Brings [db] up to [version], running only the migrations it still needs.
   ///
@@ -329,26 +329,33 @@ abstract final class Schema {
     );
 
     for (final (table, kind, column) in _mirrored) {
-      for (final (event, row) in const <(String, String)>[
-        ('INSERT', 'NEW'),
-        ('UPDATE', 'NEW'),
-        ('DELETE', 'OLD'),
-      ]) {
-        db.execute('''
-          CREATE TRIGGER IF NOT EXISTS mirror_${table}_${event.toLowerCase()}
-          AFTER $event ON $table
-          WHEN (SELECT value FROM mirror_control WHERE key = 'paused') = 0
-          BEGIN
-            INSERT INTO mirror_outbox (kind, id, seq)
-            VALUES (
-              '$kind',
-              $row.$column,
-              (SELECT COALESCE(MAX(seq), 0) + 1 FROM mirror_outbox)
-            )
-            ON CONFLICT (kind, id) DO UPDATE SET seq = excluded.seq;
-          END;
-        ''');
-      }
+      _mirror(db, table, kind, column);
+    }
+  }
+
+  /// Puts the thing of [kind] a row of [table] is part of — named by its
+  /// [column] — in the outbox whenever the row is added, changed or
+  /// deleted.
+  static void _mirror(Database db, String table, String kind, String column) {
+    for (final (event, row) in const <(String, String)>[
+      ('INSERT', 'NEW'),
+      ('UPDATE', 'NEW'),
+      ('DELETE', 'OLD'),
+    ]) {
+      db.execute('''
+        CREATE TRIGGER IF NOT EXISTS mirror_${table}_${event.toLowerCase()}
+        AFTER $event ON $table
+        WHEN (SELECT value FROM mirror_control WHERE key = 'paused') = 0
+        BEGIN
+          INSERT INTO mirror_outbox (kind, id, seq)
+          VALUES (
+            '$kind',
+            $row.$column,
+            (SELECT COALESCE(MAX(seq), 0) + 1 FROM mirror_outbox)
+          )
+          ON CONFLICT (kind, id) DO UPDATE SET seq = excluded.seq;
+        END;
+      ''');
     }
   }
 
@@ -416,5 +423,96 @@ abstract final class Schema {
     for (final table in const <String>['mirror_outbox', 'mirror_files']) {
       db.execute("DELETE FROM $table WHERE kind IN ('thread', 'item');");
     }
+  }
+
+  /// Files beside the pages, and chats kept with the notes (ADR 60).
+  ///
+  /// A file belongs to a section, as a page does; what it holds now and
+  /// held before are JSON, as its file in the notes folder has them, and
+  /// the assets among them are linked in `file_assets`, so none is let go
+  /// while a file holds it. Its text is only in `file_search`.
+  ///
+  /// A chat belongs to no section. What it did with the notes is its
+  /// `notes`, as JSON, and in `chat_notes` a row for each thing touched,
+  /// so the chats a page was in are one lookup. Its transcript is gzipped
+  /// JSON, read only when the chat is opened.
+  ///
+  /// Made only if not there, as a database a test winds back to an older
+  /// version keeps what this one made.
+  static void _v8(Database db) {
+    db.execute('''
+      CREATE TABLE IF NOT EXISTS files (
+        id          TEXT    PRIMARY KEY,
+        section_id  TEXT    NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+        title       TEXT    NOT NULL,
+        position    REAL    NOT NULL,
+        color       INTEGER,
+        contents    TEXT    NOT NULL,
+        earlier     TEXT    NOT NULL DEFAULT '[]',
+        created_at  INTEGER NOT NULL,
+        updated_at  INTEGER NOT NULL,
+        deleted_at  INTEGER
+      ) STRICT;
+    ''');
+    db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_files_siblings '
+      'ON files(section_id, deleted_at, position);',
+    );
+    db.execute('''
+      CREATE TABLE IF NOT EXISTS file_assets (
+        file_id  TEXT NOT NULL REFERENCES files(id)  ON DELETE CASCADE,
+        asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+        PRIMARY KEY (file_id, asset_id)
+      ) STRICT;
+    ''');
+    db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_file_assets_asset ON file_assets(asset_id);',
+    );
+    db.execute('''
+      CREATE VIRTUAL TABLE IF NOT EXISTS file_search USING fts5(
+        title,
+        body,
+        tokenize = 'unicode61 remove_diacritics 2'
+      );
+    ''');
+
+    db.execute('''
+      CREATE TABLE IF NOT EXISTS chats (
+        id           TEXT    PRIMARY KEY,
+        agent        TEXT    NOT NULL,
+        title        TEXT    NOT NULL,
+        conversation TEXT,
+        computer     TEXT,
+        notes        TEXT    NOT NULL DEFAULT '{}',
+        transcript   BLOB    NOT NULL,
+        created_at   INTEGER NOT NULL,
+        updated_at   INTEGER NOT NULL,
+        deleted_at   INTEGER
+      ) STRICT;
+    ''');
+    db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_chats_recent ON chats(deleted_at, updated_at DESC);',
+    );
+    db.execute('''
+      CREATE TABLE IF NOT EXISTS chat_notes (
+        chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+        note_id TEXT NOT NULL,
+        how     TEXT NOT NULL,
+        PRIMARY KEY (chat_id, note_id, how)
+      ) STRICT;
+    ''');
+    db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_chat_notes_note ON chat_notes(note_id);',
+    );
+    db.execute('''
+      CREATE VIRTUAL TABLE IF NOT EXISTS chat_search USING fts5(
+        title,
+        body,
+        tokenize = 'unicode61 remove_diacritics 2'
+      );
+    ''');
+
+    _mirror(db, 'files', 'file', 'id');
+    _mirror(db, 'chats', 'chat', 'id');
   }
 }

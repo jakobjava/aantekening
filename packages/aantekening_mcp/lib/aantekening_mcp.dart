@@ -2,6 +2,8 @@
 /// Protocol (ADR 54).
 library;
 
+export 'src/chat_trace.dart';
+export 'src/file_tools.dart';
 export 'src/mcp_server.dart';
 export 'src/note_tools.dart';
 export 'src/notes_location.dart';

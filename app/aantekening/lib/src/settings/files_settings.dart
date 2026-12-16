@@ -11,8 +11,10 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../chat/handover.dart';
 import '../files/backup_settings.dart';
 import '../files/bin_view.dart';
 import '../files/export_flow.dart';
@@ -24,6 +26,7 @@ import '../look/controls.dart';
 import '../look/glass.dart';
 import '../look/motion.dart';
 import '../look/tones.dart';
+import '../preferences.dart';
 import '../providers.dart';
 import '../shell/tabs.dart';
 import 'settings_view.dart';
@@ -39,10 +42,73 @@ class FilesSettings extends ConsumerWidget {
       _NotesFolderSection(),
       _BackupsSection(),
       _BinSection(),
+      _ChatsSection(),
       _ImportSection(),
       _ExportSection(),
     ],
   );
+}
+
+/// The chats with agents (ADR 60): which terminal a chat is opened in, to
+/// go on in the agent's own app.
+class _ChatsSection extends ConsumerStatefulWidget {
+  const _ChatsSection();
+
+  @override
+  ConsumerState<_ChatsSection> createState() => _ChatsSectionState();
+}
+
+class _ChatsSectionState extends ConsumerState<_ChatsSection> {
+  late final TextEditingController _terminal = TextEditingController(
+    text: switch (ref.read(preferencesProvider).value?[terminalKey]) {
+      final String named => named,
+      _ => '',
+    },
+  );
+
+  @override
+  void dispose() {
+    _terminal.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final found = findTerminal(null);
+    return SettingsSection(
+      title: 'Chats',
+      description:
+          'Chats with agents are kept with the notes, and go where they go. '
+          '“Open in Claude Code” or “opencode” goes on with one in the agent '
+          'itself, in a terminal: this one, or the one found if none is '
+          'named. Name it as it is run, with what comes before the command '
+          'it runs — “alacritty -e”.',
+      children: <Widget>[
+        SettingRow(
+          label: 'Terminal',
+          child: TextField(
+            controller: _terminal,
+            style: const TextStyle(fontSize: 13),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: found == null
+                  ? 'None found: name one'
+                  : p.basename(found.program),
+            ),
+            onChanged: (named) => unawaited(
+              ref
+                  .read(preferencesProvider)
+                  .value
+                  ?.set(
+                    terminalKey,
+                    named.trim().isEmpty ? null : named.trim(),
+                  ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Whether folders can be chosen here: not on phones, whose apps keep

@@ -101,6 +101,50 @@ void main() {
     expect(await other.assets.readBytes(back.assetId), <int>[1, 2, 3, 4]);
   });
 
+  test('an export brings its sections\' files back', () async {
+    final notebook = await store.library.createNotebook(title: 'Maths');
+    final section = await store.library.createSection(
+      notebookId: notebook.id,
+      title: 'Analysis',
+    );
+    final mine = await store.assets.importBytes(
+      Uint8List.fromList(utf8.encode('<h1>Integrale</h1>')),
+      mimeType: 'text/html',
+    );
+    await store.files.addFile(
+      sectionId: section.id,
+      title: 'Integrale.html',
+      asset: mine,
+      text: 'Integrale',
+      by: 'Claude Code',
+    );
+    final path = p.join(folder.path, 'Maths.aantekening');
+    await store.exports.write(path, notebooks: <String>[notebook.id]);
+
+    final work = Directory(p.join(folder.path, 'work'))..createSync();
+    final draft = const AantekeningImporter().read(<String>[
+      path,
+    ], ImportWork(work));
+    final file = draft.notebooks.single.sections.single.files.single;
+    expect(file.title, 'Integrale.html');
+    expect(file.by, 'Claude Code');
+
+    final other = AantekeningStore.inMemory(
+      assetDirectory: Directory(p.join(folder.path, 'other'))..createSync(),
+    );
+    addTearDown(other.close);
+    final stored = await other.drafts.store(draft);
+    final sectionThere = (await other.library.listAllSections(
+      stored.notebooks.single,
+    )).single;
+    final back = (await other.files.listFiles(sectionThere.id)).single;
+    expect(
+      utf8.decode((await other.assets.readBytes(back.contents.asset.id))!),
+      '<h1>Integrale</h1>',
+    );
+    expect((await other.files.search('integrale')).single.file.id, back.id);
+  });
+
   test('reads an export whose section and page are each their own '
       'parent, not within themselves for ever', () async {
     final notebook = await store.library.createNotebook(title: 'N');
