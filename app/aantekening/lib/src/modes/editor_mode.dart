@@ -6,37 +6,33 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../look/appearance.dart';
-import '../look/tones.dart';
+import '../look/chalk.dart';
 
-/// What the keys do just now.
+/// What the keys do just now, and the colour each is named in (ADR 61):
+/// normal in the chalk, insert green, select yellow, draw pink.
 enum EditorMode {
   /// Moving about the page and from page to page, every letter a command.
-  normal('Normal', null),
+  normal('Normal', Chalk.chalk, PaperChalk.ink),
 
   /// Typing in a text box: the keys type.
-  insert('Insert', Color(0xFF2E7BFF)),
+  insert('Insert', Chalk.green, PaperChalk.added),
 
   /// Drawing with the pen, the highlighter, shapes or the eraser.
-  draw('Draw', Color(0xFFFF9500)),
+  draw('Draw', Chalk.pink, PaperChalk.pink),
 
   /// Picking out what is on the page, by lasso or by the keys.
-  select('Select', Color(0xFF9B51FF));
+  select('Select', Chalk.yellow, PaperChalk.yellow);
 
-  const EditorMode(this.label, this._hue);
+  const EditorMode(this.label, this.colour, this.paperColour);
 
   final String label;
 
-  /// The mode's own colour, or null for normal, which has none but the
-  /// interface's.
-  final Color? _hue;
+  /// The mode's colour on the board: its name in the status line.
+  final Color colour;
 
-  /// The mode's colour, as it shows against [tones]' base: normal mode's is
-  /// the interface's own emphasis.
-  Color colourOn(Tones tones) => switch (_hue) {
-    final hue? => readableOn(hue, tones.base),
-    null => tones.emphasis,
-  };
+  /// The mode's colour made dark enough for the white paper: the ring
+  /// round what the keys moved to, the labels to jump by.
+  final Color paperColour;
 }
 
 /// The mode the page is in, as the page editor reports it: typing while a

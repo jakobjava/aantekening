@@ -9,9 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../look/appearance.dart';
-import '../../look/glass.dart';
+import '../../look/chalk.dart';
 import '../../look/motion.dart';
+import '../../look/panel.dart';
 import '../../look/tones.dart';
 import '../../preferences.dart';
 import 'math_syntax.dart';
@@ -332,7 +332,7 @@ class _FormulaWindowState extends ConsumerState<_FormulaWindow> {
         const SingleActivator(LogicalKeyboardKey.keyY, control: true): () =>
             _step(back: false),
       },
-      child: GlassDialog(
+      child: PanelDialog(
         title: Text(picture ? 'TikZ picture' : 'Formula'),
         content: SizedBox(
           width: 560,
@@ -349,9 +349,9 @@ class _FormulaWindowState extends ConsumerState<_FormulaWindow> {
                   minLines: 3,
                   maxLines: null,
                   keyboardType: TextInputType.multiline,
-                  style: TextStyle(
-                    fontFamily: InterfaceFont.mono.family,
-                    fontSize: 13,
+                  style: const TextStyle(
+                    fontFamily: Lettering.mono,
+                    fontSize: Lettering.body,
                   ),
                 ),
               ),
@@ -361,7 +361,7 @@ class _FormulaWindowState extends ConsumerState<_FormulaWindow> {
                   child: Text(
                     problem,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: Lettering.small,
                       fontStyle: FontStyle.italic,
                       color: context.tones.emphasis,
                     ),

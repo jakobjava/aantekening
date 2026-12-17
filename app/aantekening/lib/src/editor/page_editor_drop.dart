@@ -194,20 +194,12 @@ class _DropHint extends StatelessWidget {
   const _DropHint();
 
   @override
-  Widget build(BuildContext context) => Glass(
-    borderRadius: Corners.controlRadius,
+  Widget build(BuildContext context) => Panel(
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          const Drop.dot(),
-          const SizedBox(width: 8),
-          Text(
-            'Let go to put it here',
-            style: TextStyle(fontSize: 12.5, color: context.tones.text),
-          ),
-        ],
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Text(
+        'Let go to put it here',
+        style: TextStyle(fontSize: Lettering.small, color: context.tones.text),
       ),
     ),
   );

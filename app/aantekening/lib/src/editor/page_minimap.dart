@@ -11,7 +11,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../look/glass.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 import 'element_views.dart';
@@ -292,7 +291,7 @@ class _ViewPainter extends CustomPainter {
     if (rect.isEmpty) return;
     // What is in view, ringed in the accent.
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(Corners.control)),
+      RRect.fromRectAndRadius(rect, Radius.zero),
       Paint()
         ..color = color
         ..strokeWidth = 1.5

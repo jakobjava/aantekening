@@ -11,9 +11,10 @@ import '../commands/editor_keys.dart';
 import '../commands/fuzzy.dart';
 import '../commands/key_chord.dart';
 import '../commands/shortcuts.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import 'settings_view.dart';
 
@@ -58,25 +59,41 @@ class _KeyboardSettingsState extends ConsumerState<KeyboardSettings> {
           'On the page, the letters are the keys of the mode it is in — ? '
           'shows them — and Space opens the menu of everything else. '
           'Ctrl+Shift+P finds any command by name.',
-          style: TextStyle(fontSize: 12.5, height: 1.45, color: tones.muted),
+          style: TextStyle(
+            fontSize: Lettering.small,
+            height: 1.45,
+            color: tones.muted,
+          ),
         ),
         const SizedBox(height: 14),
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: TextField(
-                decoration: const InputDecoration(
-                  hintText: 'Find a shortcut by what it does or its keys',
-                ),
-                onChanged: (text) => setState(() => _filter = text.trim()),
+        // The field to find a shortcut in, and resetting them all: beside
+        // each other, or one under the other where there is no room.
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final field = TextField(
+              decoration: const InputDecoration(
+                hintText: 'Find a shortcut by what it does or its keys',
               ),
-            ),
-            const SizedBox(width: 12),
-            OutlinedButton(
+              onChanged: (text) => setState(() => _filter = text.trim()),
+            );
+            final reset = OutlinedButton(
               onPressed: bindings.allDefault ? null : controller.resetAll,
               child: const Text('Reset all'),
-            ),
-          ],
+            );
+            if (constraints.maxWidth < 420) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[field, const SizedBox(height: 8), reset],
+              );
+            }
+            return Row(
+              children: <Widget>[
+                Expanded(child: field),
+                const SizedBox(width: 12),
+                reset,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 20),
         for (final group in CommandGroup.values)
@@ -175,7 +192,7 @@ class _Line extends StatelessWidget {
 
   /// How wide a line is at least for its keys to go beside what they do;
   /// narrower, they go beneath it.
-  static const double _sideBySide = 480;
+  static const double _sideBySide = 620;
 
   @override
   Widget build(BuildContext context) {
@@ -183,11 +200,11 @@ class _Line extends StatelessWidget {
     final what = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(label, style: const TextStyle(fontSize: 13)),
+        Text(label, style: const TextStyle(fontSize: Lettering.body)),
         if (description case final description?)
           Text(
             description,
-            style: TextStyle(fontSize: 11.5, color: tones.muted),
+            style: TextStyle(fontSize: Lettering.small, color: tones.muted),
           ),
       ],
     );
@@ -195,7 +212,7 @@ class _Line extends StatelessWidget {
       keys,
       textAlign: align,
       style: TextStyle(
-        fontSize: 12.5,
+        fontSize: Lettering.small,
         fontWeight: FontWeight.w500,
         color: tones.text,
       ),
@@ -204,16 +221,23 @@ class _Line extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < _sideBySide) {
+          // Wider with larger words, as they need more room beside each
+          // other.
+          final sideBySide = MediaQuery.textScalerOf(context)
+              .scale(_sideBySide);
+          if (constraints.maxWidth < sideBySide) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 what,
                 const SizedBox(height: 2),
-                Row(
+                // Its keys, and what can be done to them after, on as many
+                // lines as they take.
+                Wrap(
+                  spacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
-                    Expanded(child: keysText(align: TextAlign.left)),
-                    if (trailing.isNotEmpty) const SizedBox(width: 10),
+                    keysText(align: TextAlign.left),
                     ...trailing,
                   ],
                 ),
@@ -224,10 +248,7 @@ class _Line extends StatelessWidget {
             children: <Widget>[
               Expanded(child: what),
               const SizedBox(width: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 150),
-                child: keysText(align: TextAlign.right),
-              ),
+              Flexible(child: keysText(align: TextAlign.right)),
               if (trailing.isNotEmpty) const SizedBox(width: 10),
               ...trailing,
             ],
@@ -298,7 +319,7 @@ class _CaptureDialogState extends ConsumerState<_CaptureDialog> {
     return Focus(
       autofocus: true,
       onKeyEvent: _onKey,
-      child: GlassDialog(
+      child: PanelDialog(
         title: Text('Shortcut for “${widget.command.label}”'),
         content: SizedBox(
           width: 360,
@@ -312,18 +333,21 @@ class _CaptureDialogState extends ConsumerState<_CaptureDialog> {
                 decoration: BoxDecoration(
                   color: tones.lift,
                   border: Border.all(color: tones.emphasis, width: 1.5),
-                  borderRadius: Corners.panelRadius,
+                  borderRadius: BorderRadius.zero,
                 ),
                 child: Text(
                   chord?.label ?? '…',
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: 20,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               const SizedBox(height: 10),
-              Text(note, style: TextStyle(fontSize: 12.5, color: tones.muted)),
+              Text(
+                note,
+                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
+              ),
             ],
           ),
         ),

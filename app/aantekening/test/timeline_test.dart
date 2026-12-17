@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:aantekening/src/editor/page_title.dart';
-import 'package:aantekening/src/look/glass.dart';
+import 'package:aantekening/src/look/controls.dart';
+import 'package:aantekening/src/look/panel.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
@@ -183,7 +184,7 @@ void main() {
             storeProvider.overrideWith((ref) async => store),
             preferencesProvider.overrideWith((ref) async => preferences),
           ],
-          child: MaterialApp(theme: AppTheme.light(), home: const HomeShell()),
+          child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
         ),
       );
       await tester.pumpAndSettle();
@@ -225,8 +226,8 @@ void main() {
 
       expect(find.byType(TimelineView), findsOneWidget);
       expect(listed(tester), <String>['Lenses', 'Mirrors', 'Light']);
-      expect(inTimeline(find.text('TODAY')), findsOneWidget);
-      expect(inTimeline(find.text('YESTERDAY')), findsOneWidget);
+      expect(inTimeline(find.text('Today')), findsOneWidget);
+      expect(inTimeline(find.text('Yesterday')), findsOneWidget);
       expect(inTimeline(find.text('#exam  #lab')), findsOneWidget);
 
       // The cursor starts on the page open, and goes up from it.
@@ -278,7 +279,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       expect(find.byType(TimelineView), findsNothing);
-      expect(find.text('NOTEBOOKS'), findsOneWidget);
+      expect(find.widgetWithText(SmallCaps, 'Notebooks'), findsOneWidget);
     });
 
     testWidgets('a page is tagged from the timeline, and shows its tags '
@@ -482,7 +483,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
-          of: find.byType(GlassDialog),
+          of: find.byType(PanelDialog),
           matching: find.byType(TextField),
         ),
         'Tentamen',

@@ -47,7 +47,10 @@ class _NoPageSelected extends StatelessWidget {
                       width: 180,
                       child: Text(
                         what,
-                        style: TextStyle(fontSize: 13, color: tones.muted),
+                        style: TextStyle(
+                          fontSize: Lettering.body,
+                          color: tones.muted,
+                        ),
                       ),
                     ),
                   ],
@@ -70,11 +73,13 @@ class _ErrorBanner extends StatelessWidget {
     final tones = context.tones;
     return Padding(
       padding: const EdgeInsets.all(8),
-      child: Glass(
-        borderRadius: Corners.controlRadius,
+      child: Panel(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Text(error, style: TextStyle(fontSize: 12, color: tones.text)),
+          child: Text(
+            error,
+            style: TextStyle(fontSize: Lettering.small, color: tones.text),
+          ),
         ),
       ),
     );

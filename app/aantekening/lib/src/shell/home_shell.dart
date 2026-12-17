@@ -20,7 +20,6 @@ import '../files/notes_keeper.dart';
 import '../look/control_warmup.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
-import '../look/motion.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 import '../providers.dart';
@@ -149,46 +148,46 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   ),
               ],
             ),
-            data: (_) => Stack(
+            // The status line a bar along the top or the foot, the whole
+            // width of the window; the pages, and what floats over them,
+            // in the rest.
+            data: (_) => Column(
               children: <Widget>[
-                Positioned.fill(child: _Panes(top: top)),
-                // Floating clear of the window's edges.
-                Positioned(
-                  left: StatusLine.margin,
-                  right: StatusLine.margin,
-                  top: top ? StatusLine.margin : null,
-                  bottom: top ? null : StatusLine.margin,
-                  child: const StatusLine(),
-                ),
-                if (ref.watch(chatOpenProvider))
-                  Positioned.fill(
-                    child: Padding(
-                      padding: const EdgeInsets.all(StatusLine.margin),
-                      child: ChatPane(top: top),
-                    ),
-                  ),
-                if (ref.watch(searchLineProvider))
-                  Positioned.fill(
-                    child: Padding(
-                      padding: const EdgeInsets.all(StatusLine.margin),
-                      child: FloatingPane(
-                        pane: Pane.search,
-                        natural: SearchLine.natural,
-                        // On the page's side of the status line.
-                        position: (area, size) => Offset(
-                          (area.width - size.width) / 2,
-                          top
-                              ? StatusLine.height + _searchGap
-                              : area.height -
-                                    StatusLine.height -
-                                    _searchGap -
-                                    size.height,
+                if (top) const StatusLine(),
+                Expanded(
+                  child: Stack(
+                    children: <Widget>[
+                      const Positioned.fill(child: _Panes()),
+                      if (ref.watch(chatOpenProvider))
+                        Positioned.fill(
+                          child: Padding(
+                            padding: const EdgeInsets.all(_floatingMargin),
+                            child: ChatPane(top: top),
+                          ),
                         ),
-                        minSize: const Size(280, SearchLine.height),
-                        child: const SearchLine(),
-                      ),
-                    ),
+                      if (ref.watch(searchLineProvider))
+                        Positioned.fill(
+                          child: Padding(
+                            padding: const EdgeInsets.all(_floatingMargin),
+                            child: FloatingPane(
+                              pane: Pane.search,
+                              natural: SearchLine.natural,
+                              // By the status line.
+                              position: (area, size) => Offset(
+                                (area.width - size.width) / 2,
+                                top
+                                    ? _searchGap
+                                    : area.height - _searchGap - size.height,
+                              ),
+                              minSize: const Size(280, SearchLine.height),
+                              child: const SearchLine(),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
+                if (!top) const StatusLine(top: false),
               ],
             ),
           ),
@@ -199,17 +198,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 }
 
 /// How far the search line opens from the status line.
-const double _searchGap = 8;
+const double _searchGap = 2;
+
+/// How far what floats over the pages keeps from their edges.
+const double _floatingMargin = 6;
 
 /// The page of the tab showing — or, the window split, it and the page of
 /// the tab beside it, side by side or one above the other, in the order of
 /// their tabs. A click in the one without the keys gives it them, and the
 /// line between them is dragged to share the window out otherwise.
 class _Panes extends ConsumerStatefulWidget {
-  const _Panes({required this.top});
-
-  /// Whether the status line lies along the top, rather than the foot.
-  final bool top;
+  const _Panes();
 
   @override
   ConsumerState<_Panes> createState() => _PanesState();
@@ -229,21 +228,12 @@ class _PanesState extends ConsumerState<_Panes> {
     final (active, beside, stacked) = ref.watch(
       tabsProvider.select((tabs) => (tabs.active, tabs.beside, tabs.stacked)),
     );
-    final under = widget.top
-        ? const EdgeInsets.only(top: StatusLine.reach)
-        : const EdgeInsets.only(bottom: StatusLine.reach);
+    // Nothing lies over the pages: the status line is beside them.
     if (beside == null) {
-      return _Pane(slot: _Slot.first, index: active, obscured: under);
+      return _Pane(slot: _Slot.first, index: active);
     }
     final first = math.min(active, beside);
     final second = math.max(active, beside);
-    // Side by side, both lie under the status line; one above the other,
-    // only the one at its edge does.
-    EdgeInsets obscured(_Slot slot) => !stacked
-        ? under
-        : (slot == _Slot.first) == widget.top
-        ? under
-        : EdgeInsets.zero;
     final saved = ref.watch(splitShareProvider);
     final share = _dragged ?? saved;
     final axis = stacked ? Axis.vertical : Axis.horizontal;
@@ -262,22 +252,14 @@ class _PanesState extends ConsumerState<_Panes> {
                 SizedBox(
                   width: stacked ? null : firstExtent,
                   height: stacked ? firstExtent : null,
-                  child: _Pane(
-                    slot: _Slot.first,
-                    index: first,
-                    obscured: obscured(_Slot.first),
-                  ),
+                  child: _Pane(slot: _Slot.first, index: first),
                 ),
                 if (stacked)
                   const Divider(height: _SplitLine.thickness)
                 else
                   const VerticalDivider(width: _SplitLine.thickness),
                 Expanded(
-                  child: _Pane(
-                    slot: _Slot.second,
-                    index: second,
-                    obscured: obscured(_Slot.second),
-                  ),
+                  child: _Pane(slot: _Slot.second, index: second),
                 ),
               ],
             ),
@@ -381,13 +363,10 @@ class _SplitLineState extends State<_SplitLine> {
         onPanEnd: (_) => let(),
         onPanCancel: let,
         child: Center(
-          child: AnimatedContainer(
-            duration: Motion.quick,
-            width: across ? 3 : double.infinity,
-            height: across ? double.infinity : 3,
-            color: _held || _hovered
-                ? context.tones.emphasis
-                : context.tones.emphasis.withValues(alpha: 0),
+          child: Container(
+            width: across ? 2 : double.infinity,
+            height: across ? double.infinity : 2,
+            color: _held || _hovered ? context.tones.emphasis : null,
           ),
         ),
       ),
@@ -416,17 +395,12 @@ class _SplitLineState extends State<_SplitLine> {
 enum _Slot { first, second }
 
 class _Pane extends ConsumerWidget {
-  const _Pane({
-    required this.slot,
-    required this.index,
-    required this.obscured,
-  });
+  const _Pane({required this.slot, required this.index});
 
   final _Slot slot;
 
   /// The tab it shows.
   final int index;
-  final EdgeInsets obscured;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -446,7 +420,6 @@ class _Pane extends ConsumerWidget {
       key: ValueKey<_Slot>(slot),
       pageId: pageId,
       active: active,
-      obscured: obscured,
     );
     // Built the same whichever has the keys, so giving them to the other
     // pane keeps both editors as they are, and neither is drawn again.

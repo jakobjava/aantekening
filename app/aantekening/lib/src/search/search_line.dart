@@ -12,10 +12,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../files/section_files.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
-import '../look/glass.dart';
-import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../modes/key_catch.dart';
 import '../providers.dart';
@@ -84,19 +84,13 @@ class SearchLine extends ConsumerStatefulWidget {
   }
 
   /// How tall the line typed in is: the least the search line is.
-  static const double height = 40;
+  static const double height = 44;
 
   @override
   ConsumerState<SearchLine> createState() => _SearchLineState();
 }
 
-class _SearchLineState extends ConsumerState<SearchLine>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _shown = AnimationController(
-    vsync: this,
-    duration: Motion.settle,
-  );
-
+class _SearchLineState extends ConsumerState<SearchLine> {
   late final TextEditingController _query =
       TextEditingController(text: ref.read(searchQueryProvider))
         ..selection = TextSelection(
@@ -131,15 +125,7 @@ class _SearchLineState extends ConsumerState<SearchLine>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _shown.duration = context.motion.of(Motion.settle);
-    if (!_shown.isAnimating && _shown.value == 0) unawaited(_shown.forward());
-  }
-
-  @override
   void dispose() {
-    _shown.dispose();
     _typing?.cancel();
     _query.dispose();
     _field.dispose();
@@ -190,116 +176,112 @@ class _SearchLineState extends ConsumerState<SearchLine>
             1 => '1 page',
             final pages => '${showing + 1} of $pages',
           };
-    return FloatingIn(
-      animation: _shown,
-      alignment: Alignment.topCenter,
-      child: Glass(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            SizedBox(
-              height: SearchLine.height,
-              child: Row(
-                children: <Widget>[
-                  const SizedBox(width: 16),
-                  Text(
-                    '/',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: tones.emphasis,
-                    ),
+    return Panel(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SizedBox(
+            height: SearchLine.height,
+            child: Row(
+              children: <Widget>[
+                const SizedBox(width: 16),
+                Text(
+                  '/',
+                  style: TextStyle(
+                    fontSize: Lettering.body,
+                    fontWeight: FontWeight.w700,
+                    color: tones.emphasis,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: CallbackShortcuts(
-                      bindings: <ShortcutActivator, VoidCallback>{
-                        const SingleActivator(LogicalKeyboardKey.enter): () =>
-                            _close(keep: true),
-                        const SingleActivator(LogicalKeyboardKey.escape): () =>
-                            _close(keep: false),
-                        const SingleActivator(
-                          LogicalKeyboardKey.arrowDown,
-                        ): () =>
-                            _session.step(1),
-                        const SingleActivator(LogicalKeyboardKey.tab): () =>
-                            _session.step(1),
-                        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-                            _session.step(-1),
-                        const SingleActivator(
-                          LogicalKeyboardKey.tab,
-                          shift: true,
-                        ): () =>
-                            _session.step(-1),
-                      },
-                      child: TextField(
-                        controller: _query,
-                        focusNode: _field,
-                        style: const TextStyle(fontSize: 14.5),
-                        decoration: const InputDecoration(
-                          hintText: 'Search all notes',
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        onChanged: _changed,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: CallbackShortcuts(
+                    bindings: <ShortcutActivator, VoidCallback>{
+                      const SingleActivator(LogicalKeyboardKey.enter): () =>
+                          _close(keep: true),
+                      const SingleActivator(LogicalKeyboardKey.escape): () =>
+                          _close(keep: false),
+                      const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                          _session.step(1),
+                      const SingleActivator(LogicalKeyboardKey.tab): () =>
+                          _session.step(1),
+                      const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                          _session.step(-1),
+                      const SingleActivator(
+                        LogicalKeyboardKey.tab,
+                        shift: true,
+                      ): () =>
+                          _session.step(-1),
+                    },
+                    child: TextField(
+                      controller: _query,
+                      focusNode: _field,
+                      style: const TextStyle(fontSize: Lettering.body),
+                      decoration: const InputDecoration(
+                        hintText: 'Search all notes',
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(vertical: 12),
                       ),
+                      onChanged: _changed,
                     ),
                   ),
-                  KeyHint(count),
-                  const SizedBox(width: 16),
+                ),
+                KeyHint(count),
+                const SizedBox(width: 16),
+              ],
+            ),
+          ),
+          if (hits.isNotEmpty) ...<Widget>[
+            Divider(height: 1, color: tones.glassRim),
+            Flexible(
+              child: CursorList(
+                cursor: showing,
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(5),
+                itemCount: hits.length,
+                itemExtent: _HitRow.height,
+                itemBuilder: (context, index) => _HitRow(
+                  hit: hits[index],
+                  current: index == showing,
+                  onTap: () => _session.show(index),
+                ),
+              ),
+            ),
+          ],
+          // The files found, each opened with a click: not stepped
+          // through, as opening one opens another program.
+          if (files.isNotEmpty) ...<Widget>[
+            Divider(height: 1, color: tones.glassRim),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 12, 6),
+              child: Wrap(
+                spacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  Text(
+                    'Files',
+                    style: TextStyle(
+                      fontSize: Lettering.small,
+                      color: tones.muted,
+                    ),
+                  ),
+                  for (final found in files)
+                    SmallButton(
+                      found.file.title,
+                      tooltip: found.snippet
+                          .replaceAll(SnippetMarkers.start, '')
+                          .replaceAll(SnippetMarkers.end, ''),
+                      onPressed: () =>
+                          unawaited(openSectionFile(context, ref, found.file)),
+                    ),
                 ],
               ),
             ),
-            if (hits.isNotEmpty) ...<Widget>[
-              Divider(height: 1, color: tones.glassRim),
-              Flexible(
-                child: CursorList(
-                  cursor: showing,
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.all(5),
-                  itemCount: hits.length,
-                  itemExtent: _HitRow.height,
-                  itemBuilder: (context, index) => _HitRow(
-                    hit: hits[index],
-                    current: index == showing,
-                    onTap: () => _session.show(index),
-                  ),
-                ),
-              ),
-            ],
-            // The files found, each opened with a click: not stepped
-            // through, as opening one opens another program.
-            if (files.isNotEmpty) ...<Widget>[
-              Divider(height: 1, color: tones.glassRim),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 12, 6),
-                child: Wrap(
-                  spacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      'Files',
-                      style: TextStyle(fontSize: 12, color: tones.muted),
-                    ),
-                    for (final found in files)
-                      SmallButton(
-                        found.file.title,
-                        tooltip: found.snippet
-                            .replaceAll(SnippetMarkers.start, '')
-                            .replaceAll(SnippetMarkers.end, ''),
-                        onPressed: () => unawaited(
-                          openSectionFile(context, ref, found.file),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
@@ -319,7 +301,7 @@ class _HitRow extends StatelessWidget {
   final bool current;
   final VoidCallback onTap;
 
-  static const double height = 44;
+  static const double height = 54;
 
   @override
   Widget build(BuildContext context) => RowTile(
@@ -359,14 +341,14 @@ TextSpan highlightedSnippet(String snippet, Tones tones) {
     children.add(
       TextSpan(
         text: snippet.substring(start + 1, end),
-        style: TextStyle(color: tones.emphasis, fontWeight: FontWeight.w700),
+        style: TextStyle(color: tones.emphasis, fontWeight: FontWeight.w600),
       ),
     );
     index = end + 1;
   }
 
   return TextSpan(
-    style: TextStyle(fontSize: 11.5, color: tones.muted),
+    style: TextStyle(fontSize: Lettering.small, color: tones.muted),
     children: children,
   );
 }

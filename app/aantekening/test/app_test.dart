@@ -7,9 +7,9 @@ import 'package:aantekening/src/editor/text/block_paragraph.dart';
 import 'package:aantekening/src/files/bin_view.dart';
 import 'package:aantekening/src/graph/graph_panel.dart';
 import 'package:aantekening/src/graph/note_graph.dart';
-import 'package:aantekening/src/look/appearance.dart';
-import 'package:aantekening/src/look/glass.dart';
+import 'package:aantekening/src/look/controls.dart';
 import 'package:aantekening/src/look/marks.dart';
+import 'package:aantekening/src/look/panel.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/look/tones.dart';
 import 'package:aantekening/src/modes/key_catch.dart';
@@ -43,7 +43,7 @@ Widget shellWith(AantekeningStore store, {Preferences? preferences}) =>
           (ref) async => preferences ?? Preferences.inMemory(),
         ),
       ],
-      child: MaterialApp(theme: AppTheme.light(), home: const HomeShell()),
+      child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
     );
 
 /// Fixes the surface size so a test targets a known layout.
@@ -190,7 +190,7 @@ void main() {
       expect(find.text('Notebooks and pages'), findsOneWidget);
 
       await showPanes(tester);
-      expect(find.text('NOTEBOOKS'), findsOneWidget);
+      expect(find.widgetWithText(SmallCaps, 'Notebooks'), findsOneWidget);
       expect(find.text('No notebooks yet — n makes one'), findsOneWidget);
     });
 
@@ -208,7 +208,7 @@ void main() {
             ),
           ],
           retry: (_, _) => null,
-          child: MaterialApp(theme: AppTheme.light(), home: const HomeShell()),
+          child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
         ),
       );
       await tester.pump();
@@ -298,7 +298,7 @@ void main() {
             ),
           ],
           retry: (_, _) => null,
-          child: MaterialApp(theme: AppTheme.light(), home: const HomeShell()),
+          child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
         ),
       );
       await tester.pumpAndSettle();
@@ -335,16 +335,16 @@ void main() {
       expect(find.byType(Picker), findsOneWidget);
     });
 
-    testWidgets('is the page, the status line floating over its top', (
+    testWidgets('is the page, the status line a bar along its top', (
       tester,
     ) async {
       await openPage(tester);
 
       final line = tester.getRect(find.byType(StatusLine));
-      expect(line.top, StatusLine.margin, reason: 'floating clear of it');
-      expect(line.width, wideWindow.width - 2 * StatusLine.margin);
+      expect(line.top, 0, reason: 'along the edge of the window');
+      expect(line.width, wideWindow.width, reason: 'the whole width of it');
       final page = tester.getRect(find.byType(InfiniteCanvas));
-      expect(page.top, 0, reason: 'beneath the status line');
+      expect(page.top, line.bottom, reason: 'beside the bar, not under it');
       expect(page.left, 0);
       expect(find.byType(Picker), findsNothing, reason: 'put away');
       // The title is out from under it.
@@ -358,9 +358,12 @@ void main() {
           'statusLine.place': 'bottom',
         }),
       );
+      final line = tester.getRect(find.byType(StatusLine));
+      expect(line.bottom, wideWindow.height);
       expect(
-        tester.getRect(find.byType(StatusLine)).bottom,
-        wideWindow.height - StatusLine.margin,
+        tester.getRect(find.byType(InfiniteCanvas)).bottom,
+        line.top,
+        reason: 'the page above it, not under it',
       );
     });
 
@@ -369,7 +372,7 @@ void main() {
 
       // The page takes the keys, and the text is on the canvas itself,
       // not merely echoed in the page list's preview line.
-      expect(find.text('NORMAL'), findsOneWidget);
+      expect(find.text('normal'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(InfiniteCanvas),
@@ -413,10 +416,10 @@ void main() {
       // Typed in the dialog, n is the name's, not the picker's again.
       await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
       await tester.pumpAndSettle();
-      expect(find.byType(GlassDialog), findsOneWidget);
+      expect(find.byType(PanelDialog), findsOneWidget);
       await tester.enterText(
         find.descendant(
-          of: find.byType(GlassDialog),
+          of: find.byType(PanelDialog),
           matching: find.byType(TextField),
         ),
         'Algebra',
@@ -426,7 +429,7 @@ void main() {
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(GlassDialog), findsNothing);
+      expect(find.byType(PanelDialog), findsNothing);
       expect(find.byType(Picker), findsNothing, reason: 'its page is open');
       await showPanes(tester);
       expect(inPanes(find.text('Algebra')), findsOneWidget);
@@ -449,7 +452,7 @@ void main() {
       await tester.pumpAndSettle();
       await showPanes(tester);
       Rect picker() => tester.getRect(
-        find.descendant(of: find.byType(Picker), matching: find.byType(Glass)),
+        find.descendant(of: find.byType(Picker), matching: find.byType(Panel)),
       );
 
       final before = picker();
@@ -492,7 +495,7 @@ void main() {
       await tester.pumpAndSettle();
       await showPanes(tester);
       Rect picker() => tester.getRect(
-        find.descendant(of: find.byType(Picker), matching: find.byType(Glass)),
+        find.descendant(of: find.byType(Picker), matching: find.byType(Panel)),
       );
 
       await tester.tap(inPanes(find.text('Long')));
@@ -518,7 +521,7 @@ void main() {
       await tester.pumpAndSettle();
       await showPanes(tester);
 
-      expect(find.text('NOTEBOOKS'), findsOneWidget);
+      expect(find.widgetWithText(SmallCaps, 'Notebooks'), findsOneWidget);
       await tester.tap(find.text('Pocket'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Notes'));
@@ -569,7 +572,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
-          of: find.byType(GlassDialog),
+          of: find.byType(PanelDialog),
           matching: find.byType(TextField),
         ),
         'Kinematics',
@@ -710,6 +713,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Squared'));
       expect(find.text('Letter'), findsNothing, reason: 'new pages are A4');
+      await tester.ensureVisible(find.text('Landscape'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Landscape'));
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
@@ -1355,8 +1360,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await openSecondInNewTab(tester, first);
-      // From its top, out from under the status line.
-      expect(view().viewport.origin, const Offset(0, -StatusLine.reach / 1.5));
+      // From its top, the status line beside it rather than over it.
+      expect(view().viewport.origin, Offset.zero);
       canvas.read(tabsProvider.notifier).activate(0);
       await tester.pumpAndSettle();
       expect(
@@ -1421,7 +1426,7 @@ void main() {
   });
 
   group('snippet highlighting', () {
-    final tones = Tones.of(const Appearance(), Brightness.light);
+    const tones = Tones();
 
     test('marks the matched terms', () {
       final span = highlightedSnippet(
@@ -1433,7 +1438,7 @@ void main() {
       expect(children.map((c) => c.text).join(), 'the residue theorem');
       expect(
         children.firstWhere((c) => c.text == 'residue').style?.fontWeight,
-        FontWeight.w700,
+        FontWeight.w600,
       );
     });
 

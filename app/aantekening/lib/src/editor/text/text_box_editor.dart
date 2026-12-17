@@ -17,7 +17,6 @@ import 'package:flutter/services.dart';
 
 import '../../command_menu.dart';
 import '../../commands/editor_keys.dart';
-import '../../look/icons.dart';
 import '../../look/tones.dart';
 import '../../spelling/proofreader.dart';
 import '../note_clipboard.dart';

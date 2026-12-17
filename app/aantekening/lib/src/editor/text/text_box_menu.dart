@@ -83,7 +83,6 @@ extension _Menu on TextBoxEditorState {
           MenuCommand(
             'Add to dictionary',
             () => unawaited(widget.proofreader!.addWord(spelled)),
-            icon: AppIcon.spelling,
           ),
           MenuCommand('Ignore', () => widget.proofreader!.ignore(spelled)),
         ],
@@ -93,39 +92,30 @@ extension _Menu on TextBoxEditorState {
           'Cut',
           selected ? () => unawaited(_copy(cut: true)) : null,
           shortcut: EditorKey.cut.keys,
-          icon: AppIcon.cut,
         ),
         MenuCommand(
           'Copy',
           selected ? () => unawaited(_copy()) : null,
           shortcut: EditorKey.copy.keys,
-          icon: AppIcon.copy,
         ),
         MenuCommand(
           'Paste',
           canPaste ? () => unawaited(_paste()) : null,
           shortcut: EditorKey.paste.keys,
-          icon: AppIcon.paste,
         ),
         MenuCommand(
           'Paste text only',
           canPaste ? () => unawaited(_paste(textOnly: true)) : null,
           shortcut: EditorKey.pasteText.keys,
-          icon: AppIcon.paste,
         ),
       ],
       if (link != null || paragraphLink != null)
         <MenuCommand>[
           if (link != null) ...<MenuCommand>[
-            MenuCommand(
-              'Open link',
-              () => widget.onOpenLink?.call(link),
-              icon: AppIcon.link,
-            ),
+            MenuCommand('Open link', () => widget.onOpenLink?.call(link)),
             MenuCommand(
               'Copy link',
               () => unawaited(Clipboard.setData(ClipboardData(text: link))),
-              icon: AppIcon.link,
             ),
           ],
           if (paragraphLink != null)
@@ -134,7 +124,6 @@ extension _Menu on TextBoxEditorState {
               () => unawaited(
                 Clipboard.setData(ClipboardData(text: paragraphLink)),
               ),
-              icon: AppIcon.link,
             ),
         ],
       if (table != null) ..._tableCommands(table, hit!.position.block),
@@ -143,12 +132,10 @@ extension _Menu on TextBoxEditorState {
           MenuCommand(
             'Open file',
             widget.onOpenFile == null ? null : () => widget.onOpenFile!(file),
-            icon: AppIcon.folder,
           ),
           MenuCommand(
             'Save a copy…',
             widget.onSaveFile == null ? null : () => widget.onSaveFile!(file),
-            icon: AppIcon.export,
           ),
         ]
       else if (picture != null)
@@ -157,13 +144,11 @@ extension _Menu on TextBoxEditorState {
             MenuCommand(
               'Edit TikZ source',
               () => unawaited(_editPicture(picture)),
-              icon: AppIcon.latex,
             ),
           if (widget.onEmbedToBackground != null)
             MenuCommand(
               'Set picture as background',
               () => _embedToBackground(picture),
-              icon: AppIcon.picture,
             ),
         ],
     ]);
@@ -226,7 +211,6 @@ extension _Menu on TextBoxEditorState {
         MenuCommand(
           'Delete row',
           () => edit((b) => TableEditing.deleteRow(b, table, cell.row)),
-          icon: AppIcon.bin,
         ),
         MenuCommand(
           'Delete column',
@@ -238,12 +222,10 @@ extension _Menu on TextBoxEditorState {
               caretRow: cell.row,
             ),
           ),
-          icon: AppIcon.bin,
         ),
         MenuCommand(
           'Delete table',
           () => edit((b) => TableEditing.deleteTable(b, table)),
-          icon: AppIcon.bin,
         ),
         if (dragged)
           MenuCommand(

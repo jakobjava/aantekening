@@ -3,7 +3,7 @@ import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/text/math_templates.dart';
 import 'package:aantekening/src/editor/text/typefaces.dart';
 import 'package:aantekening/src/look/chooser.dart';
-import 'package:aantekening/src/look/glass.dart';
+import 'package:aantekening/src/look/panel.dart';
 import 'package:aantekening/src/modes/editor_mode.dart';
 import 'package:aantekening/src/modes/key_guide.dart';
 import 'package:aantekening/src/preferences.dart';
@@ -154,7 +154,7 @@ void main() {
       find
           .ancestor(
             of: find.byType(KeyGuideRow).first,
-            matching: find.byType(Glass),
+            matching: find.byType(Panel),
           )
           .first,
     );
@@ -185,7 +185,7 @@ void main() {
       find
           .ancestor(
             of: find.byType(KeyGuideRow).first,
-            matching: find.byType(Glass),
+            matching: find.byType(Panel),
           )
           .first,
     );

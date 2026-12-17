@@ -10,11 +10,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../modes/key_catch.dart';
+import 'chalk.dart';
 import 'controls.dart';
 import 'cursor_list.dart';
 import 'floating_pane.dart';
-import 'glass.dart';
 import 'motion.dart';
+import 'panel.dart';
 import 'tones.dart';
 
 /// Something a chooser offers.
@@ -105,7 +106,9 @@ class Chooser extends ConsumerStatefulWidget {
     'Esc  close',
   ];
 
-  static const double _rowHeight = 40;
+  /// A row of running text over one of what is said about it, as basis
+  /// sets them: 27 and 21, and a little room.
+  static const double _rowHeight = 54;
 
   @override
   ConsumerState<Chooser> createState() => _ChooserState();
@@ -210,7 +213,7 @@ class _ChooserState extends ConsumerState<Chooser> {
         position: (area, size) =>
             Offset((area.width - size.width) / 2, area.height * 0.12),
         minSize: const Size(300, 140),
-        child: Glass(
+        child: Panel(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -220,7 +223,7 @@ class _ChooserState extends ConsumerState<Chooser> {
                 child: TextField(
                   controller: _query,
                   autofocus: true,
-                  style: const TextStyle(fontSize: 14.5),
+                  style: const TextStyle(fontSize: Lettering.body),
                   decoration: InputDecoration(
                     hintText: widget.hintFor(typed),
                     border: InputBorder.none,
@@ -240,8 +243,8 @@ class _ChooserState extends ConsumerState<Chooser> {
               Divider(color: context.tones.glassRim),
               Flexible(
                 child: choices.isEmpty
-                    ? SizedBox(
-                        height: 64,
+                    ? ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 64),
                         child: EmptyMessage(
                           typed.isEmpty ? 'Nothing here yet' : 'No match',
                         ),
@@ -296,8 +299,11 @@ class _ChoiceRow extends StatelessWidget {
     final tones = context.tones;
     final hint = choice.hint;
     final style = TextStyle(
-      color: choice.enabled ? tones.text : tones.faint,
-      fontWeight: highlighted ? FontWeight.w600 : FontWeight.w400,
+      color: !choice.enabled
+          ? tones.faint
+          : highlighted
+          ? tones.emphasis
+          : tones.text,
     );
     return RowTile(
       selected: highlighted,

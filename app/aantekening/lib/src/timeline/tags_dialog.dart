@@ -8,10 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../look/chalk.dart';
 import '../look/cursor_list.dart';
-import '../look/glass.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../reported.dart';
 import '../shell/library_actions.dart';
@@ -194,7 +195,7 @@ class _TagsDialogState extends ConsumerState<TagsDialog> {
       onPopInvokedWithResult: (popped, _) {
         if (popped) _add(_typed.text);
       },
-      child: GlassDialog(
+      child: PanelDialog(
         title: Text('Tags of “${pageTitleOrPlaceholder(widget.title)}”'),
         content: SizedBox(
           width: 380,
@@ -244,7 +245,7 @@ class _TagsDialogState extends ConsumerState<TagsDialog> {
               const SizedBox(height: 8),
               Text(
                 'Enter or a comma adds a tag, Tab the first offered.',
-                style: TextStyle(fontSize: 11.5, color: tones.faint),
+                style: TextStyle(fontSize: Lettering.small, color: tones.faint),
               ),
             ],
           ),
@@ -298,31 +299,41 @@ class TagChip extends StatelessWidget {
           ? Colors.transparent
           : tones.veil,
       shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
         side: BorderSide(color: chosen ? tones.emphasis : tones.glassRim),
       ),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        borderRadius: BorderRadius.zero,
         hoverColor: tones.veil,
         child: Padding(
           padding: EdgeInsets.fromLTRB(9, 3, onRemove == null ? 9 : 3, 3),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
-                '$prefix$name',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: chosen ? FontWeight.w600 : null,
-                  color: faint ? tones.muted : tones.text,
+              // Cut short where it is longer than there is room for.
+              Flexible(
+                child: Text(
+                  '$prefix$name',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: Lettering.small,
+                    color: chosen
+                        ? tones.emphasis
+                        : faint
+                        ? tones.muted
+                        : Chalk.teal,
+                  ),
                 ),
               ),
               if (count case final count?) ...<Widget>[
                 const SizedBox(width: 5),
                 Text(
                   '$count',
-                  style: TextStyle(fontSize: 11.5, color: tones.faint),
+                  style: TextStyle(
+                    fontSize: Lettering.small,
+                    color: tones.faint,
+                  ),
                 ),
               ],
               if (onRemove case final remove?) ...<Widget>[
@@ -380,7 +391,10 @@ class _ChipRow extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   empty ?? '',
-                  style: TextStyle(fontSize: 12.5, color: context.tones.faint),
+                  style: TextStyle(
+                    fontSize: Lettering.small,
+                    color: context.tones.faint,
+                  ),
                 ),
               ),
             ),

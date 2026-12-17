@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../look/chalk.dart';
 import '../look/tones.dart';
 import 'canvas_select.dart';
 import 'palette.dart';
@@ -73,7 +74,7 @@ class PageStatus extends ConsumerWidget {
 /// Quiet text, as everything on the status line but the mode and the tab
 /// showing is.
 TextStyle _quiet(BuildContext context) => TextStyle(
-  fontSize: 11.5,
+  fontSize: Lettering.small,
   fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
   color: context.tones.muted,
 );
@@ -142,7 +143,6 @@ class _Ink extends StatelessWidget {
         color: color == NoteColors.inverse
             ? context.tones.text
             : Color(color | 0xFF000000),
-        shape: BoxShape.circle,
         border: Border.all(color: context.tones.line),
       ),
     ),

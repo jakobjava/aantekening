@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:aantekening/src/commands/app_command.dart';
 import 'package:aantekening/src/commands/editor_keys.dart';
@@ -7,12 +6,12 @@ import 'package:aantekening/src/commands/fuzzy.dart';
 import 'package:aantekening/src/commands/key_chord.dart';
 import 'package:aantekening/src/commands/shortcuts.dart';
 import 'package:aantekening/src/look/appearance.dart';
+import 'package:aantekening/src/look/chalk.dart';
 import 'package:aantekening/src/look/chooser.dart';
 import 'package:aantekening/src/look/controls.dart';
-import 'package:aantekening/src/look/glass.dart';
-import 'package:aantekening/src/look/grain.dart';
-import 'package:aantekening/src/look/motion.dart';
+import 'package:aantekening/src/look/panel.dart';
 import 'package:aantekening/src/look/tones.dart';
+import 'package:aantekening/src/modes/editor_mode.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -163,93 +162,35 @@ void main() {
 
   group('Appearance', () {
     test('is saved and read back', () {
-      final appearance = const Appearance().copyWith(
-        mode: ThemeMode.dark,
-        light: Appearance.lightPresets[2],
-        dark: const ColourPair('', Color(0xFF101820), Color(0xFFF0E0D0)),
-        accentOn: true,
-        accent: const Color(0xFF7B5CE0),
-        font: InterfaceFont.mono,
-        scale: 1.25,
-        grain: 0.35,
-      );
+      final appearance = const Appearance().copyWith(scale: 1.25);
       expect(Appearance.fromJson(appearance.toJson()), appearance);
     });
 
     test('reads what it does not understand as it starts', () {
       expect(Appearance.fromJson(null), const Appearance());
       expect(
-        Appearance.fromJson(<String, Object?>{
-          'mode': 'sideways',
-          'scale': 7,
-          'font': 'Comic',
-          'grain': 'lots',
-        }),
+        Appearance.fromJson(<String, Object?>{'scale': 7}),
         const Appearance(),
       );
-      expect(Appearance.fromJson(<String, Object?>{'grain': 3}).grain, 1);
     });
 
-    test('names a pair read back after its preset', () {
-      final read = Appearance.fromJson(const Appearance().toJson());
-      expect(read.dark.name, Appearance.defaultDark.name);
-    });
-
-    test('knows text too faint to read', () {
-      expect(Appearance.defaultLight.hardToRead, isFalse);
+    test('reads the size alone of what older versions kept', () {
+      // Light or dark, colours, an accent, a typeface, glass, grain and
+      // motion were chosen before the one look (ADR 61).
       expect(
-        const ColourPair('', Color(0xFFFFFFFF), Color(0xFFDDDDDD)).hardToRead,
-        isTrue,
+        Appearance.fromJson(<String, Object?>{
+          'mode': 'light',
+          'light': <String, Object?>{'base': 0xFFFFFFFF, 'text': 0xFF111111},
+          'accent': 0xFF3A6BFF,
+          'accentOn': true,
+          'font': 'mono',
+          'scale': 1.1,
+          'grain': 0.4,
+          'frosted': true,
+          'motion': 2,
+        }),
+        const Appearance(scale: 1.1),
       );
-    });
-  });
-
-  group('Grain', () {
-    testWidgets('lightens as much as it darkens, so it changes no colour', (
-      tester,
-    ) async {
-      final noise = (await tester.runAsync(() => GrainNoise.tile))!;
-      final recorder = ui.PictureRecorder();
-      const size = Size(64, 64);
-      final canvas = Canvas(
-        recorder,
-      )..drawRect(Offset.zero & size, Paint()..color = const Color(0xFF808080));
-      GrainPainter(
-        noise: noise,
-        strength: 1,
-        pixelRatio: 1,
-      ).paint(canvas, size);
-      final image = await tester.runAsync(
-        () => recorder.endRecording().toImage(64, 64),
-      );
-      final bytes = (await tester.runAsync(() => image!.toByteData()))!.buffer
-          .asUint8List();
-
-      var sum = 0;
-      var lighter = 0;
-      var darker = 0;
-      for (var i = 0; i < bytes.length; i += 4) {
-        sum += bytes[i];
-        if (bytes[i] > 0x80) lighter++;
-        if (bytes[i] < 0x80) darker++;
-      }
-      expect(sum / (bytes.length / 4), closeTo(0x80, 2));
-      expect(lighter, greaterThan(1000));
-      expect(darker, greaterThan(1000));
-    });
-
-    testWidgets('lays nothing over the window when there is none', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Grain(child: Text('page')),
-          ),
-        ),
-      );
-      expect(find.byType(CustomPaint), findsNothing);
     });
   });
 
@@ -264,7 +205,7 @@ void main() {
             alignment: Alignment.topLeft,
             child: StatefulBuilder(
               builder: (context, setState) => LevelSlider(
-                label: 'Grain',
+                label: 'Level',
                 value: level,
                 width: 200,
                 onChanged: (value) => setState(() => level = value),
@@ -293,92 +234,38 @@ void main() {
     });
   });
 
-  group('Glass', () {
-    testWidgets('frosts all of itself, held wider than what is on it', (
+  group('Panel', () {
+    testWidgets('is solid board within a rule, square, with no shadow', (
       tester,
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: GlassDialog(content: SizedBox(width: 40, height: 20)),
+          home: PanelDialog(content: SizedBox(width: 40, height: 20)),
         ),
       );
-      final glass = tester.getSize(find.byType(Glass));
-      expect(glass.width, GlassDialog.minWidth);
+      final panel = tester.getSize(find.byType(Panel));
+      expect(panel.width, PanelDialog.minWidth);
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(Panel),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      final decoration = box.decoration as BoxDecoration;
+      expect(decoration.color, Chalk.board);
+      expect(decoration.borderRadius, isNull);
+      expect(decoration.boxShadow, isNull);
+      expect((decoration.border! as Border).top.color, Chalk.rule);
       expect(
-        tester.getSize(
-          find.descendant(
-            of: find.byType(Glass),
-            matching: find.byType(ClipRRect),
-          ),
+        find.descendant(
+          of: find.byType(Panel),
+          matching: find.byType(BackdropFilter),
         ),
-        glass,
-        reason: 'no part of it is left clear, its shadow cast round it',
+        findsNothing,
+        reason: 'nothing beneath it is let through',
       );
-    });
-
-    testWidgets('floating in, grows all but its frost, and what is on it '
-        'as a picture until it has come', (tester) async {
-      final arriving = AnimationController(
-        vsync: tester,
-        duration: const Duration(milliseconds: 200),
-      );
-      addTearDown(arriving.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Center(
-            child: FloatingIn(
-              animation: arriving,
-              child: const Glass(
-                child: SizedBox(width: 300, height: 200, child: Text('On it')),
-              ),
-            ),
-          ),
-        ),
-      );
-      Rect onScreen(Finder finder) {
-        final box = tester.renderObject<RenderBox>(finder);
-        return MatrixUtils.transformRect(
-          box.getTransformTo(null),
-          Offset.zero & box.size,
-        );
-      }
-
-      final within = find.descendant(
-        of: find.byType(Glass),
-        matching: find.byType(BackdropFilter),
-      );
-      final words = find.text('On it');
-      SnapshotController picture() => tester
-          .widget<SnapshotWidget>(
-            find.descendant(
-              of: find.byType(Glass),
-              matching: find.byType(SnapshotWidget),
-            ),
-          )
-          .controller;
-      final whole = onScreen(find.byType(Glass));
-
-      unawaited(arriving.forward());
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      // The frost at the pane's full size from the first: laid at a new
-      // size each frame, it took many times as long to draw.
-      expect(onScreen(within), whole);
-      expect(onScreen(words).width, lessThan(tester.getSize(words).width));
-      expect(picture().allowSnapshotting, isTrue);
-
-      await tester.pumpAndSettle();
-      expect(onScreen(within), whole);
-      expect(onScreen(words).size, tester.getSize(words));
-      expect(picture().allowSnapshotting, isFalse, reason: 'itself again');
-
-      // And as a picture again as it floats away.
-      unawaited(arriving.reverse());
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(picture().allowSnapshotting, isTrue);
-      await tester.pumpAndSettle();
     });
   });
 
@@ -473,94 +360,74 @@ void main() {
     });
   });
 
-  group('FloatingIn', () {
-    testWidgets('lets go of what it listens to, however often it is built', (
-      tester,
-    ) async {
-      final animation = _CountingAnimation();
-      Widget floating(int count) => MaterialApp(
-        home: FloatingIn(animation: animation, child: Text('$count')),
-      );
-      for (var count = 0; count < 5; count++) {
-        await tester.pumpWidget(floating(count));
-      }
-      await tester.pumpWidget(const SizedBox());
-      expect(animation.listening, 0);
-    });
-  });
-
-  group('Tones', () {
-    test('without an accent, mark in the text colour', () {
-      final tones = Tones.of(
-        const Appearance(accentOn: false),
-        Brightness.light,
-      );
-      expect(tones.emphasis, Appearance.defaultLight.text);
-      expect(tones.accent, isNull);
-    });
-
-    test('make an accent stand out on the base, and on the paper', () {
-      // A pale yellow, chosen for a dark base, on a white one.
-      const pale = Color(0xFFFFF2A8);
-      final light = Tones(
-        base: const Color(0xFFFFFFFF),
-        text: const Color(0xFF111111),
-        accent: pale,
-      );
-      expect(
-        contrastBetween(light.emphasis, light.base),
-        greaterThanOrEqualTo(3),
-      );
-      final dark = Tones(
-        base: const Color(0xFF141414),
-        text: const Color(0xFFE8E8E8),
-        accent: pale,
-      );
-      expect(dark.emphasis, pale, reason: 'stands out as it is');
-      expect(
-        contrastBetween(dark.paperEmphasis, Tones.paper),
-        greaterThanOrEqualTo(3.5),
-        reason: 'the paper is white in dark mode too',
-      );
-    });
-
-    test('put readable text on the emphasis', () {
-      for (final appearance in <Appearance>[
-        const Appearance(accentOn: false),
-        const Appearance(),
+  group('The chalk palette', () {
+    test('sets text on the board as it reads', () {
+      for (final colour in <Color>[
+        Chalk.dim,
+        Chalk.chalk,
+        Chalk.bright,
+        Chalk.red,
+        Chalk.yellow,
+        Chalk.green,
+        Chalk.blue,
+        Chalk.teal,
+        Chalk.pink,
       ]) {
-        for (final brightness in Brightness.values) {
-          final tones = Tones.of(appearance, brightness);
-          expect(
-            contrastBetween(tones.onEmphasis, tones.emphasis),
-            greaterThanOrEqualTo(3),
-            reason: '$brightness',
-          );
-        }
+        expect(
+          contrastBetween(colour, Chalk.board),
+          greaterThanOrEqualTo(4.5),
+          reason: '$colour',
+        );
       }
     });
+
+    test('makes its colours dark enough for the white paper', () {
+      for (final colour in <Color>[
+        PaperChalk.ink,
+        PaperChalk.said,
+        PaperChalk.blue,
+        PaperChalk.added,
+        PaperChalk.removed,
+        PaperChalk.yellow,
+        PaperChalk.pink,
+      ]) {
+        expect(
+          contrastBetween(colour, PaperChalk.paper),
+          greaterThanOrEqualTo(4.5),
+          reason: '$colour',
+        );
+      }
+    });
+
+    test('puts readable text on what is bright', () {
+      const tones = Tones();
+      expect(
+        contrastBetween(tones.onEmphasis, tones.emphasis),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    test('gives each mode its colour, on the board and on the paper', () {
+      expect(EditorMode.insert.colour, Chalk.green);
+      expect(EditorMode.select.colour, Chalk.yellow);
+      expect(EditorMode.draw.colour, Chalk.pink);
+      expect(EditorMode.normal.colour, Chalk.chalk);
+      for (final mode in EditorMode.values) {
+        expect(
+          contrastBetween(mode.paperColour, PaperChalk.paper),
+          greaterThanOrEqualTo(4.5),
+          reason: mode.label,
+        );
+      }
+    });
+
+    test('sets a heading as basis sets one: all in small caps, spaced', () {
+      final heading = Lettering.heading();
+      expect(heading.fontFamily, Lettering.serif);
+      expect(heading.fontSize, 18);
+      expect(heading.color, Chalk.dim);
+      expect(heading.fontFeatures, Lettering.smallCaps);
+      expect(heading.letterSpacing, closeTo(1.8, 1e-9));
+    });
   });
-}
-
-/// An animation at rest, counting what listens to how it runs.
-class _CountingAnimation extends Animation<double> {
-  int listening = 0;
-
-  @override
-  void addListener(VoidCallback listener) {}
-
-  @override
-  void removeListener(VoidCallback listener) {}
-
-  @override
-  void addStatusListener(AnimationStatusListener listener) => listening++;
-
-  @override
-  void removeStatusListener(AnimationStatusListener listener) => listening--;
-
-  @override
-  AnimationStatus get status => AnimationStatus.completed;
-
-  @override
-  double get value => 1;
 }

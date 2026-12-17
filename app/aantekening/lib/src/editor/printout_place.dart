@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 
 /// Where the pages of a printout go.
 enum PrintoutPlace {
@@ -65,7 +65,7 @@ class _PrintoutPlaceDialogState extends State<_PrintoutPlaceDialog> {
         const SingleActivator(LogicalKeyboardKey.enter): _take,
         const SingleActivator(LogicalKeyboardKey.numpadEnter): _take,
       },
-      child: GlassDialog(
+      child: PanelDialog(
         title: Text('Insert a printout of $pages'),
         content: SizedBox(
           width: 380,

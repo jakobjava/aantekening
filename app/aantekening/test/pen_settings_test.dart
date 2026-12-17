@@ -103,7 +103,7 @@ void main() {
           preferencesProvider.overrideWith((ref) async => preferences),
         ],
         child: MaterialApp(
-          theme: AppTheme.light(),
+          theme: AppTheme.chalk(),
           home: Consumer(
             builder: (context, ref, _) {
               ref.listen(inkPensProvider, (_, pens) => saved.add(pens));
@@ -145,7 +145,7 @@ void main() {
           preferencesProvider.overrideWith((ref) async => preferences),
         ],
         child: MaterialApp(
-          theme: AppTheme.light(),
+          theme: AppTheme.chalk(),
           home: const Scaffold(
             body: SingleChildScrollView(child: PenSettingsPage()),
           ),
@@ -154,17 +154,25 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Medium'));
-    await tester.tap(find.text('Scroll').last);
-    await tester.tap(find.text('Hold the pen still to make a shape'));
+    for (final setting in <Finder>[
+      find.text('Medium'),
+      find.text('Scroll').last,
+      find.text('Hold the pen still to make a shape'),
+    ]) {
+      await tester.ensureVisible(setting);
+      await tester.pumpAndSettle();
+      await tester.tap(setting);
+    }
     await tester.pumpAndSettle();
     expect(preferences['pen.smoothing'], 'medium');
     expect(preferences['pen.secondButton'], 'scroll');
     expect(preferences['pen.shapesOnHold'], false);
 
     // A pen pressed with its first button held over the page says so.
+    await tester.ensureVisible(find.text('First button'));
+    await tester.pumpAndSettle();
     final pen = await tester.startGesture(
-      const Offset(400, 300),
+      tester.getCenter(find.text('First button')),
       kind: PointerDeviceKind.stylus,
       buttons: kPrimaryButton | kPrimaryStylusButton,
     );

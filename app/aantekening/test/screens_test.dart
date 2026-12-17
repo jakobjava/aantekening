@@ -55,7 +55,7 @@ void main() {
     ('notes-in-use', const NotesInUse()),
   ]) {
     if (asked != '1' && !name.contains(asked)) continue;
-    testWidgets('wide light $name', (tester) async {
+    testWidgets('wide $name', (tester) async {
       tester.view.physicalSize = windows['wide']!;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -72,46 +72,39 @@ void main() {
             retry: (_, _) => null,
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
-              theme: AppTheme.light(),
+              theme: AppTheme.chalk(),
               home: const HomeShell(),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      await _picture(tester, p.join(out.path, 'wide light $name.png'));
+      await _picture(tester, p.join(out.path, 'wide $name.png'));
     }, variant: platformFor(windows['wide']!));
   }
 
   // A page of every kind of thing, to see each drawn.
-  for (final dark in <bool>[false, true]) {
-    final name = 'wide ${dark ? 'dark' : 'light'} a-rich-page';
-    if (asked != '1' && !name.contains(asked)) continue;
-    testWidgets(name, (tester) async {
+  if (asked == '1' || 'wide a-rich-page'.contains(asked)) {
+    testWidgets('wide a-rich-page', (tester) async {
       await openLongLibrary(
         tester,
         store,
         windows['wide']!,
-        dark: dark,
         contents: richPage,
       );
-      await _picture(tester, p.join(out.path, '$name.png'));
+      await _picture(tester, p.join(out.path, 'wide a-rich-page.png'));
     }, variant: platformFor(windows['wide']!));
   }
 
   for (final MapEntry(key: windowName, value: window) in windows.entries) {
-    for (final dark in <bool>[false, true]) {
-      for (final MapEntry(key: pane, value: keys) in panes.entries) {
-        if (asked != '1' && !pane.contains(asked)) continue;
-        final name =
-            '$windowName ${dark ? 'dark' : 'light'} '
-            '${pane.replaceAll(' ', '-')}';
-        testWidgets(name, (tester) async {
-          await openLongLibrary(tester, store, window, dark: dark);
-          await pressChord(tester, keys);
-          await _picture(tester, p.join(out.path, '$name.png'));
-        }, variant: platformFor(window));
-      }
+    for (final MapEntry(key: pane, value: keys) in panes.entries) {
+      if (asked != '1' && !pane.contains(asked)) continue;
+      final name = '$windowName ${pane.replaceAll(' ', '-')}';
+      testWidgets(name, (tester) async {
+        await openLongLibrary(tester, store, window);
+        await pressChord(tester, keys);
+        await _picture(tester, p.join(out.path, '$name.png'));
+      }, variant: platformFor(window));
     }
   }
 }
@@ -134,8 +127,11 @@ Future<void> _loadTypefaces() async {
   final families = <String, List<String>>{};
   for (final file in Directory('fonts').listSync()) {
     final name = p.basename(file.path);
-    if (!name.endsWith('.ttf')) continue;
+    if (!name.endsWith('.ttf') && !name.endsWith('.otf')) continue;
     final family = switch (name) {
+      _ when name.startsWith('LibertinusSerif') => 'Libertinus Serif',
+      _ when name.startsWith('LibertinusSans') => 'Libertinus Sans',
+      _ when name.startsWith('LibertinusMono') => 'Libertinus Mono',
       _ when name.startsWith('IBMPlexSans') => 'IBM Plex Sans',
       _ when name.startsWith('IBMPlexMono') => 'IBM Plex Mono',
       _ when name.startsWith('Carlito') => 'Carlito',
@@ -144,21 +140,6 @@ Future<void> _loadTypefaces() async {
     };
     if (family != null) (families[family] ??= <String>[]).add(file.path);
   }
-  // Pages are set in the system's own typeface, Roboto as Material names
-  // it on Linux, which the system finds the nearest of: Noto Sans here, if
-  // it is installed, or else Carlito, carried with the app.
-  final noto = Directory('/usr/share/fonts/noto');
-  final system = noto.existsSync()
-      ? <String>[
-          for (final file in noto.listSync())
-            if (RegExp(r'NotoSans-(Regular|Bold|Italic|BoldItalic)\.ttf$')
-                .hasMatch(file.path))
-              file.path,
-        ]
-      : <String>[];
-  families['Roboto'] = system.isNotEmpty
-      ? system
-      : <String>[...?families['Carlito']];
   for (final MapEntry(key: family, value: files) in families.entries) {
     final loader = FontLoader(family);
     for (final file in files) {

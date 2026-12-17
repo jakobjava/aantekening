@@ -392,8 +392,9 @@ abstract final class SelectionHandles {
           ..strokeWidth = 1.5,
       );
 
-  /// How round the corners of an outline are, in screen pixels.
-  static const double outlineCorner = 6;
+  /// How round the corners of an outline are, in screen pixels: square,
+  /// as everything the app draws is.
+  static const double outlineCorner = 0;
 
   /// [outline], a box's corners in order, as a path with its corners
   /// rounded — however the box is turned, and less where it is small.
@@ -424,9 +425,9 @@ abstract final class SelectionHandles {
   }
 
   /// Draws the resize handles at [positions] in [accent], in screen pixels,
-  /// turned with the box by [rotation]: a dot at a corner, a pill along a
-  /// side, each a drop of [accent] in a white ring. The rotation knob is the
-  /// canvas's own.
+  /// turned with the box by [rotation]: a square at a corner, a longer one
+  /// along a side, each white within a line of [accent]. The rotation knob
+  /// is the canvas's own.
   static void paintHandles(
     Canvas canvas,
     Map<SelectionHandle, Offset> positions,
@@ -455,23 +456,17 @@ abstract final class SelectionHandles {
     }
   }
 
-  /// Draws one handle filling [bounds]: a drop of [accent], as round as it
-  /// can be, glowing a little, in a white ring that sets it off anything.
-  static void paintHandle(Canvas canvas, Rect bounds, Color accent) {
-    final shape = RRect.fromRectAndRadius(
+  /// Draws one handle filling [bounds]: square and white, within a line of
+  /// [accent] that sets it off anything.
+  static void paintHandle(Canvas canvas, Rect bounds, Color accent) => canvas
+    ..drawRect(bounds, Paint()..color = const Color(0xFFFFFFFF))
+    ..drawRect(
       bounds,
-      Radius.circular(bounds.shortestSide / 2),
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
     );
-    canvas
-      ..drawRRect(
-        shape.inflate(1),
-        Paint()
-          ..color = accent.withValues(alpha: 0.45)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
-      )
-      ..drawRRect(shape.inflate(1.5), Paint()..color = const Color(0xFFFFFFFF))
-      ..drawRRect(shape, Paint()..color = accent);
-  }
 
   static double _distanceToSegment(Offset point, Offset from, Offset to) {
     final along = to - from;

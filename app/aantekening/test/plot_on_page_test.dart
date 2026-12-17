@@ -91,7 +91,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tapAt(at, kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
-    expect(find.text('EDITING THE PLOT ON THE PAGE'), findsOneWidget);
+    expect(find.text('Editing the plot on the page'), findsOneWidget);
     // Its formula, typeset; clicked, typed in. The click lands on what
     // holds the formula, which takes it, not on the formula's own box.
     final formula = find.descendant(
@@ -124,7 +124,7 @@ void main() {
     );
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('EDITING THE PLOT ON THE PAGE'), findsNothing);
+    expect(find.text('Editing the plot on the page'), findsNothing);
     controllerOf(tester).undo();
     await tester.pump();
     expect(

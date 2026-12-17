@@ -9,7 +9,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'block_paragraph.dart';
-import 'text_styles.dart';
 
 /// The formula being edited, as it is drawn over the text: its source, and
 /// the caret, selection and highlights in it, in offsets of the source, and
@@ -157,10 +156,10 @@ class RenderFormulaLayer extends RenderProxyBox {
   static const double _gap = 3;
 
   /// The field's corners, as round as those of the box it lies along.
-  static const Radius _fieldCorner = Radius.circular(RichTextStyles.boxCorner);
+  static const Radius _fieldCorner = Radius.zero;
 
   /// The corners of the outline round the formula as it is typeset.
-  static const Radius _slotCorner = Radius.circular(3);
+  static const Radius _slotCorner = Radius.zero;
 
   final TextPainter _painter = TextPainter(
     textDirection: TextDirection.ltr,

@@ -582,8 +582,8 @@ extension _Keys on _PageEditorState {
     _controller
       ..select(id, additive: additive)
       ..reveal(element.frame.bounds);
-    _glidedTo = id;
-    _glide.value = _onScreen(_rectOf(element.frame.bounds));
+    _ringedTo = id;
+    _ring.value = _onScreen(_rectOf(element.frame.bounds));
   }
 
   /// Puts a label over everything in view, to jump to by typing it.

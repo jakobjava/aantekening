@@ -29,10 +29,11 @@ import '../files/notes_keeper.dart';
 import '../files/notes_location.dart';
 import '../input_trace.dart';
 import '../links/note_links.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
-import '../look/glass.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../modes/editor_mode.dart';
 import '../modes/key_catch.dart';
@@ -47,7 +48,7 @@ import '../spelling/spelling.dart';
 import 'agent_changes_view.dart';
 import 'drop_import.dart';
 import 'element_views.dart';
-import 'focus_glide.dart';
+import 'focus_ring.dart';
 import 'jump_labels.dart';
 import 'latex_dialog.dart';
 import 'media_import.dart';
@@ -283,12 +284,12 @@ class _PageEditorState extends ConsumerState<PageEditor> {
   /// in the canvas's own pixels; null while nothing is.
   final ValueNotifier<Offset?> _dropHover = ValueNotifier<Offset?>(null);
 
-  /// Where on the screen the keys last moved to, for the ring that glides
+  /// Where on the screen the keys last moved to, for the ring that shows
   /// there.
-  final ValueNotifier<Rect?> _glide = ValueNotifier<Rect?>(null);
+  final ValueNotifier<Rect?> _ring = ValueNotifier<Rect?>(null);
 
-  /// What the ring glides to, which takes it away when let go of.
-  String? _glidedTo;
+  /// What the ring is round, which takes it away when let go of.
+  String? _ringedTo;
 
   /// Where the page's title lies, taller for a title over more lines.
   Frame _titleFrame = PageTitle.frame;
@@ -584,7 +585,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     _emptyFocus.dispose();
     _saving.dispose();
     _pdfPick.dispose();
-    _glide.dispose();
+    _ring.dispose();
     super.dispose();
   }
 
@@ -622,7 +623,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
                 natural: (area) => _downTheRight(area, CheatSheet.width),
                 position: _atTheRight,
                 minSize: const Size(220, 200),
-                child: Glass(
+                child: Panel(
                   child: CheatSheet(onInsert: _ready ? _insertMath : null),
                 ),
               ),
@@ -719,11 +720,10 @@ class _PageEditorState extends ConsumerState<PageEditor> {
                 minSize: const Size(80, 120),
                 // A drag there moves it, not the page.
                 holdsItsTop: true,
-                child: Glass(
+                child: Panel(
                   child: Padding(
                     padding: const EdgeInsets.all(4),
                     child: ClipRRect(
-                      borderRadius: Corners.controlRadius,
                       child: PageMinimap(controller: _controller),
                     ),
                   ),
@@ -843,17 +843,11 @@ class _PageEditorState extends ConsumerState<PageEditor> {
                     ),
                   ),
                   Positioned.fill(
-                    child: FocusGlide(
-                      target: _glide,
-                      colour: _mode.colourOn(context.tones),
-                    ),
+                    child: FocusRing(target: _ring, colour: _mode.paperColour),
                   ),
                   if (_jump case final jump?)
                     Positioned.fill(
-                      child: JumpLabels(
-                        jump: jump,
-                        colour: _mode.colourOn(context.tones),
-                      ),
+                      child: JumpLabels(jump: jump, colour: _mode.paperColour),
                     ),
                 ],
               ),

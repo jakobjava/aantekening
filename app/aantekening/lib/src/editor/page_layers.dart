@@ -624,7 +624,6 @@ class PageLayers {
       run: ref.read(agentOverlayProvider.notifier).toggle,
       checked: ref.read(agentOverlayProvider),
     ),
-    command('d', AppCommand.toggleDark),
   ]);
 
   // -------------------------------------------------------------- spelling
@@ -679,7 +678,6 @@ class _Dot extends StatelessWidget {
       width: 16,
       height: 16,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
         border: Border.all(color: tones.strongLine),
         color: color == null || color == NoteColors.inverse
             ? null

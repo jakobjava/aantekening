@@ -68,7 +68,7 @@ void main() {
           preferencesProvider.overrideWith((ref) async => preferences),
           agentLauncherProvider.overrideWithValue(agents.launcher),
         ],
-        child: MaterialApp(theme: AppTheme.light(), home: const HomeShell()),
+        child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
       ),
     );
     await tester.pumpAndSettle();

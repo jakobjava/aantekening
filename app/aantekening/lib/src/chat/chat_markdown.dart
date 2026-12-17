@@ -11,9 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:url_launcher/url_launcher.dart';
 
-import '../look/appearance.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/tones.dart';
 
 /// [text], Markdown with formulas in LaTeX — `$…$` and `\(…\)` within a
@@ -144,12 +143,11 @@ class _Setter {
             children,
             base.copyWith(
               fontSize: switch (level) {
-                1 => 19,
-                2 => 17,
-                3 => 15.5,
+                1 => 24,
+                2 => 20,
                 _ => base.fontSize,
               },
-              fontWeight: FontWeight.w700,
+              fontWeight: level <= 2 ? FontWeight.w400 : FontWeight.w600,
             ),
           ),
         );
@@ -184,7 +182,9 @@ class _Setter {
       child: MathView(
         source: latex.trim(),
         mode: MathMode.latex,
-        textStyle: base.copyWith(fontSize: (base.fontSize ?? 14) * 1.1),
+        textStyle: base.copyWith(
+          fontSize: (base.fontSize ?? Lettering.body) * 1.1,
+        ),
       ),
     ),
   );
@@ -192,7 +192,7 @@ class _Setter {
   Widget _code(String code) => Container(
     decoration: BoxDecoration(
       color: tones.text.withValues(alpha: 0.05),
-      borderRadius: Corners.controlRadius,
+      borderRadius: BorderRadius.zero,
     ),
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     child: SingleChildScrollView(
@@ -200,8 +200,8 @@ class _Setter {
       child: Text(
         code.endsWith('\n') ? code.substring(0, code.length - 1) : code,
         style: base.copyWith(
-          fontFamily: InterfaceFont.mono.family,
-          fontSize: (base.fontSize ?? 14) * 0.9,
+          fontFamily: Lettering.mono,
+          fontSize: (base.fontSize ?? Lettering.body) * 0.9,
           height: 1.4,
         ),
       ),
@@ -312,8 +312,8 @@ class _Setter {
       'code' => TextSpan(
         text: node.textContent,
         style: TextStyle(
-          fontFamily: InterfaceFont.mono.family,
-          fontSize: (style.fontSize ?? 14) * 0.9,
+          fontFamily: Lettering.mono,
+          fontSize: (style.fontSize ?? Lettering.body) * 0.9,
           backgroundColor: tones.text.withValues(alpha: 0.07),
         ),
       ),

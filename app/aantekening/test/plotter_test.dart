@@ -26,7 +26,7 @@ void main() {
       ProviderScope(
         overrides: [preferencesProvider.overrideWith((_) => preferences)],
         child: MaterialApp(
-          theme: AppTheme.light(),
+          theme: AppTheme.chalk(),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(

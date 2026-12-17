@@ -20,7 +20,7 @@ void main() {
           preferencesProvider.overrideWith((ref) async => preferences),
         ],
         child: MaterialApp(
-          theme: AppTheme.light(),
+          theme: AppTheme.chalk(),
           home: const Scaffold(
             body: SettingsView(initial: SettingsPage.formulas),
           ),

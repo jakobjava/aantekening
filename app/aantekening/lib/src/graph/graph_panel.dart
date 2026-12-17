@@ -495,7 +495,7 @@ class _GraphPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTRB(box.left - 4, box.top, box.right + 4, box.bottom),
-          Radius.circular(box.height / 2),
+          Radius.zero,
         ),
         ground,
       );

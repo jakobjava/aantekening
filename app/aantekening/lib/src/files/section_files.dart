@@ -16,10 +16,10 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../chat/chat.dart';
 import '../command_menu.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
-import '../look/icons.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../reported.dart';
@@ -231,39 +231,32 @@ Future<void> showFileMenu(BuildContext context, WidgetRef ref, FileRef file) {
   final chat = file.contents.chat;
   return showCommandMenu(context, <List<MenuCommand>>[
     <MenuCommand>[
-      MenuCommand(
-        'Open',
-        () => unawaited(openSectionFile(context, ref, file)),
-        icon: AppIcon.newTab,
-      ),
+      MenuCommand('Open', () => unawaited(openSectionFile(context, ref, file))),
       MenuCommand(
         'Save a copy…',
         () => unawaited(saveFileCopy(context, ref, file)),
-        icon: AppIcon.export,
       ),
     ],
     <MenuCommand>[
       MenuCommand(
         'Replace…',
         () => unawaited(replaceFileChosen(context, ref, file)),
-        icon: AppIcon.paste,
       ),
       MenuCommand(
         'What it held before…',
         file.earlier.isEmpty
             ? null
             : () => unawaited(showEarlierContents(context, ref, file)),
-        icon: AppIcon.reset,
       ),
       if (chat != null)
         MenuCommand('The chat that made it', () {
           unawaited(ref.read(chatProvider.notifier).openChat(chat));
           ref.read(chatOpenProvider.notifier).open();
-        }, icon: AppIcon.link),
+        }),
     ],
     <MenuCommand>[
-      MenuCommand('Cut', () => actions.cut(file), icon: AppIcon.cut),
-      MenuCommand('Copy', () => actions.copy(file), icon: AppIcon.copy),
+      MenuCommand('Cut', () => actions.cut(file)),
+      MenuCommand('Copy', () => actions.copy(file)),
     ],
     <MenuCommand>[
       MenuCommand(
@@ -271,13 +264,8 @@ Future<void> showFileMenu(BuildContext context, WidgetRef ref, FileRef file) {
         () => unawaited(
           renameNamed(context, ref, file, asking: 'Rename the file'),
         ),
-        icon: AppIcon.rename,
       ),
-      MenuCommand(
-        'Delete',
-        () => unawaited(deleteToBin(context, ref, file)),
-        icon: AppIcon.bin,
-      ),
+      MenuCommand('Delete', () => unawaited(deleteToBin(context, ref, file))),
     ],
   ]);
 }
@@ -289,7 +277,7 @@ Future<void> showEarlierContents(
   FileRef file,
 ) => showAppDialog<void>(
   context: context,
-  builder: (context) => GlassDialog(
+  builder: (context) => PanelDialog(
     title: Text('What “${file.title}” held before'),
     content: SizedBox(
       width: 420,
@@ -301,7 +289,10 @@ Future<void> showEarlierContents(
             title: const Text('Now'),
             subtitle: Text(
               madeBy(file.contents),
-              style: TextStyle(fontSize: 11, color: context.tones.muted),
+              style: TextStyle(
+                fontSize: Lettering.small,
+                color: context.tones.muted,
+              ),
             ),
             selected: true,
           ),
@@ -310,7 +301,10 @@ Future<void> showEarlierContents(
               title: Text(earlier.isPersons ? 'Yours' : 'An agent’s'),
               subtitle: Text(
                 madeBy(earlier),
-                style: TextStyle(fontSize: 11, color: context.tones.muted),
+                style: TextStyle(
+                  fontSize: Lettering.small,
+                  color: context.tones.muted,
+                ),
               ),
               trailing: SmallButton(
                 'Take back',

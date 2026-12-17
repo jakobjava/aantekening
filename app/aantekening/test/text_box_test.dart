@@ -11,7 +11,7 @@ import 'package:aantekening/src/editor/text/table_view.dart';
 import 'package:aantekening/src/editor/text/text_box_controller.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
 import 'package:aantekening/src/editor/text/text_styles.dart';
-import 'package:aantekening/src/look/glass.dart';
+import 'package:aantekening/src/look/panel.dart';
 import 'package:aantekening/src/modes/key_guide.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
@@ -810,7 +810,7 @@ void main() {
       await rightClick(tester, tester.getCenter(find.byType(TikzView)));
       await tester.tap(find.text('Edit TikZ source'));
       await tester.pumpAndSettle();
-      final window = find.widgetWithText(GlassDialog, 'TikZ picture');
+      final window = find.widgetWithText(PanelDialog, 'TikZ picture');
       final field = find.descendant(
         of: window,
         matching: find.byType(TextField),
@@ -859,7 +859,7 @@ void main() {
       await tester.tap(find.text('Edit TikZ source'));
       await tester.pumpAndSettle();
       return find.descendant(
-        of: find.widgetWithText(GlassDialog, 'TikZ picture'),
+        of: find.widgetWithText(PanelDialog, 'TikZ picture'),
         matching: find.byType(TextField),
       );
     }
@@ -1091,7 +1091,7 @@ void main() {
       expect(caret.bottom, lessThanOrEqualTo(drawnBox.bottom));
     });
 
-    Finder formulaWindow() => find.widgetWithText(GlassDialog, 'Formula');
+    Finder formulaWindow() => find.widgetWithText(PanelDialog, 'Formula');
     Finder windowField() =>
         find.descendant(of: formulaWindow(), matching: find.byType(TextField));
 
@@ -1768,7 +1768,7 @@ void main() {
     await typeKeys(tester, 'il');
     await tester.enterText(
       find.descendant(
-        of: find.byType(GlassDialog),
+        of: find.byType(PanelDialog),
         matching: find.byType(TextField),
       ),
       'Let \$f(x) = x^2\$. Then\n'
@@ -1780,7 +1780,7 @@ void main() {
     await press(tester, LogicalKeyboardKey.enter, control: true);
     await tester.pumpAndSettle();
 
-    expect(find.byType(GlassDialog), findsNothing);
+    expect(find.byType(PanelDialog), findsNothing);
     final blocks = blocksOf(tester);
     expect(blocks.first.plainText, 'Notes');
     expect(blocks[1].runs[1], const TextRun.imported('f(x) = x^2'));
@@ -1802,7 +1802,7 @@ void main() {
     await typeKeys(tester, 'il');
     await tester.enterText(
       find.descendant(
-        of: find.byType(GlassDialog),
+        of: find.byType(PanelDialog),
         matching: find.byType(TextField),
       ),
       r'Water is $\ce{H2O}$, and $\frac{a}{b}$.',

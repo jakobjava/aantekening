@@ -1,5 +1,5 @@
-/// The status line: one thin line of glass along the top or the foot of the
-/// window, as vim's is, saying what mode the keys are in, which tabs are
+/// The status line: one thin line of the board along the top or the foot
+/// of the window, as vim's is, saying what mode the keys are in, which tabs are
 /// open, and what the page has in hand.
 library;
 
@@ -14,10 +14,10 @@ import '../command_menu.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
 import '../editor/page_status.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/marks.dart';
-import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../modes/editor_mode.dart';
 import '../preferences.dart';
@@ -55,77 +55,62 @@ final statusLinePlaceProvider =
     );
 
 /// The mode, the tabs, and what the page with the keys has in hand — the
-/// pen, the zoom, a save under way — on a thin line of glass floating
-/// clear of the window's edge, all along it.
+/// pen, the zoom, a save under way — on a bar of the board along the
+/// window's [top] or foot, the whole width of it, as basis's bar lies
+/// along the screen: the page beside it, never under it, a hairline rule
+/// between the two.
 class StatusLine extends StatelessWidget {
-  const StatusLine({super.key});
+  const StatusLine({this.top = true, super.key});
 
-  static const double height = 26;
+  /// Whether it lies along the top of the window, rather than the foot.
+  final bool top;
 
-  /// How far it floats from the window's edges.
-  static const double margin = 6;
-
-  /// How much of the window, from the edge it lies along, it covers.
-  static const double reach = margin + height;
-
-  static const BorderRadius _round = BorderRadius.all(
-    Radius.circular(height / 2),
-  );
+  /// How tall it is, its rule included.
+  static const double height = 32;
 
   @override
-  Widget build(BuildContext context) => const Glass(
-    borderRadius: _round,
-    child: SizedBox(
-      height: height,
-      child: Row(
-        children: <Widget>[
-          SizedBox(width: 12),
-          _Mode(),
-          SizedBox(width: 12),
-          Expanded(child: _Tabs()),
-          SizedBox(width: 8),
-          PageStatus(),
-          SizedBox(width: 14),
-        ],
+  Widget build(BuildContext context) {
+    final rule = BorderSide(color: context.tones.line);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.tones.base,
+        border: top ? Border(bottom: rule) : Border(top: rule),
       ),
-    ),
-  );
+      child: const Material(
+        type: MaterialType.transparency,
+        child: SizedBox(
+          height: height,
+          child: Row(
+            children: <Widget>[
+              SizedBox(width: 12),
+              _Mode(),
+              SizedBox(width: 12),
+              Expanded(child: _Tabs()),
+              SizedBox(width: 8),
+              PageStatus(),
+              SizedBox(width: 14),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-/// What is round, as a pill is, on the status line.
-const BorderRadius _pill = BorderRadius.all(Radius.circular(13));
-
-/// The mode: a drop of its colour, and its name.
+/// The mode: its name, in its colour, as basis names a mode that is on.
 class _Mode extends ConsumerWidget {
   const _Mode();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tones = context.tones;
     final mode = ref.watch(editorModeProvider);
     return Semantics(
       label: '${mode.label} mode',
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: mode.colourOn(tones)),
-            duration: context.motion.of(Motion.quick),
-            builder: (context, colour, _) => Drop.dot(size: 8, colour: colour),
-          ),
-          const SizedBox(width: 7),
-          ExcludeSemantics(
-            child: Text(
-              mode.label.toUpperCase(),
-              style: TextStyle(
-                fontSize: 10,
-                letterSpacing: 1,
-                fontWeight: FontWeight.w700,
-                color: tones.text,
-              ),
-            ),
-          ),
-        ],
+      child: ExcludeSemantics(
+        child: Text(
+          mode.label.toLowerCase(),
+          style: Lettering.label(color: mode.colour),
+        ),
       ),
     );
   }
@@ -342,6 +327,7 @@ class _TabState extends ConsumerState<_Tab> {
       number: widget.index + 1,
       tab: widget.tab,
       showing: showing,
+      beside: widget.beside,
     );
     final closeTooltip = ref
         .watch(shortcutsProvider)
@@ -355,14 +341,10 @@ class _TabState extends ConsumerState<_Tab> {
         onTap: () => _tabs.activate(widget.index),
         onTertiaryTapUp: (_) => _tabs.close(widget.index),
         onSecondaryTap: _showMenu,
-        child: AnimatedContainer(
-          duration: context.motion.of(Motion.quick),
+        child: Container(
           height: StatusLine.height,
           margin: const EdgeInsets.symmetric(horizontal: 1),
-          decoration: BoxDecoration(
-            color: _hovering ? tones.veil : tones.veil.withValues(alpha: 0),
-            borderRadius: _pill,
-          ),
+          color: _hovering ? tones.veil : null,
           child: Stack(
             alignment: Alignment.centerLeft,
             children: <Widget>[
@@ -385,18 +367,6 @@ class _TabState extends ConsumerState<_Tab> {
                   ],
                 ),
               ),
-              // The tab showing, a drop of the accent along the foot of its
-              // name; the one beside it, split, a plain one.
-              if (showing || widget.beside)
-                Positioned(
-                  left: 10,
-                  right: 4 + _closeSize,
-                  bottom: 1,
-                  child: Drop.under(
-                    width: double.infinity,
-                    colour: showing ? null : tones.faint,
-                  ),
-                ),
             ],
           ),
         ),
@@ -413,11 +383,10 @@ class _TabState extends ConsumerState<_Tab> {
             data: widget.index,
             axis: Axis.horizontal,
             affinity: Axis.horizontal,
-            feedback: Glass(
-              borderRadius: _pill,
+            feedback: Panel(
               child: SizedBox(
-                width: 160,
-                height: 24,
+                width: 180,
+                height: StatusLine.height,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: title,
@@ -443,15 +412,18 @@ class _TabTitle extends ConsumerWidget {
     required this.number,
     required this.tab,
     required this.showing,
+    this.beside = false,
   });
 
   final int number;
   final NoteTab tab;
   final bool showing;
 
+  /// Whether it shows beside the one showing, the window split.
+  final bool beside;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tones = context.tones;
     final pageId = tab.pageId;
     final sectionId = tab.sectionId;
     final notebookId = tab.notebookId;
@@ -474,33 +446,69 @@ class _TabTitle extends ConsumerWidget {
       title = 'New tab';
     }
 
+    // As basis marks the workspaces: the one showing bright and semibold,
+    // the one beside it in chalk, the rest dim.
+    final colour = showing
+        ? Chalk.bright
+        : beside
+        ? Chalk.chalk
+        : Chalk.dim;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Text(
-          '$number',
+          romanNumeral(number),
           style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-            color: tones.muted,
+            fontSize: Lettering.small,
+            fontWeight: showing ? FontWeight.w600 : FontWeight.w400,
+            color: colour,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 7),
         Flexible(
           child: Text(
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: Lettering.small,
               fontWeight: showing ? FontWeight.w600 : FontWeight.w400,
               fontStyle: pageId == null ? FontStyle.italic : FontStyle.normal,
-              color: showing ? tones.text : tones.muted,
+              color: colour,
             ),
           ),
         ),
       ],
     );
   }
+}
+
+/// [number] as a small roman numeral — i, ii, iii, iv — as basis numbers
+/// workspaces and the chapters of a table of contents are numbered.
+String romanNumeral(int number) {
+  if (number <= 0) return '$number';
+  const values = <(int, String)>[
+    (1000, 'm'),
+    (900, 'cm'),
+    (500, 'd'),
+    (400, 'cd'),
+    (100, 'c'),
+    (90, 'xc'),
+    (50, 'l'),
+    (40, 'xl'),
+    (10, 'x'),
+    (9, 'ix'),
+    (5, 'v'),
+    (4, 'iv'),
+    (1, 'i'),
+  ];
+  final roman = StringBuffer();
+  var left = number;
+  for (final (value, letters) in values) {
+    while (left >= value) {
+      roman.write(letters);
+      left -= value;
+    }
+  }
+  return roman.toString();
 }

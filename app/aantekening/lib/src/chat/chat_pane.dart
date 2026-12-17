@@ -12,12 +12,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../files/section_files.dart';
-import '../look/appearance.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
-import '../look/glass.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../shell/library_actions.dart';
 import '../shell/library_menu.dart';
@@ -55,7 +55,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     if (state.phase == ChatPhase.working) {
       final go = await showAppDialog<bool>(
         context: context,
-        builder: (context) => GlassDialog(
+        builder: (context) => PanelDialog(
           title: Text('${state.agent.label} is still at work'),
           content: const Text(
             'Leaving this chat stops it, and what it has not finished is '
@@ -136,7 +136,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
       position: (area, size) =>
           Offset(area.width - size.width, top ? _clear : 0),
       minSize: const Size(300, 260),
-      child: Glass(
+      child: Panel(
         child: CallbackShortcuts(
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -238,8 +238,9 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     );
   }
 
-  /// How much of the window's height it leaves clear, for the status line.
-  static const double _clear = 32 + ChatPane.gap;
+  /// How much of the height it leaves clear by the status line, which it
+  /// lies beside rather than over.
+  static const double _clear = ChatPane.gap;
 }
 
 /// The conversation, the latest at the foot, kept in view as it grows.
@@ -264,7 +265,10 @@ class _Conversation extends ConsumerWidget {
                     const SizedBox(height: 12),
                     Text(
                       'Starting ${state.agent.label}…',
-                      style: TextStyle(color: tones.muted, fontSize: 13),
+                      style: TextStyle(
+                        color: tones.muted,
+                        fontSize: Lettering.body,
+                      ),
                     ),
                   ],
                 )
@@ -275,7 +279,7 @@ class _Conversation extends ConsumerWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: tones.muted,
-                    fontSize: 13,
+                    fontSize: Lettering.body,
                     height: 1.45,
                   ),
                 ),
@@ -294,7 +298,11 @@ class _Conversation extends ConsumerWidget {
     ];
     return SelectionArea(
       child: DefaultTextStyle.merge(
-        style: TextStyle(fontSize: 14, height: 1.45, color: tones.text),
+        style: TextStyle(
+          fontSize: Lettering.body,
+          height: 1.45,
+          color: tones.text,
+        ),
         child: ListView.builder(
           reverse: true,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -325,7 +333,7 @@ class _ItemView extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: tones.selection,
-              borderRadius: Corners.controlRadius,
+              borderRadius: BorderRadius.zero,
             ),
             child: Text(text),
           ),
@@ -339,7 +347,7 @@ class _ItemView extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
           child: Text(
             message,
-            style: TextStyle(fontSize: 13, color: tones.emphasis),
+            style: TextStyle(fontSize: Lettering.body, color: tones.emphasis),
           ),
         ),
       },
@@ -372,7 +380,7 @@ class _ThinkingState extends State<_Thinking> {
           maxLines: _whole ? null : 2,
           overflow: _whole ? null : TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 12.5,
+            fontSize: Lettering.small,
             fontStyle: FontStyle.italic,
             color: tones.muted,
           ),
@@ -413,7 +421,7 @@ class _ToolLine extends StatelessWidget {
         Text(
           call.title,
           style: TextStyle(
-            fontSize: 12.5,
+            fontSize: Lettering.small,
             fontWeight: FontWeight.w600,
             color: tones.muted,
           ),
@@ -426,8 +434,8 @@ class _ToolLine extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12,
-                fontFamily: InterfaceFont.mono.family,
+                fontSize: Lettering.small,
+                fontFamily: Lettering.mono,
                 color: tones.faint,
               ),
             ),
@@ -460,7 +468,10 @@ class _Question extends ConsumerWidget {
         children: <Widget>[
           Text(
             'Asks to use ${tool.title}',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: Lettering.body,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           if (tool.detail case final detail?)
             Padding(
@@ -468,8 +479,8 @@ class _Question extends ConsumerWidget {
               child: Text(
                 detail,
                 style: TextStyle(
-                  fontSize: 12,
-                  fontFamily: InterfaceFont.mono.family,
+                  fontSize: Lettering.small,
+                  fontFamily: Lettering.mono,
                   color: tones.muted,
                 ),
               ),
@@ -496,7 +507,7 @@ class _Question extends ConsumerWidget {
                   : answer.allows
                   ? answer.label
                   : 'Not allowed: ${answer.label}',
-              style: TextStyle(fontSize: 12.5, color: tones.muted),
+              style: TextStyle(fontSize: Lettering.small, color: tones.muted),
             ),
         ],
       ),
@@ -523,9 +534,7 @@ class _ChoiceButton extends StatelessWidget {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(14)),
-        ),
+        shape: const RoundedRectangleBorder(),
         minimumSize: const Size(0, 28),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         visualDensity: VisualDensity.compact,
@@ -536,7 +545,10 @@ class _ChoiceButton extends StatelessWidget {
       child: Text(
         label,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          fontSize: Lettering.small,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -571,7 +583,10 @@ class _OptionButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text('${option.name}: ', style: const TextStyle(fontSize: 12)),
+          Text(
+            '${option.name}: ',
+            style: const TextStyle(fontSize: Lettering.small),
+          ),
           // Narrower where the pane is.
           Flexible(
             child: ConstrainedBox(
@@ -581,7 +596,7 @@ class _OptionButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: Lettering.small,
                   fontWeight: FontWeight.w600,
                   color: tones.text,
                 ),
@@ -628,7 +643,7 @@ class _OptionChoicesState extends State<_OptionChoices> {
       child: SizedBox(
         width: 380,
         height: math.min(480, 64 + 34.0 * option.choices.length),
-        child: Glass(
+        child: Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -637,7 +652,7 @@ class _OptionChoicesState extends State<_OptionChoices> {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: TextField(
                     autofocus: true,
-                    style: const TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: Lettering.body),
                     decoration: InputDecoration(
                       hintText: 'Find a ${option.name.toLowerCase()}',
                       border: InputBorder.none,
@@ -713,7 +728,7 @@ class _AskLine extends StatelessWidget {
                 minLines: 1,
                 maxLines: 8,
                 keyboardType: TextInputType.multiline,
-                style: const TextStyle(fontSize: 14, height: 1.4),
+                style: const TextStyle(fontSize: Lettering.body, height: 1.4),
                 decoration: InputDecoration(
                   hintText: 'Ask ${state.agent.label}',
                   border: InputBorder.none,
@@ -765,7 +780,7 @@ class _AwayLine extends StatelessWidget {
             child: Text(
               'Continued in ${agent.label}. Take it back to go on here, '
               'with what was said there.',
-              style: TextStyle(fontSize: 13, color: tones.muted),
+              style: TextStyle(fontSize: Lettering.body, color: tones.muted),
             ),
           ),
           const SizedBox(width: 8),
@@ -802,7 +817,7 @@ class _MadeHere extends ConsumerWidget {
         children: <Widget>[
           Text(
             'Made here:',
-            style: TextStyle(fontSize: 12, color: tones.muted),
+            style: TextStyle(fontSize: Lettering.small, color: tones.muted),
           ),
           for (final node in made)
             GestureDetector(

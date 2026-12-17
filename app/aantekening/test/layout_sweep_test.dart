@@ -9,7 +9,7 @@ import 'shell_harness.dart';
 
 /// Everything that floats over the page, opened over a page with long
 /// names in windows from a wide screen to a small phone, its words at their
-/// size and larger, light and dark: nothing overflows what holds it, and
+/// size and larger: nothing overflows what holds it, and
 /// nothing goes wrong drawing it. An overflow fails the test that made it,
 /// named by the window, the size of the words and what was open.
 void main() {
@@ -38,9 +38,9 @@ void main() {
   for (final MapEntry(key: windowName, value: window) in windows.entries) {
     for (final scale in scales) {
       for (final MapEntry(key: pane, value: keys) in panes.entries) {
-        final dark = pane.hashCode.isOdd;
-        testWidgets('$pane, in a $windowName window, words at ${scale}x'
-            '${dark ? ', dark' : ''}', (tester) async {
+        testWidgets('$pane, in a $windowName window, words at ${scale}x', (
+          tester,
+        ) async {
           // Every error, as it is reported: with the widget it came from,
           // which the exception alone does not say.
           final reported = <FlutterErrorDetails>[];
@@ -55,13 +55,7 @@ void main() {
               ...details.toString().split('\n').take(14),
           ].join('\n');
 
-          await openLongLibrary(
-            tester,
-            store,
-            window,
-            scale: scale,
-            dark: dark,
-          );
+          await openLongLibrary(tester, store, window, scale: scale);
           await pressChord(tester, keys);
           expect(tester.takeException(), isNull, reason: said());
           // Closed again, it leaves nothing behind.

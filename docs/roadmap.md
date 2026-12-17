@@ -125,16 +125,22 @@ Files are kept beside the pages (ADR 60). Not yet:
 
 ## Planned, in rough order
 
-1. **Move the database onto an isolate.** Every repository method is already
+1. **The layout of the chalk look.** ADR 61 gave the app the desktop's look
+   but kept where things are: what floats still floats, moved and sized by
+   hand. Next, as the concept drew it: panes that tile — a page, a chat or
+   the library in each — and nothing over the page; the picker as a table
+   of contents; the chat set as a conversation, its work shown as it goes.
+
+2. **Move the database onto an isolate.** Every repository method is already
    `Future`-returning for exactly this, so it is an internal change. Worth doing
    before workspaces get large, not before.
-2. **Touch editing and the Android build.**
-3. **More importers and exporters.** OneNote, Xournal++ and this app's own
+3. **Touch editing and the Android build.**
+4. **More importers and exporters.** OneNote, Xournal++ and this app's own
    exports are read (ADR 20), and pages are saved as PDFs (ADR 46);
    Evernote's `.enex`, OneNote's online format, and Markdown export sit on
    the same `NotesImporter` and drafts. A PDF's text could be made
    searchable, and its printouts kept as they were.
-4. **Merging edits.** The notes folder already keeps every computer's notes
+5. **Merging edits.** The notes folder already keeps every computer's notes
    in step through a sync service, keeping both versions of a page changed
    on two at once (ADR 19). Merging such edits element by element is what is
    left; pages are revision-numbered documents with ULID identifiers, the

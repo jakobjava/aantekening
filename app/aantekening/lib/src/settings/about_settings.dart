@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../look/chalk.dart';
 import '../look/tones.dart';
 import 'settings_view.dart';
 
@@ -13,7 +14,11 @@ class AboutSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
-    final note = TextStyle(fontSize: 12.5, height: 1.45, color: tones.muted);
+    final note = TextStyle(
+      fontSize: Lettering.small,
+      height: 1.45,
+      color: tones.muted,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -33,8 +38,10 @@ class AboutSettings extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'The interface is set in IBM Plex Sans and IBM Plex Mono, '
-              '© IBM Corp., under the SIL Open Font License 1.1.',
+              'The interface is set in Libertinus Serif and Mono, and pages '
+              'in Libertinus Sans, © The Libertinus Project Authors; text '
+              'may be set in IBM Plex, © IBM Corp. Both under the SIL Open '
+              'Font License 1.1.',
               style: note,
             ),
           ],

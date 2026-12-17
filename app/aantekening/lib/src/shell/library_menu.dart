@@ -12,9 +12,8 @@ import '../command_menu.dart';
 import '../files/export_flow.dart';
 import '../files/pdf_export.dart';
 import '../files/section_files.dart';
-import '../look/glass.dart';
-import '../look/icons.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../reported.dart';
 import '../timeline/tags_dialog.dart';
 import 'library_actions.dart';
@@ -54,19 +53,16 @@ Future<void> showLibraryMenu(
       MenuCommand(
         'New section',
         () => createNamedSection(context, ref, notebookId: id),
-        icon: AppIcon.folder,
       ),
     ],
     Section(:final id, :final notebookId) => <MenuCommand>[
       MenuCommand(
         'New page',
         () => createChosenPage(context, ref, sectionId: id),
-        icon: AppIcon.page,
       ),
       MenuCommand(
         'Add files…',
         () => unawaited(chooseFilesFor(context, ref, id)),
-        icon: AppIcon.folder,
       ),
       MenuCommand(
         'New subsection',
@@ -76,20 +72,17 @@ Future<void> showLibraryMenu(
           notebookId: notebookId,
           parentId: id,
         ),
-        icon: AppIcon.folder,
       ),
     ],
     PageRef(:final id, :final sectionId) => <MenuCommand>[
       MenuCommand(
         'New page',
         () => createChosenPage(context, ref, sectionId: sectionId),
-        icon: AppIcon.page,
       ),
       MenuCommand(
         'New subpage',
         () =>
             createChosenPage(context, ref, sectionId: sectionId, parentId: id),
-        icon: AppIcon.page,
       ),
     ],
     _ => const <MenuCommand>[],
@@ -104,7 +97,6 @@ Future<void> showLibraryMenu(
   final paste = MenuCommand(
     pasteLabel,
     actions.canPaste(node) ? pasteOnto(context, ref, node) : null,
-    icon: AppIcon.paste,
   );
 
   final link = switch (node) {
@@ -123,12 +115,10 @@ Future<void> showLibraryMenu(
             'The page could not be opened',
             () => actions.openInNewTab(node),
           ),
-          icon: AppIcon.newTab,
         ),
       MenuCommand(
         'Copy link',
         () => unawaited(Clipboard.setData(ClipboardData(text: '$link'))),
-        icon: AppIcon.link,
       ),
     ],
     create,
@@ -136,22 +126,14 @@ Future<void> showLibraryMenu(
       // A notebook is not moved or copied on its own; sections are pasted
       // into it.
       if (node is! Notebook) ...<MenuCommand>[
-        MenuCommand('Cut', () => actions.cut(node), icon: AppIcon.cut),
-        MenuCommand('Copy', () => actions.copy(node), icon: AppIcon.copy),
+        MenuCommand('Cut', () => actions.cut(node)),
+        MenuCommand('Copy', () => actions.copy(node)),
       ],
       paste,
     ],
     <MenuCommand>[
-      MenuCommand(
-        'Export…',
-        () => unawaited(exportNotes(context, ref, node)),
-        icon: AppIcon.export,
-      ),
-      MenuCommand(
-        'Save as PDF…',
-        () => unawaited(exportPdf(context, node)),
-        icon: AppIcon.export,
-      ),
+      MenuCommand('Export…', () => unawaited(exportNotes(context, ref, node))),
+      MenuCommand('Save as PDF…', () => unawaited(exportPdf(context, node))),
     ],
     <MenuCommand>[
       if (node is PageRef)
@@ -161,8 +143,8 @@ Future<void> showLibraryMenu(
             editPageTags(context, ref, pageId: node.id, title: node.title),
           ),
         ),
-      MenuCommand('Rename', rename, icon: AppIcon.rename),
-      MenuCommand('Delete', delete, icon: AppIcon.bin),
+      MenuCommand('Rename', rename),
+      MenuCommand('Delete', delete),
     ],
   ]);
 }
@@ -360,7 +342,7 @@ class _NameDialogState extends State<_NameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassDialog(
+  Widget build(BuildContext context) => PanelDialog(
     title: Text(widget.title),
     content: TextField(
       controller: _controller,

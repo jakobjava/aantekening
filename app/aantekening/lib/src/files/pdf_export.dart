@@ -18,9 +18,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../editor/page_title.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 import '../providers.dart';
@@ -581,7 +582,7 @@ class _PdfChoicesDialogState extends State<_PdfChoicesDialog> {
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
-    final about = TextStyle(fontSize: 12.5, color: tones.muted);
+    final about = TextStyle(fontSize: Lettering.small, color: tones.muted);
     Widget row(String label, Widget choice) => Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(
@@ -591,7 +592,7 @@ class _PdfChoicesDialogState extends State<_PdfChoicesDialog> {
         ],
       ),
     );
-    return GlassDialog(
+    return PanelDialog(
       title: Text('Save ${widget.title} as a PDF'),
       content: SizedBox(
         width: 460,
@@ -743,7 +744,7 @@ class _PdfProgressDialogState extends State<_PdfProgressDialog> {
   Widget build(BuildContext context) {
     final tones = context.tones;
     final progress = _progress;
-    return GlassDialog(
+    return PanelDialog(
       title: const Text('Saving as a PDF'),
       content: SizedBox(
         width: 420,
@@ -760,7 +761,7 @@ class _PdfProgressDialogState extends State<_PdfProgressDialog> {
                         '${progress.title}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, color: tones.muted),
+              style: TextStyle(fontSize: Lettering.small, color: tones.muted),
             ),
             const SizedBox(height: 12),
             LayoutBuilder(

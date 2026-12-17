@@ -10,10 +10,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../files/bin_view.dart' show timeSaid;
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 
@@ -57,11 +58,11 @@ final class AgentMarks {
   int get hashCode => Object.hashAll(paragraphs);
 }
 
-/// What is drawn of agents' changes, on paper that is white in light and
-/// dark mode alike.
+/// What is drawn of agents' changes on the white paper: green for what
+/// they added, red for what they hid, as a red pen (ADR 61).
 abstract final class AgentColors {
-  static const Color added = Color(0xFF2E9E66);
-  static const Color hidden = Color(0xFFD0453A);
+  static const Color added = PaperChalk.added;
+  static const Color hidden = PaperChalk.removed;
 }
 
 /// Outlines round the elements agents added, other than text, and dashed
@@ -176,7 +177,7 @@ class AgentChangesView extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             Navigator.of(context).pop(),
       },
-      child: GlassDialog.bare(
+      child: PanelDialog.bare(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600, maxHeight: 620),
           child: ListenableBuilder(
@@ -224,7 +225,10 @@ class AgentChangesView extends StatelessWidget {
                       'An agent never deletes or overwrites anything: what '
                       'it replaced is hidden, and comes back when its change '
                       'is undone.',
-                      style: TextStyle(fontSize: 12.5, color: tones.muted),
+                      style: TextStyle(
+                        fontSize: Lettering.small,
+                        color: tones.muted,
+                      ),
                     ),
                   ),
                   Flexible(
@@ -294,8 +298,8 @@ class _ChangeRow extends StatelessWidget {
         width: 4,
         height: 28,
         decoration: BoxDecoration(
-          color: change.on ? AgentColors.added : tones.muted,
-          borderRadius: BorderRadius.circular(2),
+          color: change.on ? Chalk.green : tones.muted,
+          borderRadius: BorderRadius.zero,
         ),
       ),
       title: Text(
@@ -345,10 +349,9 @@ class AgentChangesBadge extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Glass(
-    borderRadius: BorderRadius.circular(14),
+  Widget build(BuildContext context) => Panel(
     child: InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.zero,
       onTap: onPressed,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -356,16 +359,13 @@ class AgentChangesBadge extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             const DecoratedBox(
-              decoration: BoxDecoration(
-                color: AgentColors.added,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: Chalk.green),
               child: SizedBox.square(dimension: 8),
             ),
             const SizedBox(width: 8),
             Text(
               count == 1 ? '1 change by an agent' : '$count changes by agents',
-              style: const TextStyle(fontSize: 12.5),
+              style: const TextStyle(fontSize: Lettering.small),
             ),
           ],
         ),

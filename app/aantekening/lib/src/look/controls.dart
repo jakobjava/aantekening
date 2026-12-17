@@ -8,7 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'glass.dart';
+import 'chalk.dart';
 import 'marks.dart';
 import 'tones.dart';
 
@@ -131,7 +131,8 @@ class PaneHeader extends StatelessWidget {
   );
 }
 
-/// A label in capitals, spaced out, over a part of a pane or a page.
+/// A heading over a part of a pane or a page, set as basis sets its
+/// headings: all in small capitals, letterspaced, dim.
 class SmallCaps extends StatelessWidget {
   const SmallCaps(this.text, {this.color, super.key});
 
@@ -140,15 +141,10 @@ class SmallCaps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    text.toUpperCase(),
+    text,
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
-    style: TextStyle(
-      fontSize: 10.5,
-      letterSpacing: 0.9,
-      fontWeight: FontWeight.w600,
-      color: color ?? context.tones.muted,
-    ),
+    style: Lettering.heading(color: color ?? Chalk.dim),
   );
 }
 
@@ -202,8 +198,9 @@ class KeyHint extends StatelessWidget {
     softWrap: false,
     overflow: overflow,
     style: TextStyle(
-      fontSize: 11.5,
-      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+      fontSize: Lettering.small,
+      height: Lettering.smallHeight,
+      fontFeatures: Lettering.lining,
       color: color ?? context.tones.muted,
     ),
   );
@@ -212,8 +209,8 @@ class KeyHint extends StatelessWidget {
 /// A row to pick: a notebook, a page, something found, a setting's page.
 ///
 /// Everything listed to be picked from is one of these, so every list looks
-/// and answers alike: lit under the pointer, shaded with a bar at its edge
-/// when picked, outlined when the keyboard is on it.
+/// and answers alike: raised under the pointer, raised and bright when
+/// picked, ruled round when the keyboard is on it.
 class RowTile extends StatefulWidget {
   const RowTile({
     required this.title,
@@ -257,24 +254,23 @@ class _RowTileState extends State<RowTile> {
     final selected = widget.selected;
     return Material(
       color: selected ? tones.lift : Colors.transparent,
-      borderRadius: Corners.controlRadius,
+      borderRadius: BorderRadius.zero,
       child: InkWell(
         onTap: widget.onTap,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
-        borderRadius: Corners.controlRadius,
+        borderRadius: BorderRadius.zero,
         hoverColor: tones.veil,
         onFocusChange: (focused) => setState(() => _focused = focused),
         child: DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             border: _focused ? Border.all(color: tones.emphasis) : null,
-            borderRadius: Corners.controlRadius,
+            borderRadius: BorderRadius.zero,
           ),
           child: Stack(
             alignment: Alignment.centerLeft,
             children: <Widget>[
-              if (selected) const Positioned(left: 2, child: Drop()),
               Padding(
                 padding: widget.padding,
                 child: Row(
@@ -292,9 +288,9 @@ class _RowTileState extends State<RowTile> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 13,
-                              color: tones.text,
-                              fontWeight: selected ? FontWeight.w600 : null,
+                              fontSize: Lettering.body,
+                              height: Lettering.bodyHeight,
+                              color: selected ? tones.emphasis : tones.text,
                             ).merge(widget.titleStyle),
                             child: widget.title,
                           ),
@@ -303,8 +299,8 @@ class _RowTileState extends State<RowTile> {
                               maxLines: widget.subtitleLines,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11.5,
-                                height: 1.35,
+                                fontSize: Lettering.small,
+                                height: Lettering.smallHeight,
                                 color: tones.muted,
                               ),
                               child: subtitle,
@@ -368,7 +364,7 @@ class ChoiceRow<T> extends StatelessWidget {
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: tones.text.withValues(alpha: 0.06),
-        borderRadius: Corners.controlRadius,
+        borderRadius: BorderRadius.zero,
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -391,10 +387,8 @@ class ChoiceRow<T> extends StatelessWidget {
 }
 
 class _Choice extends StatelessWidget {
-  /// The corners of a choice, inside the row's.
-  static const BorderRadius _inner = BorderRadius.all(
-    Radius.circular(Corners.control - 2),
-  );
+  /// The corners of a choice: square, as the row's.
+  static const BorderRadius _inner = BorderRadius.zero;
 
   const _Choice({
     required this.label,
@@ -429,8 +423,9 @@ class _Choice extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: compact ? 11.5 : 12.5,
-                fontWeight: FontWeight.w500,
+                fontSize: compact ? Lettering.small : Lettering.body,
+                // Choices are compared: their figures of one height.
+                fontFeatures: Lettering.lining,
                 color: chosen ? tones.onEmphasis : tones.text,
               ),
             ),
@@ -625,7 +620,7 @@ class CheckRow extends StatelessWidget {
     final onChanged = this.onChanged;
     return InkWell(
       onTap: onChanged == null ? null : () => onChanged(!value),
-      borderRadius: Corners.controlRadius,
+      borderRadius: BorderRadius.zero,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         child: Row(
@@ -648,7 +643,10 @@ class CheckRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: TextStyle(fontSize: 13, color: tones.text),
+                    style: TextStyle(
+                      fontSize: Lettering.body,
+                      color: tones.text,
+                    ),
                   ),
                   if (description case final description?)
                     Padding(
@@ -656,7 +654,7 @@ class CheckRow extends StatelessWidget {
                       child: Text(
                         description,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: Lettering.small,
                           height: 1.4,
                           color: tones.muted,
                         ),
@@ -707,14 +705,10 @@ class Swatch extends StatelessWidget {
       child: PickRing(
         selected: selected,
         onTap: onTap,
-        round: true,
         child: Container(
           width: size,
           height: size,
-          clipBehavior: Clip.antiAlias,
-          decoration: const BoxDecoration(shape: BoxShape.circle),
           foregroundDecoration: BoxDecoration(
-            shape: BoxShape.circle,
             border: Border.all(color: context.tones.line),
           ),
           child: switch (color) {
@@ -737,7 +731,6 @@ class PickRing extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(2),
     this.filled = false,
-    this.round = false,
     super.key,
   });
 
@@ -747,24 +740,16 @@ class PickRing extends StatelessWidget {
   final EdgeInsets padding;
   final bool filled;
 
-  /// Whether the ring is round, for a round [child]: a swatch.
-  final bool round;
-
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
-    final radius = round ? null : Corners.controlRadius;
     return InkWell(
       onTap: onTap,
-      customBorder: round
-          ? const CircleBorder()
-          : const RoundedRectangleBorder(borderRadius: Corners.controlRadius),
+      customBorder: const RoundedRectangleBorder(),
       child: Container(
         padding: padding,
         decoration: BoxDecoration(
           color: filled && selected ? tones.lift : null,
-          shape: round ? BoxShape.circle : BoxShape.rectangle,
-          borderRadius: radius,
           border: Border.all(
             color: selected ? tones.emphasis : Colors.transparent,
             width: 2,
@@ -931,7 +916,7 @@ class EmptyMessage extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: tones.muted),
+              style: TextStyle(fontSize: Lettering.small, color: tones.muted),
             ),
             if (detail case final detail?)
               Padding(
@@ -939,7 +924,10 @@ class EmptyMessage extends StatelessWidget {
                 child: SelectableText(
                   detail,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11.5, color: tones.faint),
+                  style: TextStyle(
+                    fontSize: Lettering.small,
+                    color: tones.faint,
+                  ),
                 ),
               ),
             if (actions.isNotEmpty)
@@ -967,9 +955,10 @@ class Loading extends StatelessWidget {
   Widget build(BuildContext context) => const Center(child: Busy(width: 48));
 }
 
-/// A note set apart: [child] on a rounded ground, a bar of [colour] down
-/// its side — a quotation, what a summary comes to, where a line of an
-/// answer comes from.
+/// A note set apart: [child] between hairline rules, on its [fill] if it
+/// has one, [colour] being what it is about — a quotation, what a summary
+/// comes to, where a line of an answer comes from. Its words take the
+/// colour; nothing runs down its side.
 class Callout extends StatelessWidget {
   const Callout({
     required this.colour,
@@ -991,30 +980,22 @@ class Callout extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     margin: margin,
-    decoration: BoxDecoration(color: fill, borderRadius: Corners.controlRadius),
-    child: IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Container(
-            width: 3,
-            margin: const EdgeInsets.symmetric(vertical: 4),
-            decoration: BoxDecoration(
-              color: colour,
-              borderRadius: const BorderRadius.all(Radius.circular(2)),
-            ),
-          ),
-          Expanded(
-            child: Padding(padding: padding, child: child),
-          ),
-        ],
+    padding: padding,
+    decoration: BoxDecoration(
+      color: fill,
+      border: Border.symmetric(
+        horizontal: BorderSide(color: context.tones.line),
       ),
+    ),
+    child: DefaultTextStyle.merge(
+      style: TextStyle(color: colour),
+      child: child,
     ),
   );
 }
 
-/// A small rounded button: a way back, something quick to do — [lit], a
-/// drop of the accent, where what it does stands out or is on.
+/// A small square button: a way back, something quick to do — [lit],
+/// bright, where what it does stands out or is on.
 class PillButton extends StatelessWidget {
   const PillButton(
     this.label, {
@@ -1039,8 +1020,8 @@ class PillButton extends StatelessWidget {
     final button = TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        shape: const StadiumBorder(),
-        minimumSize: const Size(0, 28),
+        shape: const RoundedRectangleBorder(),
+        minimumSize: const Size(0, 30),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         visualDensity: VisualDensity.compact,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1054,10 +1035,7 @@ class PillButton extends StatelessWidget {
             leading,
             const SizedBox(width: 6),
           ],
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-          ),
+          Text(label, style: const TextStyle(fontSize: Lettering.small)),
         ],
       ),
     );
@@ -1065,50 +1043,10 @@ class PillButton extends StatelessWidget {
   }
 }
 
-/// A drop of the accent, glowing a little in the glass: a rounded bar
-/// marking what is picked or showing — beside a row, or [Drop.under] a tab
-/// — or, as [Drop.dot], a round one marking what is open, or the mode.
-class Drop extends StatelessWidget {
-  const Drop({this.width = 3, this.height = 14, this.colour, super.key});
-
-  /// A bar along the foot of what it marks, as wide as [width].
-  const Drop.under({double width = 18, Color? colour, Key? key})
-    : this(width: width, height: 3, colour: colour, key: key);
-
-  /// A round drop, [size] across.
-  const Drop.dot({double size = 6, Color? colour, Key? key})
-    : this(width: size, height: size, colour: colour, key: key);
-
-  final double width;
-  final double height;
-
-  /// Its colour: the accent, unless it marks something of its own colour —
-  /// a mode.
-  final Color? colour;
-
-  @override
-  Widget build(BuildContext context) {
-    final colour = this.colour ?? context.tones.emphasis;
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: colour,
-        borderRadius: BorderRadius.all(
-          Radius.circular((width < height ? width : height) / 2),
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(color: colour.withValues(alpha: 0.5), blurRadius: 6),
-        ],
-      ),
-    );
-  }
-}
-
-/// A tab to show a view by: its label, the one showing marked with a drop
-/// of the accent beneath it, as the status line marks the tab showing.
-class DropTab extends StatelessWidget {
-  const DropTab(
+/// A tab to show a view by: its label, the one showing bright, the others
+/// dim, as the status line marks the tab showing.
+class ViewTab extends StatelessWidget {
+  const ViewTab(
     this.label, {
     required this.showing,
     required this.onPressed,
@@ -1124,30 +1062,12 @@ class DropTab extends StatelessWidget {
     final tones = context.tones;
     return InkWell(
       onTap: onPressed,
-      borderRadius: Corners.controlRadius,
       hoverColor: tones.veil,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 3),
-        child: IntrinsicWidth(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: showing ? tones.text : tones.muted,
-                ),
-              ),
-              const SizedBox(height: 4),
-              if (showing)
-                const Drop.under(width: double.infinity)
-              else
-                const SizedBox(height: 3),
-            ],
-          ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Text(
+          label,
+          style: Lettering.label(color: showing ? Chalk.bright : Chalk.dim),
         ),
       ),
     );

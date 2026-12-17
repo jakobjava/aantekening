@@ -75,7 +75,7 @@ void main() {
             (agents ?? FakeAgents()).launcher,
           ),
         ],
-        child: MaterialApp(theme: AppTheme.light(), home: const HomeShell()),
+        child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
       ),
     );
     await tester.pumpAndSettle();
@@ -148,7 +148,7 @@ void main() {
           preferencesProvider.overrideWith((ref) async => preferences),
         ],
         child: MaterialApp(
-          theme: AppTheme.light(),
+          theme: AppTheme.chalk(),
           home: const Scaffold(body: BinView()),
         ),
       ),

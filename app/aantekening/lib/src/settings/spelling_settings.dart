@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/motion.dart';
 import '../look/tones.dart';
@@ -91,7 +92,10 @@ class SpellingSettingsPage extends ConsumerWidget {
                       ? 'Looking for dictionaries…'
                       : 'No dictionaries yet. Download one below, or add '
                             'one from files.',
-                  style: TextStyle(fontSize: 12.5, color: tones.muted),
+                  style: TextStyle(
+                    fontSize: Lettering.small,
+                    color: tones.muted,
+                  ),
                 ),
               ),
             for (final dictionary in installed)
@@ -130,7 +134,7 @@ class SpellingSettingsPage extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         dictionary.name,
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: Lettering.body),
                       ),
                     ),
                     if (downloading.contains(dictionary.code))
@@ -164,13 +168,16 @@ class SpellingSettingsPage extends ConsumerWidget {
             if (settings.personalWords.isEmpty)
               Text(
                 'None yet.',
-                style: TextStyle(fontSize: 12.5, color: tones.muted),
+                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
               ),
             for (final word in settings.personalWords)
               Row(
                 children: <Widget>[
                   Expanded(
-                    child: Text(word, style: const TextStyle(fontSize: 13)),
+                    child: Text(
+                      word,
+                      style: const TextStyle(fontSize: Lettering.body),
+                    ),
                   ),
                   SmallButton(
                     'Remove',

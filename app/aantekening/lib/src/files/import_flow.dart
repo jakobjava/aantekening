@@ -13,9 +13,10 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../shell/library_actions.dart';
@@ -134,7 +135,7 @@ Future<void> _report(
   }
   return showAppDialog<void>(
     context: context,
-    builder: (context) => GlassDialog(
+    builder: (context) => PanelDialog(
       title: Text(outcome),
       content: SizedBox(
         width: 520,
@@ -256,7 +257,7 @@ class _ImportProgressState extends State<_ImportProgress> {
   Widget build(BuildContext context) {
     final tones = context.tones;
     final failure = _failure;
-    return GlassDialog(
+    return PanelDialog(
       title: Text('Importing from ${widget.importer.name}'),
       content: SizedBox(
         width: 420,
@@ -271,7 +272,7 @@ class _ImportProgressState extends State<_ImportProgress> {
                 _progress.$1,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5, color: tones.muted),
+                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
               ),
               const SizedBox(height: 12),
               LayoutBuilder(

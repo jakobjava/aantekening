@@ -1,5 +1,5 @@
 /// The whole window, opened in a test over a library of long names, in a
-/// window of any size, its words at any size, light or dark — and what
+/// window of any size, its words at any size — and what
 /// floats over it opened by the keys, as the person opens it.
 library;
 
@@ -88,7 +88,6 @@ Future<void> openLongLibrary(
   AantekeningStore store,
   Size window, {
   double scale = 1,
-  bool dark = false,
   PageDocument Function(String pageId)? contents,
 }) async {
   final notebook = await store.library.createNotebook(
@@ -163,9 +162,7 @@ Future<void> openLongLibrary(
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          theme: AppTheme.chalk(),
           home: const HomeShell(),
         ),
       ),

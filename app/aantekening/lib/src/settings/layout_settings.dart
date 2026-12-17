@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../editor/page_minimap.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
 import '../look/tones.dart';
@@ -74,7 +75,7 @@ class LayoutSettings extends ConsumerWidget {
                           _ => 'Moved and sized',
                         },
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: Lettering.small,
                           color: context.tones.muted,
                         ),
                       ),

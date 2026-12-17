@@ -1167,10 +1167,9 @@ class SelectionPainter extends CustomPainter {
         viewport.toScreen(Offset(band.left, band.top)),
         viewport.toScreen(Offset(band.right, band.bottom)),
       );
-      final rounded = RRect.fromRectAndRadius(rect, const Radius.circular(4));
       canvas
-        ..drawRRect(rounded, within)
-        ..drawRRect(rounded, outline);
+        ..drawRect(rect, within)
+        ..drawRect(rect, outline);
     }
 
     if (lasso?.value case final lasso?) {

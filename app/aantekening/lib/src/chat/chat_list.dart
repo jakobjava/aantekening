@@ -11,9 +11,10 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/marks.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import 'kept_chats.dart';
@@ -68,7 +69,7 @@ class _ChatListState extends ConsumerState<ChatList> {
       child: SizedBox(
         width: 480,
         height: math.min(600, MediaQuery.sizeOf(context).height - 80),
-        child: Glass(
+        child: Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -79,7 +80,7 @@ class _ChatListState extends ConsumerState<ChatList> {
                   controller: _query,
                   autofocus: true,
                   onChanged: (_) => setState(() {}),
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: Lettering.body),
                   decoration: const InputDecoration(
                     hintText: 'Find a chat by its words',
                     isDense: true,
@@ -114,7 +115,10 @@ class _ChatListState extends ConsumerState<ChatList> {
                               : _query.text.trim().isEmpty && _notebook == null
                               ? 'No chats are kept yet.'
                               : 'No chat is about that.',
-                          style: TextStyle(fontSize: 13, color: tones.faint),
+                          style: TextStyle(
+                            fontSize: Lettering.body,
+                            color: tones.faint,
+                          ),
                         ),
                       )
                     : ListView.builder(
@@ -142,7 +146,7 @@ class _ChatListState extends ConsumerState<ChatList> {
                                 if (where.isNotEmpty) where.join(', '),
                               ].join(' · '),
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: Lettering.small,
                                 color: tones.muted,
                               ),
                             ),

@@ -4,9 +4,9 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../look/appearance.dart';
-import '../look/glass.dart';
+import '../look/chalk.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 
 /// Asks for LaTeX — as many lines of it as there are, a whole document
@@ -48,7 +48,7 @@ class _LatexDialogState extends State<_LatexDialog> {
         const SingleActivator(LogicalKeyboardKey.numpadEnter, control: true):
             _insert,
       },
-      child: GlassDialog(
+      child: PanelDialog(
         title: const Text('Insert LaTeX'),
         content: SizedBox(
           width: 560,
@@ -62,7 +62,7 @@ class _LatexDialogState extends State<_LatexDialog> {
                 'lists, tables and TikZ pictures. Commands defined with '
                 '\\newcommand are written out; physics, mhchem and siunitx '
                 'are read. What is brought in stays LaTeX.',
-                style: TextStyle(fontSize: 12, color: tones.muted),
+                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -71,9 +71,9 @@ class _LatexDialogState extends State<_LatexDialog> {
                 minLines: 12,
                 maxLines: 20,
                 keyboardType: TextInputType.multiline,
-                style: TextStyle(
-                  fontFamily: InterfaceFont.mono.family,
-                  fontSize: 13,
+                style: const TextStyle(
+                  fontFamily: Lettering.mono,
+                  fontSize: Lettering.body,
                 ),
                 decoration: const InputDecoration(
                   hintText:

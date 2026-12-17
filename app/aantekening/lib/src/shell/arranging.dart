@@ -8,8 +8,8 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-import '../look/controls.dart';
-import '../look/glass.dart';
+import '../look/chalk.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import 'library_menu.dart';
 
@@ -87,7 +87,10 @@ class _ArrangeableRowState<T extends TreeNode>
                 top: above ? 0 : null,
                 bottom: above ? null : 0,
                 child: const IgnorePointer(
-                  child: Drop.under(width: double.infinity),
+                  child: ColoredBox(
+                    color: Chalk.bright,
+                    child: SizedBox(height: 2),
+                  ),
                 ),
               ),
           ],
@@ -207,7 +210,7 @@ class _DropIntoRowState<T extends TreeNode> extends State<DropIntoRow<T>> {
               decoration: BoxDecoration(
                 color: emphasis.withValues(alpha: 0.12),
                 border: Border.all(color: emphasis, width: 1.5),
-                borderRadius: Corners.controlRadius,
+                borderRadius: BorderRadius.zero,
               ),
               child: widget.child,
             ),
@@ -223,8 +226,7 @@ class _Carried extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => Glass(
-    borderRadius: Corners.controlRadius,
+  Widget build(BuildContext context) => Panel(
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 260),
       child: Padding(
@@ -233,7 +235,7 @@ class _Carried extends StatelessWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 13, color: context.tones.text),
+          style: TextStyle(fontSize: Lettering.body, color: context.tones.text),
         ),
       ),
     ),

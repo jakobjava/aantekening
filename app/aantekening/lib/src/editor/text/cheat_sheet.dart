@@ -6,7 +6,7 @@ import 'package:aantekening_math/aantekening_math.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../look/appearance.dart';
+import '../../look/chalk.dart';
 import '../../look/controls.dart';
 import '../../look/floating_pane.dart';
 import '../../look/marks.dart';
@@ -87,7 +87,10 @@ class CheatSheet extends ConsumerWidget {
                       onInsert == null
                           ? 'What to type'
                           : 'What to type; click one to write it',
-                      style: TextStyle(fontSize: 11.5, color: tones.muted),
+                      style: TextStyle(
+                        fontSize: Lettering.small,
+                        color: tones.muted,
+                      ),
                     ),
                   ),
                 ],
@@ -134,10 +137,7 @@ class _CentringNote extends StatelessWidget {
             const TextSpan(text: 'End a formula alone on its line with '),
             TextSpan(
               text: FormulaSource.centreMark,
-              style: TextStyle(
-                fontFamily: InterfaceFont.mono.family,
-                color: tones.text,
-              ),
+              style: TextStyle(fontFamily: Lettering.mono, color: tones.text),
             ),
             const TextSpan(
               text:
@@ -146,7 +146,11 @@ class _CentringNote extends StatelessWidget {
             ),
           ],
         ),
-        style: TextStyle(fontSize: 12, height: 1.4, color: tones.muted),
+        style: TextStyle(
+          fontSize: Lettering.small,
+          height: 1.4,
+          color: tones.muted,
+        ),
       ),
     );
   }
@@ -202,14 +206,17 @@ class _ExampleRow extends StatelessWidget {
                   Text(
                     typed,
                     style: TextStyle(
-                      fontFamily: InterfaceFont.mono.family,
-                      fontSize: 12.5,
+                      fontFamily: Lettering.mono,
+                      fontSize: Lettering.small,
                       color: tones.text,
                     ),
                   ),
                   Text(
                     example.meaning,
-                    style: TextStyle(fontSize: 11, color: tones.muted),
+                    style: TextStyle(
+                      fontSize: Lettering.small,
+                      color: tones.muted,
+                    ),
                   ),
                 ],
               ),
@@ -222,7 +229,10 @@ class _ExampleRow extends StatelessWidget {
                 child: MathView(
                   source: example.latex,
                   mode: MathMode.latex,
-                  textStyle: TextStyle(fontSize: 15, color: tones.text),
+                  textStyle: TextStyle(
+                    fontSize: Lettering.body,
+                    color: tones.text,
+                  ),
                 ),
               ),
             ),

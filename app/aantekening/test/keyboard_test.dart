@@ -5,7 +5,6 @@ import 'package:aantekening/src/commands/key_chord.dart';
 import 'package:aantekening/src/commands/shortcuts.dart';
 import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
-import 'package:aantekening/src/look/appearance.dart';
 import 'package:aantekening/src/look/chooser.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
@@ -72,7 +71,7 @@ void main() {
           storeProvider.overrideWith((ref) async => store),
           preferencesProvider.overrideWith((ref) async => preferences),
         ],
-        child: MaterialApp(theme: AppTheme.light(), home: const HomeShell()),
+        child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
       ),
     );
     await tester.pumpAndSettle();
@@ -448,13 +447,5 @@ void main() {
     expect((preferences['shortcuts']! as Map)[AppCommand.newTab.name], <String>[
       ctrlK.encode(),
     ]);
-  });
-
-  testWidgets('light and dark switch from the keyboard', (tester) async {
-    final container = await open(tester);
-    await press(tester, LogicalKeyboardKey.keyD, control: true, shift: true);
-    await tester.pumpAndSettle();
-    expect(container.read(appearanceProvider).mode, ThemeMode.dark);
-    expect(preferences['appearance'], isNotNull);
   });
 }

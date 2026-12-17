@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../editor/text/formula_preamble.dart';
 import '../editor/text/formula_window.dart';
-import '../look/appearance.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/tones.dart';
 import 'settings_view.dart';
@@ -70,7 +70,7 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
                   const SizedBox(width: 12),
                   Text(
                     '${window.opensPast} characters',
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: Lettering.small),
                   ),
                 ],
               ),
@@ -91,9 +91,9 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
               minLines: 8,
               maxLines: 16,
               keyboardType: TextInputType.multiline,
-              style: TextStyle(
-                fontFamily: InterfaceFont.mono.family,
-                fontSize: 13,
+              style: const TextStyle(
+                fontFamily: Lettering.mono,
+                fontSize: Lettering.body,
               ),
               decoration: const InputDecoration(
                 hintText:
@@ -108,7 +108,10 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   'Not read, being neither a command nor a style: $leftOver',
-                  style: TextStyle(fontSize: 12, color: tones.muted),
+                  style: TextStyle(
+                    fontSize: Lettering.small,
+                    color: tones.muted,
+                  ),
                 ),
               ),
           ],

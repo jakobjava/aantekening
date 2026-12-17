@@ -4,7 +4,6 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'look/icons.dart';
 import 'modes/key_guide.dart';
 import 'modes/mode_keys.dart';
 
@@ -16,14 +15,10 @@ class MenuCommand {
     this.onSelected, {
     this.shortcut,
     this.checked = false,
-    this.icon,
   });
 
   final String label;
   final VoidCallback? onSelected;
-
-  /// Drawn before its label, where it has one.
-  final AppIcon? icon;
 
   /// Its keys elsewhere, as a tooltip names them: "Ctrl+C".
   final String? shortcut;
@@ -94,20 +89,9 @@ KeyLayer commandLayer(
                 command.label,
                 run: run,
                 checked: command.checked ? true : null,
-                preview: command.icon == null
-                    ? null
-                    : AppIconView(command.icon!, size: 14),
               )
             else
-              KeyAction(
-                '·',
-                command.label,
-                run: () {},
-                enabled: false,
-                preview: command.icon == null
-                    ? null
-                    : AppIconView(command.icon!, size: 14),
-              ),
+              KeyAction('·', command.label, run: () {}, enabled: false),
         ]),
     if (extras.isNotEmpty) KeyGroup(extras),
   ]);

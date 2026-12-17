@@ -119,7 +119,8 @@ class _PageScrollbarState extends State<PageScrollbar> {
         child: RepaintBoundary(
           child: TweenAnimationBuilder<double>(
             tween: Tween<double>(end: thumb),
-            duration: const Duration(milliseconds: 120),
+            // At once, as nothing in the app glides.
+            duration: Duration.zero,
             builder: (context, width, _) => CustomPaint(
               size: _axis == Axis.vertical
                   ? const Size.fromWidth(PageScrollbar.thickness)
@@ -127,8 +128,9 @@ class _PageScrollbarState extends State<PageScrollbar> {
               painter: _ScrollbarPainter(
                 controller: widget.controller,
                 axis: _axis,
-                // In the accent, where there is one, or the text's colour.
-                colour: scheme.primary,
+                // In the theme's outline: dim, and seen on the white paper
+                // as on the board.
+                colour: scheme.outline,
                 width: width,
               ),
             ),
@@ -183,17 +185,14 @@ class _ScrollbarPainter extends CustomPainter {
     if (span.lengthFraction >= 1 && span.start <= 0) return;
     final vertical = axis == Axis.vertical;
     final along = thumbOf(span, vertical ? size.height : size.width);
-    // Along the far edge, rounded at its ends.
+    // Along the far edge, square.
     const edge = 2.0;
     final across = vertical ? size.width : size.height;
     final from = across - edge - width;
     final rect = vertical
         ? Rect.fromLTRB(from, along.start, from + width, along.end)
         : Rect.fromLTRB(along.start, from, along.end, from + width);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(width / 2)),
-      Paint()..color = colour,
-    );
+    canvas.drawRect(rect, Paint()..color = colour);
   }
 
   @override

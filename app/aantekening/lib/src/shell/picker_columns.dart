@@ -150,7 +150,7 @@ class _Views extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     for (final each in PickerView.values)
-                      DropTab(
+                      ViewTab(
                         each.label,
                         showing: each == view,
                         onPressed: () => onShow(each),
@@ -256,7 +256,10 @@ class _ColumnView extends ConsumerWidget {
                   padding: const EdgeInsets.all(14),
                   child: Text(
                     empty,
-                    style: TextStyle(fontSize: 12.5, color: tones.faint),
+                    style: TextStyle(
+                      fontSize: Lettering.small,
+                      color: tones.faint,
+                    ),
                   ),
                 )
               : CursorList(
@@ -351,7 +354,7 @@ class _PickerRow extends StatelessWidget {
   final VoidCallback onMenu;
   final VoidCallback onFold;
 
-  static const double height = 28;
+  static const double height = 30;
 
   @override
   Widget build(BuildContext context) {
@@ -371,26 +374,24 @@ class _PickerRow extends StatelessWidget {
             : cursor
             ? tones.veil
             : Colors.transparent,
-        borderRadius: Corners.controlRadius,
+        borderRadius: BorderRadius.zero,
         child: InkWell(
-          borderRadius: Corners.controlRadius,
+          borderRadius: BorderRadius.zero,
           hoverColor: tones.veil,
           onTap: onTap,
           onSecondaryTap: onMenu,
           onLongPress: onMenu,
           child: Row(
             children: <Widget>[
-              // The cursor, a drop of the accent along the edge; what the
-              // tab has open, a round one.
+              // The cursor is the row raised and bright; what the tab has
+              // open, a point before it.
               SizedBox(
                 width: 12,
-                child: Center(
-                  child: lit
-                      ? const Drop()
-                      : open
-                      ? const Drop.dot(size: 5)
-                      : null,
-                ),
+                child: open
+                    ? const Center(
+                        child: Text('·', style: TextStyle(color: Chalk.dim)),
+                      )
+                    : null,
               ),
               SizedBox(width: place.depth * 14.0),
               SizedBox(
@@ -415,19 +416,16 @@ class _PickerRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: lit || open ? FontWeight.w600 : FontWeight.w400,
-                    color: tones.text,
+                    fontSize: Lettering.body,
+                    fontWeight: open ? FontWeight.w600 : FontWeight.w400,
+                    color: lit ? tones.emphasis : tones.text,
                   ),
                 ),
               ),
               if (node case final FileRef file)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: Text(
-                    fileKind(file),
-                    style: TextStyle(fontSize: 10.5, color: tones.faint),
-                  ),
+                  child: Text(fileKind(file), style: Lettering.label()),
                 )
               else if (node is! PageRef)
                 Padding(
@@ -497,7 +495,10 @@ class _Footer extends StatelessWidget {
                     called ?? action.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: tones.muted),
+                    style: TextStyle(
+                      fontSize: Lettering.small,
+                      color: tones.muted,
+                    ),
                   ),
                 ),
               ],

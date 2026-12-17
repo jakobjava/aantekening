@@ -16,13 +16,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../editor/text/formula_source.dart';
 import '../editor/text/math_syntax.dart';
 import '../editor/trackpad.dart';
-import '../look/appearance.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
-import '../look/glass.dart';
-import '../look/icons.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 
@@ -488,7 +487,7 @@ class _PlotterState extends ConsumerState<Plotter> {
           math.max(0, (area.height - size.height) / 3),
         ),
         minSize: const Size(520, 320),
-        child: Glass(
+        child: Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -636,9 +635,6 @@ class _PlotterState extends ConsumerState<Plotter> {
                     VerticalDivider(width: 1, color: tones.glassRim),
                     Expanded(
                       child: ClipRRect(
-                        borderRadius: const BorderRadius.only(
-                          bottomRight: Radius.circular(Corners.panel),
-                        ),
                         child: Stack(
                           fit: StackFit.expand,
                           children: <Widget>[
@@ -659,9 +655,9 @@ class _PlotterState extends ConsumerState<Plotter> {
                                 trackpadPanScale: _trackpadPanScale,
                                 touchpadFingers: touchpadFingers,
                                 controller: _space,
-                                labelStyle: TextStyle(
-                                  fontFamily: InterfaceFont.mono.family,
-                                  fontSize: 11.5,
+                                labelStyle: const TextStyle(
+                                  fontFamily: Lettering.mono,
+                                  fontSize: Lettering.small,
                                 ),
                               )
                             else
@@ -673,9 +669,9 @@ class _PlotterState extends ConsumerState<Plotter> {
                                 trackpadPanScale: _trackpadPanScale,
                                 touchpadFingers: touchpadFingers,
                                 controller: _view,
-                                readoutStyle: TextStyle(
-                                  fontFamily: InterfaceFont.mono.family,
-                                  fontSize: 12.5,
+                                readoutStyle: const TextStyle(
+                                  fontFamily: Lettering.mono,
+                                  fontSize: Lettering.small,
                                 ),
                               ),
                             Positioned(
@@ -894,7 +890,7 @@ class _PlotRowState extends State<_PlotRow> {
     final error = item?.kind == PlotKind.error ? item?.error : null;
     final slider = widget.slider;
     final editing = _editing;
-    final mono = InterfaceFont.mono.family;
+    final mono = Lettering.mono;
     final field = CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.enter): widget.onEnter,
@@ -918,7 +914,11 @@ class _PlotRowState extends State<_PlotRow> {
           focusNode: widget.focusNode,
           autofocus: widget.autofocus,
           onChanged: _typed,
-          style: TextStyle(fontFamily: mono, fontSize: 15, height: 1.4),
+          style: TextStyle(
+            fontFamily: mono,
+            fontSize: Lettering.body,
+            height: 1.4,
+          ),
           decoration: const InputDecoration.collapsed(hintText: null),
         ),
       ),
@@ -936,7 +936,7 @@ class _PlotRowState extends State<_PlotRow> {
                 child: MathView(
                   source: entry.latex,
                   mode: MathMode.latex,
-                  textStyle: TextStyle(fontSize: 21, color: tones.text),
+                  textStyle: TextStyle(fontSize: 24, color: tones.text),
                 ),
               ),
       ),
@@ -991,7 +991,7 @@ class _PlotRowState extends State<_PlotRow> {
                                 '= ${plotResult(result)}',
                                 style: TextStyle(
                                   fontFamily: mono,
-                                  fontSize: 17,
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w600,
                                   color: tones.text,
                                 ),
@@ -1007,7 +1007,7 @@ class _PlotRowState extends State<_PlotRow> {
                                 source: '= $worked',
                                 mode: MathMode.latex,
                                 textStyle: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: 20,
                                   color: tones.text,
                                 ),
                               ),
@@ -1019,7 +1019,7 @@ class _PlotRowState extends State<_PlotRow> {
                             child: Text(
                               error,
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: Lettering.small,
                                 color: tones.emphasis,
                               ),
                             ),
@@ -1062,8 +1062,8 @@ class _PlotRowState extends State<_PlotRow> {
     final value = widget.sliderValue ?? 1;
     final span = slider.max - slider.min;
     final small = TextStyle(
-      fontFamily: InterfaceFont.mono.family,
-      fontSize: 11,
+      fontFamily: Lettering.mono,
+      fontSize: Lettering.small,
       color: tones.muted,
     );
     return Padding(
@@ -1127,7 +1127,6 @@ class _Gutter extends StatelessWidget {
                 width: 18,
                 height: 18,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
                   color: hidden ? null : color,
                   border: Border.all(color: color, width: 2.5),
                 ),
@@ -1156,7 +1155,10 @@ class _Missing extends StatelessWidget {
       children: <Widget>[
         Text(
           'Sliders:',
-          style: TextStyle(fontSize: 12, color: context.tones.muted),
+          style: TextStyle(
+            fontSize: Lettering.small,
+            color: context.tones.muted,
+          ),
         ),
         for (final name in names)
           SmallButton(
@@ -1196,8 +1198,8 @@ class _NewRow extends StatelessWidget {
             Text(
               'Enter',
               style: TextStyle(
-                fontFamily: InterfaceFont.mono.family,
-                fontSize: 11,
+                fontFamily: Lettering.serif,
+                fontSize: Lettering.small,
                 color: tones.muted,
               ),
             ),
@@ -1228,7 +1230,8 @@ class _ZoomControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const ink = Color(0xFF333333);
-    Widget button(AppIcon icon, String tooltip, VoidCallback onPressed) =>
+    // Words and signs of the type, not icons (ADR 61).
+    Widget button(String sign, String tooltip, VoidCallback onPressed) =>
         IconButton(
           tooltip: tooltip,
           onPressed: onPressed,
@@ -1237,32 +1240,32 @@ class _ZoomControls extends StatelessWidget {
             fixedSize: const Size.square(34),
             shape: const RoundedRectangleBorder(),
           ),
-          icon: AppIconView(icon, color: ink),
+          icon: Text(
+            sign,
+            style: const TextStyle(
+              fontFamily: Lettering.serif,
+              fontSize: Lettering.body,
+              height: 1,
+              color: ink,
+            ),
+          ),
         );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: const Color(0x33000000)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            button(AppIcon.zoomIn, 'Zoom in  (Ctrl and scroll)', onIn),
+            button('+', 'Zoom in  (Ctrl and scroll)', onIn),
             const SizedBox(width: 34, child: Divider(height: 1)),
-            button(AppIcon.zoomOut, 'Zoom out', onOut),
+            button('−', 'Zoom out', onOut),
             const SizedBox(width: 34, child: Divider(height: 1)),
             button(
-              AppIcon.fitPage,
+              'all',
               inSpace
                   ? 'Whole view: −5 to 5 each way, from the front'
                   : 'Whole view: −10 to 10 across',
@@ -1327,23 +1330,19 @@ class _Notation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mono = InterfaceFont.mono.family;
+    final mono = Lettering.mono;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: const Color(0x33000000)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x1F000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
       ),
       child: DefaultTextStyle(
-        style: const TextStyle(fontSize: 12.5, color: Color(0xFF222222)),
+        style: const TextStyle(
+          fontSize: Lettering.small,
+          color: Color(0xFF222222),
+        ),
         child: Table(
           defaultColumnWidth: const IntrinsicColumnWidth(),
           children: <TableRow>[

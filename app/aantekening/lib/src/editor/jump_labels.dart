@@ -4,7 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../look/appearance.dart';
+import '../look/chalk.dart';
 import '../modes/key_catch.dart';
 import '../modes/mode_keys.dart';
 
@@ -126,14 +126,8 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    // A drop of the mode's colour, glowing a little.
-    decoration: BoxDecoration(
-      color: colour,
-      borderRadius: const BorderRadius.all(Radius.circular(9)),
-      boxShadow: <BoxShadow>[
-        BoxShadow(color: colour.withValues(alpha: 0.5), blurRadius: 6),
-      ],
-    ),
+    // A square of the mode's colour.
+    decoration: BoxDecoration(color: colour),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       child: Text.rich(
@@ -147,10 +141,11 @@ class _Label extends StatelessWidget {
           ],
         ),
         style: TextStyle(
-          fontFamily: InterfaceFont.mono.family,
-          fontSize: 12,
+          fontFamily: Lettering.serif,
+          fontSize: Lettering.small,
           height: 1.1,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
+          fontFeatures: Lettering.lining,
           color: on,
         ),
       ),

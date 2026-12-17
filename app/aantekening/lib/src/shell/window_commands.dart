@@ -16,7 +16,6 @@ import '../editor/page_minimap.dart';
 import '../files/backup_settings.dart';
 import '../files/bin_view.dart';
 import '../files/pdf_export.dart';
-import '../look/appearance.dart';
 import '../providers.dart';
 import '../search/search_line.dart';
 import '../settings/settings_view.dart';
@@ -202,11 +201,6 @@ Map<AppCommand, CommandAction> windowCommands(
     ),
     AppCommand.agentChanges: CommandAction(
       () => ref.read(agentOverlayProvider.notifier).toggle(),
-    ),
-    AppCommand.toggleDark: CommandAction(
-      () => ref
-          .read(appearanceProvider.notifier)
-          .toggleBrightness(Theme.of(context).brightness),
     ),
     AppCommand.spelling: CommandAction(() {
       final spelling = ref.read(spellingProvider);

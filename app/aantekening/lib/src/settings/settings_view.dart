@@ -8,12 +8,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
-import '../look/glass.dart';
-import '../look/icons.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import 'about_settings.dart';
 import 'appearance_settings.dart';
@@ -26,36 +26,22 @@ import 'spelling_settings.dart';
 
 /// A page of the settings.
 enum SettingsPage {
-  appearance(
-    'Appearance',
-    'Light and dark, colours, typeface and size',
-    AppIcon.appearance,
-  ),
-  layout('Layout', 'The status line and the page', AppIcon.layout),
-  pen('Pen', 'Smoothing, its buttons, and shapes', AppIcon.pen),
-  keyboard('Keyboard', 'Every shortcut, and changing them', AppIcon.keyboard),
+  appearance('Appearance', 'The size of everything'),
+  layout('Layout', 'The status line and the page'),
+  pen('Pen', 'Smoothing, its buttons, and shapes'),
+  keyboard('Keyboard', 'Every shortcut, and changing them'),
   formulas(
     'Formulas',
     'When a source gets a window; your own commands and TikZ styles',
-    AppIcon.latex,
   ),
-  spelling(
-    'Spelling',
-    'Languages, dictionaries and your own words',
-    AppIcon.spelling,
-  ),
-  files(
-    'Files',
-    'Where your notes are, backups, the bin, import and export',
-    AppIcon.folder,
-  ),
-  about('About', 'What the app is', AppIcon.about);
+  spelling('Spelling', 'Languages, dictionaries and your own words'),
+  files('Files', 'Where your notes are, backups, the bin, import and export'),
+  about('About', 'What the app is');
 
-  const SettingsPage(this.label, this.description, this.icon);
+  const SettingsPage(this.label, this.description);
 
   final String label;
   final String description;
-  final AppIcon icon;
 }
 
 /// Opens the settings at [page], over the window.
@@ -112,7 +98,7 @@ class _SettingsViewState extends State<SettingsView> {
               (area.height - size.height) / 2,
             ),
             minSize: const Size(420, 320),
-            child: Glass(
+            child: Panel(
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final narrow = constraints.maxWidth < 640;
@@ -210,11 +196,6 @@ class _PageList extends StatelessWidget {
         RowTile(
           selected: each == page,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-          leading: AppIconView(
-            each.icon,
-            size: 15,
-            color: each == page ? context.tones.text : context.tones.muted,
-          ),
           title: Text(each.label),
           onTap: () => onPicked(each),
         ),
@@ -256,7 +237,7 @@ class _PageBody extends StatelessWidget {
       const SizedBox(height: 4),
       Text(
         page.description,
-        style: TextStyle(fontSize: 13, color: context.tones.muted),
+        style: TextStyle(fontSize: Lettering.body, color: context.tones.muted),
       ),
       const SizedBox(height: 18),
       switch (page) {
@@ -312,7 +293,7 @@ class SettingsSection extends StatelessWidget {
               child: Text(
                 description,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: Lettering.small,
                   height: 1.45,
                   color: tones.muted,
                 ),
@@ -355,13 +336,16 @@ class SettingRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(label, style: const TextStyle(fontSize: 13)),
+                Text(label, style: const TextStyle(fontSize: Lettering.body)),
                 if (description case final description?)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       description,
-                      style: TextStyle(fontSize: 11.5, color: tones.muted),
+                      style: TextStyle(
+                        fontSize: Lettering.small,
+                        color: tones.muted,
+                      ),
                     ),
                   ),
               ],

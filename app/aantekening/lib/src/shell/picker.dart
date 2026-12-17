@@ -18,13 +18,13 @@ import '../command_menu.dart';
 import '../files/bin_view.dart';
 import '../files/section_files.dart';
 import '../graph/graph_panel.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
 import '../look/floating_pane.dart';
-import '../look/glass.dart';
-import '../look/icons.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../modes/key_catch.dart';
 import '../modes/key_guide.dart';
@@ -243,7 +243,7 @@ class _PickerState extends ConsumerState<Picker> {
           math.max(0, area.height * 0.12 - 24),
         ),
         minSize: const Size(360, 200),
-        child: Glass(
+        child: Panel(
           child: Builder(
             builder: (context) => Column(
               mainAxisSize: MainAxisSize.min,

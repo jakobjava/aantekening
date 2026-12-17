@@ -9,12 +9,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../look/appearance.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
-import '../look/glass.dart';
 import '../look/marks.dart';
-import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/steady_size.dart';
 import '../look/tones.dart';
 import 'key_catch.dart';
@@ -201,10 +200,7 @@ class _GuideView extends StatefulWidget {
   State<_GuideView> createState() => _GuideViewState();
 }
 
-class _GuideViewState extends State<_GuideView>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _shown = AnimationController(vsync: this);
-
+class _GuideViewState extends State<_GuideView> {
   _Guide get _guide => widget.guide;
 
   @override
@@ -214,73 +210,55 @@ class _GuideViewState extends State<_GuideView>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _shown.duration = context.motion.of(Motion.settle);
-    if (_guide.shown) unawaited(_shown.forward());
-  }
-
-  @override
   void dispose() {
     _guide
       ..removeListener(_changed)
       .._lost();
-    _shown.dispose();
     super.dispose();
   }
 
   void _changed() {
-    if (!mounted) return;
-    if (_guide.shown && _shown.status == AnimationStatus.dismissed) {
-      unawaited(_shown.forward());
-    }
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _shown,
-    builder: (context, pane) => _shown.value == 0
-        ? const SizedBox.shrink()
-        : Stack(
-            children: <Widget>[
-              // A click elsewhere closes it.
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _guide.close,
-                  onSecondaryTap: _guide.close,
-                ),
-              ),
-              pane!,
-            ],
+  Widget build(BuildContext context) {
+    // It is there at once, or not at all.
+    if (!_guide.shown) return const SizedBox.shrink();
+    return Stack(
+      children: <Widget>[
+        // A click elsewhere closes it.
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _guide.close,
+            onSecondaryTap: _guide.close,
           ),
-    // Clear of the window's edges, wherever it is moved.
-    child: Padding(
-      padding: const EdgeInsets.all(10),
-      child: FloatingPane(
-        pane: Pane.menu,
-        natural: BoxConstraints.loose,
-        position: _middle,
-        minSize: const Size(180, 120),
-        child: FloatingIn(
-          animation: _shown,
-          alignment: Alignment.topCenter,
-          child: Glass(
-            // As large as the largest layer opened in it, so going from one
-            // to another it holds still.
-            child: SteadySize(
-              child: _GuidePane(
-                trail: _guide.trail,
-                layer: _guide.layer,
-                onTake: _guide.take,
+        ),
+        // Clear of the window's edges, wherever it is moved.
+        Padding(
+          padding: const EdgeInsets.all(10),
+          child: FloatingPane(
+            pane: Pane.menu,
+            natural: BoxConstraints.loose,
+            position: _middle,
+            minSize: const Size(180, 120),
+            child: Panel(
+              // As large as the largest layer opened in it, so going from
+              // one to another it holds still.
+              child: SteadySize(
+                child: _GuidePane(
+                  trail: _guide.trail,
+                  layer: _guide.layer,
+                  onTake: _guide.take,
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ),
-  );
+      ],
+    );
+  }
 }
 
 /// Where the guide goes by itself: in the middle of the window, its top
@@ -380,7 +358,7 @@ class _GuidePane extends StatelessWidget {
                   child: Text(
                     layer.title,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: Lettering.body,
                       fontWeight: FontWeight.w700,
                       color: tones.text,
                     ),
@@ -501,7 +479,7 @@ class _GuidePane extends StatelessWidget {
   }
 }
 
-/// A key, drawn as a key cap: in the accent, for one that opens more.
+/// A key, named in the serif: in blue, for one that opens more.
 class KeyCap extends StatelessWidget {
   const KeyCap(
     this.label, {
@@ -525,28 +503,23 @@ class KeyCap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
-    final colour = accented ? tones.emphasis : tones.text;
-    // The caps are all of the glass; those that open more say so in the
-    // accent alone.
+    // A key is its name, in the serif, as basis names keys: no cap drawn
+    // round it. One that opens more is a place, and in the places' blue.
+    final colour = accented ? Chalk.blue : tones.emphasis;
     return Container(
       constraints: const BoxConstraints(minWidth: 20),
-      height: 20,
-      padding: const EdgeInsets.symmetric(horizontal: 5),
+      height: 21,
+      padding: const EdgeInsets.symmetric(horizontal: 3),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: tones.lift,
-        border: Border.all(color: tones.glassRim),
-        borderRadius: Corners.smallRadius,
-      ),
       child: Text(
         _shown[label] ?? label,
         maxLines: 1,
         softWrap: false,
         style: TextStyle(
-          fontFamily: InterfaceFont.mono.family,
-          fontSize: 11,
+          fontFamily: Lettering.serif,
+          fontSize: Lettering.small,
           height: 1,
-          fontWeight: FontWeight.w600,
+          fontFeatures: Lettering.lining,
           color: enabled ? colour : tones.faint,
         ),
       ),
@@ -571,7 +544,7 @@ class KeyGuideRow extends StatelessWidget {
       opacity: enabled ? 1 : 0.4,
       child: InkWell(
         onTap: enabled ? onTap : null,
-        borderRadius: Corners.controlRadius,
+        borderRadius: BorderRadius.zero,
         hoverColor: tones.veil,
         child: SizedBox(
           height: 26,
@@ -601,7 +574,7 @@ class KeyGuideRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: Lettering.small,
                       fontWeight: opens ? FontWeight.w600 : FontWeight.w400,
                       color: tones.text,
                     ),
@@ -642,7 +615,7 @@ class _Tile extends StatelessWidget {
       waitDuration: const Duration(milliseconds: 600),
       child: InkWell(
         onTap: action.enabled ? onTap : null,
-        borderRadius: Corners.controlRadius,
+        borderRadius: BorderRadius.zero,
         hoverColor: tones.veil,
         child: Container(
           width: width,
@@ -653,7 +626,7 @@ class _Tile extends StatelessWidget {
             border: checked
                 ? Border.all(color: tones.emphasis, width: 1.5)
                 : null,
-            borderRadius: Corners.controlRadius,
+            borderRadius: BorderRadius.zero,
           ),
           child: Stack(
             children: <Widget>[
@@ -669,10 +642,10 @@ class _Tile extends StatelessWidget {
                 child: Text(
                   action.key,
                   style: TextStyle(
-                    fontFamily: InterfaceFont.mono.family,
-                    fontSize: 10,
+                    fontFamily: Lettering.serif,
+                    fontSize: Lettering.small,
                     height: 1,
-                    fontWeight: FontWeight.w700,
+                    fontFeatures: Lettering.lining,
                     color: checked ? tones.emphasis : tones.muted,
                   ),
                 ),

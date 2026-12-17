@@ -47,7 +47,8 @@ thousands of pages instant.
   timeline of every page and a graph of it all.
 - **Worked from the keyboard.** Modes as in vim — normal, insert, draw
   and select — and a menu a key away that shows what every key does.
-  Nothing but the page and a line of glass until something is asked for.
+  Nothing but the page and a line of the board until something is asked
+  for.
 - **Fast to navigate.** Ranked full-text search with the matches marked on
   the page. Ctrl+P jumps anywhere; Ctrl+Shift+P runs any command.
 - **Safe with your notes.** Files are written whole or not at all. A clash
@@ -72,8 +73,9 @@ thousands of pages instant.
   (`.xopp`), with their layout, formatting, handwriting and equations; LaTeX
   documents (`.tex`), or LaTeX pasted in, as text and typeset formulas, with
   TikZ pictures, physics, mhchem and siunitx.
-- **Calm to look at.** Light and dark, one accent colour, and no animations:
-  everything appears at once.
+- **Calm to look at.** Set as a sway desktop in its chalk look: a dark
+  board round white paper, Libertinus, a few colours each with one job,
+  square corners, no icons and no animations — everything appears at once.
 
 For how to use it, including shortcuts, formula syntax and connecting an
 agent, see [docs/using.md](docs/using.md).
@@ -194,7 +196,8 @@ Riverpod, `pdfrx` and `pdfrx_engine`, `archive`, `image` and `xml` (MIT), `flutt
 (MIT/Apache-2.0), PDFium (BSD-3/Apache-2.0), and `file_selector`, `http`,
 `path`, `crypto`, `path_provider` and `url_launcher` (BSD-3), and
 `desktop_drop` (Apache-2.0). The fonts it
-brings — IBM Plex, Carlito, and Inconsolata set to Consolas's measure — are
+brings — Libertinus, IBM Plex, Carlito, and Inconsolata set to Consolas's
+measure — are
 under the SIL Open Font Licence.
 
 `aantekening_spell` is largely a port of [Hunspell](https://hunspell.github.io)

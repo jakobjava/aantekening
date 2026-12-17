@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/material.dart';
 
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
 import '../look/tones.dart';
@@ -65,7 +66,7 @@ class TimelineView extends StatelessWidget {
   final VoidCallback onOrder;
 
   /// How tall a row is, before larger words make it taller.
-  static const double rowHeight = 46;
+  static const double rowHeight = 56;
 
   /// How tall the timeline is, but for its rows: the tags along its top.
   static const double chrome = 44;
@@ -128,7 +129,10 @@ class TimelineView extends StatelessWidget {
                     tag == null
                         ? 'No pages yet'
                         : 'No page is tagged #$tag — # on a page tags it',
-                    style: TextStyle(fontSize: 12.5, color: tones.faint),
+                    style: TextStyle(
+                      fontSize: Lettering.small,
+                      color: tones.faint,
+                    ),
                   ),
                 )
               : LayoutBuilder(
@@ -315,7 +319,10 @@ class _TimelineRowView extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.end,
-                        style: TextStyle(fontSize: 11.5, color: tones.muted),
+                        style: TextStyle(
+                          fontSize: Lettering.small,
+                          color: tones.muted,
+                        ),
                       ),
                     ),
             ),

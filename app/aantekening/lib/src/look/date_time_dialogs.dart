@@ -3,14 +3,14 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'glass.dart';
 import 'motion.dart';
+import 'panel.dart';
 
 /// Asks for a day, from [initial]: a click on one picks it.
 Future<DateTime?> askForDate(BuildContext context, DateTime initial) =>
     showAppDialog<DateTime>(
       context: context,
-      builder: (context) => GlassDialog(
+      builder: (context) => PanelDialog(
         title: const Text('Date'),
         content: SizedBox(
           // As large as the calendar lays itself out: a heading over six
@@ -87,7 +87,7 @@ class _TimeDialogState extends State<_TimeDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassDialog(
+  Widget build(BuildContext context) => PanelDialog(
     title: const Text('Time'),
     content: SizedBox(
       width: 200,

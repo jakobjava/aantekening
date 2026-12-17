@@ -228,11 +228,7 @@ extension _Timeline on _PickerState {
       showCommandMenu(context, <List<MenuCommand>>[
         <MenuCommand>[
           MenuCommand('Show its pages', () => _showTag(tag)),
-          MenuCommand(
-            'Rename the tag…',
-            () => unawaited(_renameTag(tag)),
-            icon: AppIcon.rename,
-          ),
+          MenuCommand('Rename the tag…', () => unawaited(_renameTag(tag))),
           MenuCommand(
             'Take the tag off every page…',
             () => unawaited(_removeTag(tag)),
@@ -271,7 +267,7 @@ extension _Timeline on _PickerState {
       };
       final sure = await showAppDialog<bool>(
         context: context,
-        builder: (context) => GlassDialog(
+        builder: (context) => PanelDialog(
           title: Text('Take #$tag off every page?'),
           content: Text('${have}The pages stay as they are, without the tag.'),
           actions: <Widget>[

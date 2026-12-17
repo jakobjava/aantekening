@@ -10,8 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'editor/text/formula_preamble.dart';
 import 'editor/text/text_styles.dart';
 import 'look/appearance.dart';
-import 'look/grain.dart';
-import 'look/motion.dart';
+import 'look/chalk.dart';
 import 'look/theme.dart';
 import 'preferences.dart';
 import 'shell/home_shell.dart';
@@ -20,35 +19,29 @@ import 'shell/home_shell.dart';
 class AantekeningApp extends ConsumerWidget {
   const AantekeningApp({super.key});
 
+  /// The one theme, made once.
+  static final ThemeData _theme = AppTheme.chalk();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Nothing is drawn until the appearance chosen is known, so the window
     // does not open in one and change to another.
     if (ref.watch(preferencesProvider).isLoading) return const SizedBox();
-    // The grain is laid over the window by [Grain] alone: moving its slider
-    // builds no theme again.
-    final appearance = ref.watch(
-      appearanceProvider.select((appearance) => appearance.copyWith(grain: 0)),
-    );
+    final appearance = ref.watch(appearanceProvider);
     return MaterialApp(
       title: 'aantekening',
       debugShowCheckedModeBanner: false,
-      themeMode: appearance.mode,
-      theme: AppTheme.build(appearance, Brightness.light),
-      darkTheme: AppTheme.build(appearance, Brightness.dark),
-      // Light and dark, or a new accent, blend into each other as fast as
-      // the interface moves.
-      themeAnimationStyle: AnimationStyle(
-        duration: Motion(appearance.motion).of(Motion.settle),
-      ),
+      // One look, the chalk look (ADR 61): dark, whatever the system asks.
+      themeMode: ThemeMode.dark,
+      theme: _theme,
+      darkTheme: _theme,
+      themeAnimationStyle: AnimationStyle.noAnimation,
       // Scroll behaviour is widened so that the canvas and the navigation panes
       // respond to a trackpad and a stylus, not only to a mouse wheel.
       scrollBehavior: const _AppScrollBehavior(),
-      builder: (context, child) => Grain(
-        child: InterfaceScale(
-          scale: appearance.scale,
-          child: FormulaPreambleScope(child: child!),
-        ),
+      builder: (context, child) => InterfaceScale(
+        scale: appearance.scale,
+        child: FormulaPreambleScope(child: child!),
       ),
       home: const HomeShell(),
     );
@@ -85,13 +78,19 @@ class InterfaceScale extends StatelessWidget {
   }
 }
 
-/// Registers the licences of the typefaces the app carries: the
-/// interface's, Carlito, which text set in Calibri is drawn in, and
-/// Inconsolata, which text set in Consolas is.
+/// Registers the licences of the typefaces the app carries: Libertinus,
+/// which the interface and the paper are set in, IBM Plex, for text set in
+/// it, Carlito, which text set in Calibri is drawn in, and Inconsolata,
+/// which text set in Consolas is.
 void registerFontLicence() => LicenseRegistry.addLicense(() async* {
   yield LicenseEntryWithLineBreaks(<String>[
-    InterfaceFont.sans.family,
-    InterfaceFont.mono.family,
+    Lettering.serif,
+    Lettering.sans,
+    Lettering.mono,
+  ], await rootBundle.loadString('fonts/Libertinus-OFL.txt'));
+  yield LicenseEntryWithLineBreaks(<String>[
+    'IBM Plex Sans',
+    'IBM Plex Mono',
   ], await rootBundle.loadString('fonts/OFL.txt'));
   yield LicenseEntryWithLineBreaks(<String>[
     'Carlito',

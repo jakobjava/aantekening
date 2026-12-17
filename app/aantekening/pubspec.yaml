@@ -38,6 +38,30 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
+    # The interface, as basis and the desktop are set (ADR 61): the serif
+    # for every word, the mono for what is typed as code.
+    - family: Libertinus Serif
+      fonts:
+        - asset: fonts/LibertinusSerif-Regular.otf
+        - asset: fonts/LibertinusSerif-Italic.otf
+          style: italic
+        - asset: fonts/LibertinusSerif-Semibold.otf
+          weight: 600
+        - asset: fonts/LibertinusSerif-SemiboldItalic.otf
+          weight: 600
+          style: italic
+    - family: Libertinus Mono
+      fonts:
+        - asset: fonts/LibertinusMono-Regular.otf
+    # The paper: text that names no typeface of its own.
+    - family: Libertinus Sans
+      fonts:
+        - asset: fonts/LibertinusSans-Regular.otf
+        - asset: fonts/LibertinusSans-Italic.otf
+          style: italic
+        - asset: fonts/LibertinusSans-Bold.otf
+          weight: 700
+    # Text on pages that names it.
     - family: IBM Plex Sans
       fonts:
         - asset: fonts/IBMPlexSans-Regular.ttf
@@ -80,6 +104,7 @@ flutter:
         - asset: fonts/InconsolataAantekening-Bold.ttf
           weight: 700
   assets:
+    - fonts/Libertinus-OFL.txt
     - fonts/OFL.txt
     - fonts/Carlito-OFL.txt
     - fonts/Inconsolata-OFL.txt

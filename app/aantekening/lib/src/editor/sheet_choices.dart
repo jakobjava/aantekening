@@ -6,9 +6,10 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 
 /// Every template, side by side, each drawn as it is printed with its name
@@ -83,7 +84,7 @@ class _TemplateTile extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               template.label,
-              style: TextStyle(fontSize: 11.5, color: tones.text),
+              style: TextStyle(fontSize: Lettering.small, color: tones.text),
             ),
           ],
         ),
@@ -159,7 +160,7 @@ class _SheetDialogState extends State<_SheetDialog> {
       const SingleActivator(LogicalKeyboardKey.keyL): () =>
           _turn(SheetOrientation.landscape),
     },
-    child: GlassDialog(
+    child: PanelDialog(
       title: Text(widget.title),
       content: SizedBox(
         width: 3 * 78,

@@ -6,6 +6,9 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../look/chalk.dart';
+import 'typefaces.dart';
+
 abstract final class RichTextStyles {
   /// Page units per typographic point: the page is laid out at 96 units per
   /// inch, as screens are, and a point is 1/72 inch.
@@ -34,7 +37,7 @@ abstract final class RichTextStyles {
   static const Color ink = Color(0xFF000000);
 
   /// How round a text box's corners are, as its frame is drawn.
-  static const double boxCorner = 6;
+  static const double boxCorner = 0;
 
   /// What the pointer is over on the paper, shaded lightly: the same in
   /// light and dark mode, as the paper is.
@@ -42,16 +45,16 @@ abstract final class RichTextStyles {
 
   /// Text that says something about the page rather than being on it: the
   /// date and time beneath the title, and the title's hint.
-  static const Color inkMuted = Color(0xFF6B7280);
+  static const Color inkMuted = PaperChalk.said;
 
   /// The line beneath a page's title.
-  static const Color titleRule = Color(0xFFD5D9E0);
+  static const Color titleRule = Color(0xFFE2E0D8);
 
   /// Behind a block of code.
   static const Color codeFill = Color(0x0D000000);
 
   /// How round the corners behind a block of code are.
-  static const BorderRadius codeCorners = BorderRadius.all(Radius.circular(4));
+  static const BorderRadius codeCorners = BorderRadius.zero;
 
   /// The lines round a table's cells.
   static const Color tableRule = Color(0xFFB4BAC4);
@@ -81,14 +84,17 @@ abstract final class RichTextStyles {
   /// Width reserved for a bullet, number or checkbox.
   static const double markerWidth = 22;
 
-  /// The type pages are set in: the platform's own, as Material sets body
-  /// text — never the interface's, so a page reads the same whatever the
-  /// interface is set in.
+  /// The type pages are set in: Libertinus Sans, which the app carries
+  /// (ADR 61), so a page reads, breaks its lines and prints the same on
+  /// every computer — never the interface's, nor whatever the computer has.
   static final TextStyle paperType = () {
     final typography = Typography.material2021(platform: defaultTargetPlatform);
-    return typography.englishLike.bodyMedium!.merge(
-      typography.black.bodyMedium,
-    );
+    return typography.englishLike.bodyMedium!
+        .merge(typography.black.bodyMedium)
+        .copyWith(
+          fontFamily: Typefaces.pageDefault,
+          fontFamilyFallback: const <String>[],
+        );
   }();
 
   /// The style every text box starts from.

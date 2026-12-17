@@ -331,12 +331,6 @@ enum AppCommand {
     'What agents changed on this page, each to undo, redo or keep',
     <KeyChord>[],
   ),
-  toggleDark(
-    'Light or dark',
-    CommandGroup.view,
-    'Switches between light and dark mode',
-    <KeyChord>[KeyChord(LogicalKeyboardKey.keyD, control: true, shift: true)],
-  ),
   spelling(
     'Check spelling',
     CommandGroup.view,

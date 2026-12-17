@@ -98,10 +98,10 @@ extension _Storage on _PageEditorState {
         when !_controller.selection.contains(revealed.elementId)) {
       _update(() => _revealed = null);
     }
-    if (_glidedTo case final glided?
-        when !_controller.selection.contains(glided)) {
-      _glidedTo = null;
-      _glide.value = null;
+    if (_ringedTo case final ringed?
+        when !_controller.selection.contains(ringed)) {
+      _ringedTo = null;
+      _ring.value = null;
     }
     final tool = _controller.tool;
     if (tool.draws) _lastInkTool = tool;

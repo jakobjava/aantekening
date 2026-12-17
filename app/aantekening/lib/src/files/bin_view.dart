@@ -8,10 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../reported.dart';
@@ -51,7 +52,7 @@ String timeSaid(int time, {DateTime? now}) {
 Future<bool> confirmPurge(BuildContext context, String what) async =>
     await showAppDialog<bool>(
       context: context,
-      builder: (context) => GlassDialog(
+      builder: (context) => PanelDialog(
         title: Text('Delete $what for good?'),
         content: const Text(
           'It cannot be restored afterwards, here or on any computer that '
@@ -117,7 +118,7 @@ class BinView extends ConsumerWidget {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             Navigator.of(context).pop(),
       },
-      child: GlassDialog.bare(
+      child: PanelDialog.bare(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640, maxHeight: 620),
           child: Column(
@@ -152,7 +153,10 @@ class BinView extends ConsumerWidget {
                 child: Text(
                   'What you delete stays here, with everything in it, until '
                   'you restore it or delete it for good.',
-                  style: TextStyle(fontSize: 12.5, color: tones.muted),
+                  style: TextStyle(
+                    fontSize: Lettering.small,
+                    color: tones.muted,
+                  ),
                 ),
               ),
               Flexible(

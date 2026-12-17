@@ -22,9 +22,10 @@ import '../files/import_flow.dart';
 import '../files/notes_keeper.dart';
 import '../files/notes_location.dart';
 import '../files/pdf_export.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 import '../providers.dart';
@@ -88,7 +89,7 @@ class _ChatsSectionState extends ConsumerState<_ChatsSection> {
           label: 'Terminal',
           child: TextField(
             controller: _terminal,
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: Lettering.body),
             decoration: InputDecoration(
               isDense: true,
               hintText: found == null
@@ -118,8 +119,11 @@ bool get _canChooseFolders =>
     !Platform.isIOS &&
     (Platform.environment['AANTEKENING_HOME'] ?? '').isEmpty;
 
-TextStyle _note(BuildContext context) =>
-    TextStyle(fontSize: 12.5, height: 1.45, color: context.tones.muted);
+TextStyle _note(BuildContext context) => TextStyle(
+  fontSize: Lettering.small,
+  height: 1.45,
+  color: context.tones.muted,
+);
 
 /// Something done that takes a moment, with what went wrong said beneath.
 Future<void> _attempt(
@@ -144,7 +148,10 @@ class _Path extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: <Widget>[
       Expanded(
-        child: SelectableText(path, style: const TextStyle(fontSize: 13)),
+        child: SelectableText(
+          path,
+          style: const TextStyle(fontSize: Lettering.body),
+        ),
       ),
       SmallButton(
         'Copy',
@@ -184,7 +191,7 @@ class _NotesFolderSectionState extends ConsumerState<_NotesFolderSection> {
     final target = holdsNotes ? chosen : notesFolderIn(chosen);
     final agreed = await showAppDialog<bool>(
       context: context,
-      builder: (context) => GlassDialog(
+      builder: (context) => PanelDialog(
         title: Text(
           holdsNotes ? 'Open the notes in this folder?' : 'Move your notes?',
         ),
@@ -254,7 +261,7 @@ class _NotesFolderSectionState extends ConsumerState<_NotesFolderSection> {
           child: Text(
             state,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: Lettering.small,
               color: problem == null ? tones.muted : tones.text,
               fontWeight: problem == null ? null : FontWeight.w600,
             ),
@@ -339,7 +346,7 @@ class _BackupsSection extends ConsumerWidget {
                     ? 'No backup made yet.'
                     : 'Last backed up ${timeSaid(last.millisecondsSinceEpoch)}.'),
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: Lettering.small,
               color: settings.problem == null ? tones.muted : tones.text,
             ),
           ),
@@ -462,7 +469,10 @@ class _ImportSection extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(importer.name, style: const TextStyle(fontSize: 13)),
+                    Text(
+                      importer.name,
+                      style: const TextStyle(fontSize: Lettering.body),
+                    ),
                     const SizedBox(height: 2),
                     Text(importer.description, style: _note(context)),
                   ],

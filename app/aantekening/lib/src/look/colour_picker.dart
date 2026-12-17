@@ -6,9 +6,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'appearance.dart';
-import 'glass.dart';
+import 'chalk.dart';
 import 'motion.dart';
+import 'panel.dart';
 import 'tones.dart';
 
 /// Shows the colour picker, [title]d, returning the chosen colour as opaque
@@ -81,11 +81,11 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
         decoration: BoxDecoration(
           color: color,
           border: Border.all(color: tones.line),
-          borderRadius: Corners.controlRadius,
+          borderRadius: BorderRadius.zero,
         ),
       ),
     );
-    return GlassDialog(
+    return PanelDialog(
       title: Text(widget.title),
       content: SizedBox(
         width: 280,
@@ -112,7 +112,7 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
                       FilteringTextInputFormatter.allow(RegExp('[0-9a-fA-F#]')),
                       LengthLimitingTextInputFormatter(7),
                     ],
-                    style: TextStyle(fontFamily: InterfaceFont.mono.family),
+                    style: const TextStyle(fontFamily: Lettering.mono),
                     onChanged: _onHexChanged,
                     onSubmitted: (_) => Navigator.of(context).pop(_argb),
                   ),

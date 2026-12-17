@@ -8,9 +8,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../editor/sheet_choices.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/glass.dart';
 import '../look/motion.dart';
+import '../look/panel.dart';
 import '../look/tones.dart';
 import '../reported.dart';
 import 'library_actions.dart';
@@ -71,56 +72,56 @@ class _NewPageDialogState extends State<NewPageDialog> {
         const SingleActivator(LogicalKeyboardKey.keyP): () =>
             _set(_choice.copyWith(layout: NoteLayout.pages)),
       },
-      child: GlassDialog(
+      child: PanelDialog(
         title: const Text('New page'),
         content: SizedBox(
           width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  for (final layout in NoteLayout.values) ...<Widget>[
-                    if (layout != NoteLayout.values.first)
-                      const SizedBox(width: 10),
-                    Expanded(
-                      child: _LayoutCard(
-                        layout: layout,
-                        selected: layout == _choice.layout,
-                        onTap: () => _set(_choice.copyWith(layout: layout)),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              if (pages) ...<Widget>[
-                const SizedBox(height: 16),
-                const SmallCaps('Paper'),
-                const SizedBox(height: 6),
-                SheetTemplatePicker(
-                  selected: _choice.template,
-                  orientation: _choice.orientation,
-                  onSelected: (template) =>
-                      _set(_choice.copyWith(template: template)),
-                ),
-                const SizedBox(height: 12),
+          // Scrolled where the window is too small for all of it.
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
                 Row(
                   children: <Widget>[
-                    const SmallCaps('Orientation'),
-                    const SizedBox(width: 12),
-                    ChoiceRow<SheetOrientation>(
-                      choices: SheetOrientation.values,
-                      selected: _choice.orientation,
-                      labelOf: (orientation) => orientation.label,
-                      compact: true,
-                      onSelected: (orientation) =>
-                          _set(_choice.copyWith(orientation: orientation)),
-                    ),
+                    for (final layout in NoteLayout.values) ...<Widget>[
+                      if (layout != NoteLayout.values.first)
+                        const SizedBox(width: 10),
+                      Expanded(
+                        child: _LayoutCard(
+                          layout: layout,
+                          selected: layout == _choice.layout,
+                          onTap: () => _set(_choice.copyWith(layout: layout)),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
+                if (pages) ...<Widget>[
+                  const SizedBox(height: 16),
+                  const SmallCaps('Paper'),
+                  const SizedBox(height: 6),
+                  SheetTemplatePicker(
+                    selected: _choice.template,
+                    orientation: _choice.orientation,
+                    onSelected: (template) =>
+                        _set(_choice.copyWith(template: template)),
+                  ),
+                  const SizedBox(height: 12),
+                  // Headed as the paper is, over its choices.
+                  const SmallCaps('Orientation'),
+                  const SizedBox(height: 6),
+                  ChoiceRow<SheetOrientation>(
+                    choices: SheetOrientation.values,
+                    selected: _choice.orientation,
+                    labelOf: (orientation) => orientation.label,
+                    compact: true,
+                    onSelected: (orientation) =>
+                        _set(_choice.copyWith(orientation: orientation)),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
         actions: <Widget>[
@@ -170,7 +171,7 @@ class _LayoutCard extends StatelessWidget {
       selected: selected,
       child: InkWell(
         onTap: onTap,
-        borderRadius: Corners.panelRadius,
+        borderRadius: BorderRadius.zero,
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -179,7 +180,7 @@ class _LayoutCard extends StatelessWidget {
               color: selected ? tones.emphasis : tones.strongLine,
               width: selected ? 1.5 : 1,
             ),
-            borderRadius: Corners.panelRadius,
+            borderRadius: BorderRadius.zero,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,7 +191,7 @@ class _LayoutCard extends StatelessWidget {
                     child: Text(
                       layout.label,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: Lettering.body,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -199,7 +200,10 @@ class _LayoutCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(about, style: TextStyle(fontSize: 12, color: tones.muted)),
+              Text(
+                about,
+                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
+              ),
             ],
           ),
         ),

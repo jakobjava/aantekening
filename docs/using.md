@@ -2,15 +2,19 @@
 
 ## Finding your way
 
-The window is the page, and a thin line of glass floating along its top —
-or its foot, as **Settings → Layout** chooses: the **status line**. It shows
-the mode the keys are in, as a dot of its colour, the tabs, the one showing
-underlined in the accent, and the pen in hand,
-a save under way and the zoom. Nothing else is shown until it is asked for.
+The window is the page, and a bar of the board along its top — or its
+foot, as **Settings → Layout** chooses — the whole width of the window, the
+page beside it: the **status line**. It names
+the mode the keys are in, in small capitals of its colour, and the tabs,
+numbered i, ii, iii as the desktop numbers its workspaces, the one showing
+bright, the one beside it in a split window in chalk, the others dim; then
+the pen in hand, a save under way and the zoom. Nothing else is shown until
+it is asked for.
 
 **Space** — Ctrl+Space while typing, or a right-click — opens the **menu**
 in the middle of the window, always in the same place: everything that can be done, each a key or two
-away, on keys drawn as caps that a click presses as well. It opens further
+away, each key named before what it does, as a click presses it as well;
+a key that opens a further layer is blue. It opens further
 layers: **Space f** formats text, **Space d** draws, **Space m** puts in
 formulas, **Space s** works on the sheets, **Space i** inserts, **Space z**
 is the view and **Space w** splits the window. Backspace goes back a layer
@@ -145,16 +149,25 @@ a double-click on its top edge puts it back, and **Settings → Layout → Panes
 puts back any or all of them. A menu made narrower sets its keys out in fewer
 columns.
 
-### Glass and motion
+### The chalk look
 
-What floats over the page — the status line, the menu, the picker, the
-search line — is clear liquid glass the notes show through, their colours
-glowing through it, its edge catching the light. It holds still: the menu and the picker
-open in the same place each time, and grow to fit more without shrinking
-back as they show less. What is picked or showing is marked with a drop of
-the accent — a bar beneath a tab, beside a row — rather than a tint. **Settings → Appearance** makes it
-solid instead, and sets how fast things move, from off to twice as fast; the
-system's setting for less motion stops it too.
+The app is set as the sway desktop is (ADR 61): the board `#1d1f1e` around
+the page, the chalk on it, and a few colours each with one job — green for
+insert mode and what an agent added, yellow for select mode and what is to
+be looked at, pink for draw mode, red for what went wrong or an agent
+removed, blue for places, teal for links and tags. Every word is set in
+Libertinus Serif, headings in spaced small capitals over a hairline rule,
+figures old-style in running text and lining where they are compared. What
+floats over the page — the status line, the menu, the picker, the search
+line — is solid board within a hairline rule: square, casting no shadow.
+Nothing settles, fades or glides: things are there at once, and gone at
+once. What is picked or showing is raised and bright. Pages stay white
+paper; on them the same colours are made dark enough to read.
+
+The menu and the picker still open in the same place each time, and grow
+to fit more without shrinking back as they show less. **Settings →
+Appearance** sets the size of everything, the one thing about the look
+there is to choose.
 
 ## Canvas or pages
 
@@ -292,15 +305,11 @@ dot as thick as the line, the highlighter's nib, the eraser's reach.
 the pen's colours, is no colour of its own but the opposite of what is
 beneath: black on the paper, white over a dark picture or highlight, so it
 can be read on either. **Space f f**, the font, sets text in the
-page's own typeface, one the app brings — which looks the same on every
-computer — or any installed on this one. Text brought from OneNote in
+page's own typeface, Libertinus Sans, one the app brings — which looks the
+same on every computer — or any installed on this one. Text brought from OneNote in
 Calibri or Consolas keeps its lines where they were on a computer without
 those fonts: it is drawn in faces made to their measure, Carlito and
 Inconsolata.
-
-**Settings → Appearance → Grain** lays a fine grain over the whole window,
-the pages included, as on paper or film, as strong as its slider is set:
-none unless chosen.
 
 ## Keyboard
 
@@ -317,7 +326,7 @@ which **?** lists.
 | Ctrl+T / Ctrl+W / Ctrl+Shift+T | New tab / close the tab / reopen the tab closed last |
 | Ctrl+Tab, Alt+1–9 | Next tab, show a tab |
 | Ctrl+Shift+E / Ctrl+F / Ctrl+Shift+G / Ctrl+Shift+O | The picker / the search line / the graph / the timeline in the picker |
-| Ctrl+, / Ctrl+Shift+D | Settings / light or dark |
+| Ctrl+, | Settings |
 | Ctrl+J | The chat with an agent, beside the page |
 | Ctrl+Shift+A | Show what agents changed on the page, or not |
 | Space, Ctrl+Space | The menu |
