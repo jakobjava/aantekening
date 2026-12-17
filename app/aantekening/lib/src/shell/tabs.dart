@@ -23,7 +23,13 @@ class NoteTab {
     this.pageId,
     this.search = '',
     this.chat = false,
+    this.library = false,
   });
+
+  /// Whether it shows the library (ADR 63), open where its notebook,
+  /// section and page are, until a page is opened from it or it is left.
+  /// Not kept between sessions: the tab shows its page again.
+  final bool library;
 
   /// Whether it is the chat's tab, choosing nothing of the notes: there is
   /// one at most.
@@ -85,6 +91,17 @@ class NoteTab {
     chat: chat,
   );
 
+  /// This tab showing the library, or no longer showing it.
+  NoteTab showingLibrary({required bool library}) => NoteTab(
+    id: id,
+    notebookId: notebookId,
+    sectionId: sectionId,
+    pageId: pageId,
+    search: search,
+    chat: chat,
+    library: library,
+  );
+
   /// This tab with nothing chosen of [ids] or of what lies in them.
   NoteTab forgetting(Set<String> ids) {
     final notebook = ids.contains(notebookId);
@@ -112,6 +129,7 @@ class NoteTab {
     pageId: _or(pageId, this.pageId),
     search: search ?? this.search,
     chat: chat,
+    library: library,
   );
 
   static const Object _same = Object();
@@ -474,8 +492,13 @@ class TabsController extends Notifier<TabsState> {
       return;
     }
     final before = state.tabs[at];
-    final changed = change(before);
+    var changed = change(before);
     if (identical(changed, before)) return;
+    // A page opened in the library's tab — by Enter, or a dot of its graph
+    // clicked — is what the library was for: the tab shows it.
+    if (before.library && changed.pageId != before.pageId) {
+      changed = changed.showingLibrary(library: false);
+    }
     _step(changed, before.pageId, changed.pageId);
     final tabs = <NoteTab>[...state.tabs]..[at] = changed;
     if (at != state.active && changed.pageId != before.pageId) {
@@ -520,6 +543,60 @@ class TabsController extends Notifier<TabsState> {
     } else {
       showChat();
     }
+  }
+
+  /// Shows the library in the tab the notes are worked in, open where its
+  /// page is, and gives it the keys; from the chat, in the page beside it,
+  /// or a tab of its own.
+  void showLibrary() {
+    final at = state.notesIndex;
+    if (at == null) {
+      final tab = NoteTab(id: _nextId++, library: true);
+      _set(
+        <NoteTab>[...state.tabs]..insert(state.active, tab),
+        state.active,
+        besideId: state.current.id,
+      );
+      return;
+    }
+    final tab = state.tabs[at];
+    final tabs = <NoteTab>[...state.tabs]
+      ..[at] = tab.showingLibrary(library: true);
+    _set(tabs, at, besideId: at == state.active ? _keep : state.current.id);
+  }
+
+  /// Leaves the library in the tab [tabId], which shows its page again.
+  void leaveLibrary(int tabId) {
+    final at = state.tabs.indexWhere((tab) => tab.id == tabId && tab.library);
+    if (at < 0) return;
+    final tabs = <NoteTab>[...state.tabs]
+      ..[at] = state.tabs[at].showingLibrary(library: false);
+    _set(tabs, state.active);
+  }
+
+  /// Opens [pageId] of [sectionId] in [notebookId] in a new tab beside the
+  /// one showing, in a split side by side or, [stacked], one above the
+  /// other; the new tab takes the keys.
+  void openBeside({
+    required String notebookId,
+    required String sectionId,
+    required String pageId,
+    required bool stacked,
+  }) {
+    final showing = state.current;
+    final tab = NoteTab(
+      id: _nextId++,
+      notebookId: notebookId,
+      sectionId: sectionId,
+      pageId: pageId,
+    );
+    final at = state.active + 1;
+    _set(
+      <NoteTab>[...state.tabs]..insert(at, tab),
+      at,
+      besideId: showing.id,
+      stacked: stacked,
+    );
   }
 
   /// Closes the chat's tab, if it has one.

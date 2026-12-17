@@ -1,23 +1,20 @@
 /// The picker: the notebooks, their sections and the sections' pages —
-/// and files, after them (ADR 60) — in three columns on one pane of glass summoned over the page, gone again
-/// once a page is picked — worked from the keys as a file manager's columns
-/// are, or with the pointer — the graph of them all, and the timeline of
-/// the pages, all of them or those with a tag.
+/// and files, after them (ADR 60) — in three columns over the page, gone
+/// again once a page is picked — worked from the keys as a file manager's
+/// columns are, or with the pointer. For going quickly from page to page;
+/// to look round, the library (ADR 63), a key away.
 library;
 
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:aantekening_core/aantekening_core.dart';
-import 'package:aantekening_store/aantekening_store.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../command_menu.dart';
 import '../files/bin_view.dart';
 import '../files/section_files.dart';
-import '../graph/graph_panel.dart';
 import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
@@ -32,9 +29,6 @@ import '../modes/mode_keys.dart';
 import '../providers.dart';
 import '../reported.dart';
 import '../search/search_line.dart';
-import '../timeline/tags_dialog.dart';
-import '../timeline/timeline.dart';
-import '../timeline/timeline_view.dart';
 import 'arranging.dart';
 import 'library_actions.dart';
 import 'library_menu.dart';
@@ -47,26 +41,14 @@ part 'picker_actions.dart';
 part 'picker_columns.dart';
 part 'picker_keys.dart';
 part 'picker_rows.dart';
-part 'picker_timeline.dart';
 
-/// What the picker shows.
-enum PickerView {
-  library('Notebooks'),
-  graph('Graph'),
-  timeline('Timeline');
-
-  const PickerView(this.label);
-
-  final String label;
-}
-
-/// Opens the picker on [view], on the page open. Keys pressed as it opens
-/// are kept for it, so none is lost however fast they follow.
-Future<void> showPicker(BuildContext context, WidgetRef ref, PickerView view) {
+/// Opens the picker on the page open. Keys pressed as it opens are kept
+/// for it, so none is lost however fast they follow.
+Future<void> showPicker(BuildContext context, WidgetRef ref) {
   final keys = PickerKeys();
   return showAppDialog<void>(
     context: context,
-    builder: (context) => Picker(initial: view, keys: keys),
+    builder: (context) => Picker(keys: keys),
   ).whenComplete(keys.release);
 }
 
@@ -126,16 +108,10 @@ typedef _Listing = ({
   TreeNode? node,
 });
 
-/// The picker itself: its views named along the top, and the one showing
-/// beneath — the columns, the graph or the timeline.
+/// The picker itself: its name and keys along the top, and its columns
+/// beneath.
 class Picker extends ConsumerStatefulWidget {
-  const Picker({
-    required this.keys,
-    this.initial = PickerView.library,
-    super.key,
-  });
-
-  final PickerView initial;
+  const Picker({required this.keys, super.key});
 
   /// The keys pressed for it, taken from the keyboard.
   final PickerKeys keys;
@@ -149,8 +125,6 @@ class _PickerState extends ConsumerState<Picker> {
   /// files of this library, which cannot call [setState] themselves.
   void _update(VoidCallback change) => setState(change);
 
-  late PickerView _view = widget.initial;
-
   /// The column the keys move in.
   late _Column _column;
 
@@ -159,10 +133,6 @@ class _PickerState extends ConsumerState<Picker> {
   String? _notebook;
   String? _section;
   String? _page;
-
-  /// The page the cursor is on in the timeline, by id; the page open, or
-  /// the latest, while it is on none there is.
-  String? _entry;
 
   /// Each column as it was last listed, kept until what it is listed from
   /// changes, so the keys and a build list each once.
@@ -220,17 +190,12 @@ class _PickerState extends ConsumerState<Picker> {
       _shortest,
       (most, column) => math.max(most, _rowsOf(column).length),
     );
-    _tallest = math.max(_tallest, switch (_view) {
-      PickerView.library =>
-        _ColumnView.chrome +
-            longest * CursorList.scaled(context, _PickerRow.height),
-      PickerView.graph || PickerView.timeline => _graphHeight,
-    });
-    final shown = switch (_view) {
-      PickerView.library => _columns(),
-      PickerView.graph => const GraphPanel(),
-      PickerView.timeline => _timeline(),
-    };
+    _tallest = math.max(
+      _tallest,
+      _ColumnView.chrome +
+          longest * CursorList.scaled(context, _PickerRow.height),
+    );
+    final shown = _columns();
     return Padding(
       padding: const EdgeInsets.all(24),
       child: FloatingPane(
@@ -249,12 +214,7 @@ class _PickerState extends ConsumerState<Picker> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                PaneDragArea(
-                  child: _Views(
-                    view: _view,
-                    onShow: (view) => setState(() => _view = view),
-                  ),
-                ),
+                const PaneDragArea(child: _Head()),
                 Divider(height: 1, color: tones.glassRim),
                 // Sized by hand, its rows fill it.
                 if (FloatingPane.sizedByHand(context))
@@ -263,10 +223,7 @@ class _PickerState extends ConsumerState<Picker> {
                   Flexible(
                     child: SizedBox(height: _tallest, child: shown),
                   ),
-                if (_view == PickerView.library)
-                  _Footer(layer: _keys(), most: _Footer.columns)
-                else if (_view == PickerView.timeline)
-                  _Footer(layer: _timelineKeys(), most: _Footer.timeline),
+                _Footer(layer: _keys(), most: _Footer.columns),
               ],
             ),
           ),
@@ -280,6 +237,4 @@ class _PickerState extends ConsumerState<Picker> {
 
   /// How many rows tall its columns are at least.
   static const int _shortest = 6;
-
-  static const double _graphHeight = 440;
 }

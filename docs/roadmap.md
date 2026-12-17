@@ -65,8 +65,6 @@ yet
 Files are kept beside the pages (ADR 60). Not yet:
 * a file made from pages changed since is not marked so, nor asked for
   again from its chat;
-* a notebook has no pane of all its files, and the timeline lists
-  neither files nor chats;
 * a file attached to a page cannot be moved among its section's files;
 * an export of a notebook leaves its chats out, and a file brings only
   what it holds now, not what it held before.
@@ -127,10 +125,11 @@ Files are kept beside the pages (ADR 60). Not yet:
 
 1. **The layout of the chalk look.** ADR 61 gave the app the desktop's look
    but kept where things are: what floats still floats, moved and sized by
-   hand. The chat is a pane in the split (ADR 62). Next, as the concept
-   drew it: the library as a pane, and nothing else over the page; the
-   picker as a table of contents; the chat set as a conversation, its work
-   shown as it goes.
+   hand. The chat is a pane in the split (ADR 62), and the library a look
+   round the notes, files and chats in a tab (ADR 63). Next, as the
+   concept drew it: the chat set as a conversation, its work shown as it
+   goes; and the library marking a page an agent changed and no one has
+   looked at since, which needs an index of such changes first.
 
 2. **Move the database onto an isolate.** Every repository method is already
    `Future`-returning for exactly this, so it is an internal change. Worth doing

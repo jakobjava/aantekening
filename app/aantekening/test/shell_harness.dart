@@ -58,7 +58,12 @@ final Map<String, List<LogicalKeyboardKey>> panes =
         LogicalKeyboardKey.shiftLeft,
         LogicalKeyboardKey.keyG,
       ],
-      'the timeline': <LogicalKeyboardKey>[
+      'the library': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.shiftLeft,
+        LogicalKeyboardKey.keyB,
+      ],
+      'the recent list': <LogicalKeyboardKey>[
         LogicalKeyboardKey.controlLeft,
         LogicalKeyboardKey.shiftLeft,
         LogicalKeyboardKey.keyO,

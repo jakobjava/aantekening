@@ -86,11 +86,28 @@ extension _Actions on _PickerState {
     ref.read(searchLineProvider.notifier).open();
   }
 
-  /// Shows the view after this one, and the first after the last.
-  void _toggleView() => _update(
-    () =>
-        _view = PickerView.values[(_view.index + 1) % PickerView.values.length],
-  );
+  /// Opens the page the cursor is on in the split beside the tab showing,
+  /// or [stacked] beneath it, as the library's v and s do.
+  void _openBeside({required bool stacked}) {
+    final notebook = _cursorOf(_Column.notebooks);
+    if (_nodeAt(_Column.pages) case final PageRef page when notebook != null) {
+      ref
+          .read(tabsProvider.notifier)
+          .openBeside(
+            notebookId: notebook,
+            sectionId: page.sectionId,
+            pageId: page.id,
+            stacked: stacked,
+          );
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  /// Gives way to the library, to look round rather than go somewhere.
+  void _toLibrary() {
+    Navigator.of(context).maybePop();
+    ref.read(tabsProvider.notifier).showLibrary();
+  }
 
   /// Takes the picker away, from under any dialog it opened too.
   void _close() {

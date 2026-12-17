@@ -25,6 +25,52 @@ import 'chat.dart';
 import 'chat_list.dart';
 import 'chat_markdown.dart';
 
+/// Does [leave], which leaves the chat shown — asking first, if the agent
+/// is still at work in it, as leaving stops it.
+Future<void> leavingChat(
+  BuildContext context,
+  ChatState state,
+  Future<void> Function() leave,
+) async {
+  if (state.phase == ChatPhase.working) {
+    final go = await showAppDialog<bool>(
+      context: context,
+      builder: (context) => PanelDialog(
+        title: Text('${state.agent.label} is still at work'),
+        content: const Text(
+          'Leaving this chat stops it, and what it has not finished is '
+          'lost. The chat itself is kept under Chats.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Stay'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Stop it and leave'),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !context.mounted) return;
+  }
+  await leave();
+}
+
+/// Lets the person choose a chat kept, and shows it: the chat's own
+/// picker, as Space p is the page's.
+Future<void> pickChat(BuildContext context, WidgetRef ref) async {
+  final chat = ref.read(chatProvider.notifier);
+  final state = ref.read(chatProvider);
+  final id = await showAppDialog<String>(
+    context: context,
+    builder: (_) => ChatList(shown: state.id, onForget: chat.forgetChat),
+  );
+  if (id == null || id == state.id || !context.mounted) return;
+  await leavingChat(context, ref.read(chatProvider), () => chat.openChat(id));
+}
+
 /// The chat, in its tab's pane: beside the page in a split, or the whole
 /// window (ADR 62). Set on the board, the conversation no wider than reads
 /// well, in the middle of a wide pane.
@@ -47,44 +93,10 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
 
   ChatController get _chat => ref.read(chatProvider.notifier);
 
-  /// Does [leave], which leaves the chat shown — asking first, if the
-  /// agent is still at work in it, as leaving stops it.
-  Future<void> _leaving(ChatState state, Future<void> Function() leave) async {
-    if (state.phase == ChatPhase.working) {
-      final go = await showAppDialog<bool>(
-        context: context,
-        builder: (context) => PanelDialog(
-          title: Text('${state.agent.label} is still at work'),
-          content: const Text(
-            'Leaving this chat stops it, and what it has not finished is '
-            'lost. The chat itself is kept under Chats.',
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Stay'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Stop it and leave'),
-            ),
-          ],
-        ),
-      );
-      if (go != true || !mounted) return;
-    }
-    await leave();
-  }
+  Future<void> _leaving(ChatState state, Future<void> Function() leave) =>
+      leavingChat(context, state, leave);
 
-  /// Lets the person choose a chat kept, and shows it.
-  Future<void> _pickChat(ChatState state) async {
-    final id = await showAppDialog<String>(
-      context: context,
-      builder: (_) => ChatList(shown: state.id, onForget: _chat.forgetChat),
-    );
-    if (id == null || id == state.id || !mounted) return;
-    await _leaving(state, () => _chat.openChat(id));
-  }
+  Future<void> _pickChat(ChatState state) => pickChat(context, ref);
 
   /// Goes on with the chat in its agent's own app, saying why not if it
   /// cannot.

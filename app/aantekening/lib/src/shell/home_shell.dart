@@ -16,6 +16,7 @@ import '../commands/key_chord.dart';
 import '../commands/shortcuts.dart';
 import '../editor/page_editor.dart';
 import '../files/notes_keeper.dart';
+import '../library/library_pane.dart';
 import '../look/control_warmup.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
@@ -411,12 +412,17 @@ class _Pane extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Only what the editor is given: a search, or another tab changing,
     // builds it no more.
-    final (pageId, active, chat) = ref.watch(
+    final (pageId, active, chat, library) = ref.watch(
       tabsProvider.select((tabs) {
         // Watched until the panes are built again for fewer tabs.
-        if (index >= tabs.tabs.length) return (null, false, false);
+        if (index >= tabs.tabs.length) return (null, false, false, null);
         final tab = tabs.tabs[index];
-        return (tab.pageId, index == tabs.active, tab.chat);
+        return (
+          tab.pageId,
+          index == tabs.active,
+          tab.chat,
+          tab.library ? tab.id : null,
+        );
       }),
     );
     final onPointerDown = active
@@ -428,6 +434,17 @@ class _Pane extends ConsumerWidget {
       return Listener(
         onPointerDown: onPointerDown,
         child: ChatPane(active: active),
+      );
+    }
+    // A tab turned into the library shows it, until it is left (ADR 63).
+    if (library != null) {
+      return Listener(
+        onPointerDown: onPointerDown,
+        child: LibraryPane(
+          key: ValueKey<int>(library),
+          tabId: library,
+          active: active,
+        ),
       );
     }
     // The same page may be open in both panes, each looking at a part of

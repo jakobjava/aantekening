@@ -61,13 +61,19 @@ type-and-select tool is in hand.
 
 ### Notebooks, pages, search
 
+There are three ways to a page, each for its own need: **Space P**
+(Ctrl+P) by a few letters of its name; **Space p**, the picker, to go to
+another in a place you know; and **Space l**, the library, to look round
+all of it — pages, files and chats.
+
 **Space p** (Ctrl+Shift+E) summons the **picker** over the page: the
 notebooks, the sections of the one the cursor is on and the pages of the
 section, in three columns, as a file manager has them. It opens on the page
 open; j and k (or the arrows) move up and down a column, h and l go between
 columns, g and G to the first and the last, z folds away the subsections or
 subpages beneath a row or unfolds them, and Enter opens a page — or goes into
-a notebook or a section. t opens the page in a new tab. In a column, n makes a
+a notebook or a section. t opens the page in a new tab, v in the split
+beside the page showing and s beneath it, as the library's do. In a column, n makes a
 new notebook, section or page, N a subsection or a subpage, r renames, d
 deletes, x, y and p cut, copy and paste, and Space (or a right-click) shows
 everything else that can be done to the row. J and K move a notebook,
@@ -78,14 +84,58 @@ another notebook, the page shows that notebook's sections to be dropped into,
 and over a folded section, its subsections. **o** orders the notebooks, the sections or the pages:
 by when they were made, when they last changed or by name, either way round
 — or as you arranged them; moving one in a list ordered otherwise keeps the list as it
-is shown, as arranged from then on. b opens the bin, Tab turns
-to the **graph** of everything and on to the **timeline**, ? shows every
-key and Esc puts it away. It
+is shown, as arranged from then on. b opens the bin, Tab gives way to
+the **library**, ? shows every key and Esc puts it away. It
 goes once a page is picked; a new page opens with the caret in its title.
 A title too long for one line goes on over more, pushing the date down.
-**Space P** (Ctrl+P) finds a page by a few letters of its name.
+**Space P** (Ctrl+P) finds a page by a few letters of its name. In the
+chat, the picker's key (Ctrl+Shift+E) lists the chats kept instead.
 
-### Tags and the timeline
+### The library
+
+**Space l** (Ctrl+Shift+B) turns the tab into the **library**, open where
+its page is (ADR 63): a look round the notes, files and chats together,
+worked as vim's directory buffer is, and left as soon as something is
+opened from it.
+
+On the left are the **contents**: the notebook, then its sections
+numbered i, ii, iii as a book's chapters, each with how many pages, files
+and chats it holds. **l** unfolds a section, **h** folds it, **j** and **k**
+go down and up, **g** and **G** to the first and the last. **[** and **]**
+go to the notebook before and after, as does a click in the line of
+notebooks above the contents; **-** goes up to all of them, where Enter
+goes into one. An unfolded section lists
+its **pages**, its **files**, and the **chats that worked here** — those
+that read, made or changed something in it — with what each did: *read 2
+· changed 1*. Chats that touched the notebook but none of its sections
+come last; above the notebooks, the chats that touched none. **c** on a
+page shows the chats about it beneath it.
+
+**Enter** opens what the cursor is on in the tab, which shows it from then
+on — a page; a file in the program for it; a chat in the chat, beside the
+page. **v** opens a page in the split beside, the library staying, **s**
+beneath it, and **t** in a new tab; **a** goes on with a chat in its
+agent's own app. **Esc** (or Ctrl+O) gives the tab its page back.
+
+What the cursor is on is changed with the picker's keys. **n** makes
+another of its kind — a notebook among the notebooks, a section beside
+the section, a page in the section of the page, file or chat — and **N**
+one beneath it, a subsection or a subpage. **r** renames, **d** deletes, **x**,
+**y** and **p** cut, copy and paste, **J** and **K** move it down and up
+among its own, **o** chooses how its list is ordered, and **z** folds or
+unfolds it, as **h** and **l** do. Space, or a right-click, shows the rest
+that can be done to it; b opens the bin.
+
+**/** narrows the contents and the recent list to what has the words
+typed, in its name or, for pages, files and chats, its text — the
+sections holding it unfold; Enter keeps the words, Esc lets them go.
+**1** to **4**, or a click along the top, narrows them to all, pages,
+files or chats. **Tab** goes from the contents to the recent list, to
+the **graph** of everything and back; Ctrl+Shift+G opens the library on
+the graph. A line along the foot says what the cursor is on and its keys,
+and ? shows them all.
+
+### Tags and the recent list
 
 A page can be given **tags** — *exam*, *lab*, *homework* — a word or a few
 each, beside its date rather than in its text. Click **+ Tag** after the
@@ -101,20 +151,21 @@ case, so *Exam* where *exam* is a tag already is *exam*. They are kept in
 the page's file, and go wherever it goes: to other computers, into
 exports, to a copy of the page.
 
-The **timeline** — **Space o**, Ctrl+Shift+O, or Tab in the picker after
-the graph — is every page, the latest first, down a line marked with
-when: Today, Yesterday, the days of the week before, then each month.
-Each row has its time or day, its title, its notebook and section and how
-it begins, and its tags. Along its top are the tags, each with how many
-pages have it: click one, or step to it with h and l, to see only its
-pages; **All** (or a) shows every page again, and it opens again on the
-tag it was left on. j and k go down and up, g and G to the latest and the
-oldest, Enter opens the page and t opens it in a new tab, # changes its
-tags and Space shows what else can be done to it. **o** puts the pages by
-the date beneath their titles — when each was made, or the day it is
-about, as set there — or by when each last changed. **R** renames the tag
-shown on every page that has it, joining it to another of that name, and
-**X** takes it off every page; a right-click on a tag does either.
+The library's **history** — beside the contents, or **Space o**
+(Ctrl+Shift+O) — is what happened in every notebook, whichever is open,
+the latest first, under Today, Yesterday, the days of the week before,
+then each month: pages made (at the date beneath their titles) and
+edited, files put in and given new versions, chats talked in, what an
+agent made or changed in them — in yellow, to be looked at — and what
+went into the bin, in red. Each line says what happened, to what, its
+tags, where it is, and when. Along its top are the tags, each with how
+many pages have it: click one, or, the keys in the history, step to it
+with h and l, to see only its pages; **All** shows everything again, and it opens again on the tag it was left on. Enter opens what the
+line is about — what an agent changed, not its chat; the bin, for what
+is in it — # changes a page's tags and Space shows what else can be done
+to it. **R** renames the tag shown on every page that has it, joining it
+to another of that name, and **X** takes it off every page; a
+right-click on a tag does either.
 
 **/** (Ctrl+F) opens the **search line**: the best match opens as it is
 typed, the words found marked on the page, and the pages found are listed
@@ -325,7 +376,8 @@ which **?** lists.
 | Ctrl+N, F2 | New page, rename the page |
 | Ctrl+T / Ctrl+W / Ctrl+Shift+T | New tab / close the tab / reopen the tab closed last |
 | Ctrl+Tab, Alt+1–9 | Next tab, show a tab |
-| Ctrl+Shift+E / Ctrl+F / Ctrl+Shift+G / Ctrl+Shift+O | The picker / the search line / the graph / the timeline in the picker |
+| Ctrl+Shift+E / Ctrl+F | The picker (in the chat, the chats kept) / the search line |
+| Ctrl+Shift+B / Ctrl+Shift+G / Ctrl+Shift+O | The library / on its graph / on its history |
 | Ctrl+, | Settings |
 | Ctrl+J | The chat with an agent, beside the page; again from the chat, closed |
 | Ctrl+Shift+A | Show what agents changed on the page, or not |

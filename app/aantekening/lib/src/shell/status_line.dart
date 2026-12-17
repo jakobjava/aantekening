@@ -429,7 +429,9 @@ class _TabTitle extends ConsumerWidget {
     final sectionId = tab.sectionId;
     final notebookId = tab.notebookId;
     final String title;
-    if (tab.chat) {
+    if (tab.library) {
+      title = 'Library';
+    } else if (tab.chat) {
       // Named as the chat is, once it has been asked something.
       final chat = ref.watch(chatProvider.select((chat) => chat.title));
       title = chat == null || chat.isEmpty ? 'Chat' : 'Chat: $chat';

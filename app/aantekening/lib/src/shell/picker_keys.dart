@@ -68,8 +68,20 @@ extension _Keys on _PickerState {
           },
           enabled: pages,
         ),
+        KeyAction(
+          'v',
+          'Beside',
+          run: () => _openBeside(stacked: false),
+          enabled: pages,
+        ),
+        KeyAction(
+          's',
+          'Beneath',
+          run: () => _openBeside(stacked: true),
+          enabled: pages,
+        ),
         KeyAction('/', 'Search instead', run: _searchInstead),
-        KeyAction(ModeKey.tab, 'The graph', run: _toggleView),
+        KeyAction(ModeKey.tab, 'The library', run: _toLibrary),
       ]),
       KeyGroup(title: 'Change', <KeyAction>[
         KeyAction('n', 'New ${_newOf(_column)}', run: _create),
@@ -112,28 +124,13 @@ extension _Keys on _PickerState {
     _Column.pages => 'page',
   };
 
-  /// The graph's keys: on to the timeline, and away.
-  KeyLayer _graphKeys() => KeyLayer.of('Graph', <KeyAction>[
-    KeyAction(ModeKey.tab, 'The timeline', run: _toggleView),
-    KeyAction(
-      ModeKey.escape,
-      'Close',
-      run: () => Navigator.of(context).maybePop(),
-    ),
-  ]);
-
   /// Takes a key, saying whether it did.
   bool _press(String pressed) {
     // Under a dialog it opened — naming a notebook — the keys are its.
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) {
       return false;
     }
-    final layer = switch (_view) {
-      PickerView.library => _keys(),
-      PickerView.graph => _graphKeys(),
-      PickerView.timeline => _timelineKeys(),
-    };
-    final action = layer.actionFor(pressed);
+    final action = _keys().actionFor(pressed);
     if (action == null || !action.enabled) return false;
     if (action.layer case final next?) {
       openKeyGuide(context, pressed: pressed, layer: next, atOnce: true);

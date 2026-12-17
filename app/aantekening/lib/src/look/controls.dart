@@ -291,9 +291,14 @@ class _RowTileState extends State<RowTile> {
                       const SizedBox(width: 8),
                     ],
                     Expanded(
-                      child: Column(
+                      child: Flex(
+                        direction: Axis.vertical,
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        // A glyph from another font, taller than the
+                        // line — a circled figure — is cut, rather than
+                        // the row grown past its place in a list.
+                        clipBehavior: Clip.hardEdge,
                         children: <Widget>[
                           DefaultTextStyle.merge(
                             maxLines: 1,

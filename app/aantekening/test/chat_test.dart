@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:aantekening/src/chat/chat.dart';
+import 'package:aantekening/src/chat/chat_list.dart';
 import 'package:aantekening/src/chat/chat_markdown.dart';
 import 'package:aantekening/src/chat/chat_pane.dart';
 import 'package:aantekening/src/editor/page_editor.dart';
@@ -11,6 +12,7 @@ import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
 import 'package:aantekening/src/shell/library_actions.dart';
+import 'package:aantekening/src/shell/picker.dart';
 import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening_agent/aantekening_agent.dart';
 import 'package:aantekening_math/aantekening_math.dart';
@@ -576,6 +578,18 @@ void main() {
       expect(tabs.tabs, hasLength(2), reason: 'none opened for it');
       expect(tabs.current.pageId, other.id, reason: 'the page takes the keys');
       expect(tabs.besideTab?.chat, isTrue, reason: 'the chat still beside');
+    });
+
+    testWidgets('the picker’s key opens the chats kept, there', (tester) async {
+      await open(tester, FakeAgents());
+      await toggleChat(tester);
+      await pressChord(tester, <LogicalKeyboardKey>[
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.shiftLeft,
+        LogicalKeyboardKey.keyE,
+      ]);
+      expect(find.byType(ChatList), findsOneWidget);
+      expect(find.byType(Picker), findsNothing);
     });
 
     testWidgets('alone, a page opened from it opens in a tab beside it, and '

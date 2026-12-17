@@ -146,8 +146,16 @@ enum AppCommand {
   notebooks(
     'Notebooks',
     CommandGroup.find,
-    'The notebooks and their pages, summoned over the page',
+    'The notebooks and their pages, over the page, to go to another; in '
+        'the chat, the chats kept',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyE, control: true, shift: true)],
+  ),
+  library(
+    'Library',
+    CommandGroup.find,
+    'The notes, files and chats together, in the tab: a notebook as a '
+        'table of contents, and what happened in it recently',
+    <KeyChord>[KeyChord(LogicalKeyboardKey.keyB, control: true, shift: true)],
   ),
   search(
     'Search',
@@ -162,13 +170,13 @@ enum AppCommand {
   graph(
     'Graph',
     CommandGroup.find,
-    'Every notebook, section and page, and how they nest',
+    'Every notebook, section and page, and how they nest, in the library',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyG, control: true, shift: true)],
   ),
   timeline(
-    'Timeline',
+    'Recent',
     CommandGroup.find,
-    'Every page, the latest first, or those with a tag',
+    'The pages, files and chats, the latest first, in the library',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyO, control: true, shift: true)],
   ),
   newPage(

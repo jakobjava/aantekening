@@ -1,16 +1,18 @@
 import 'dart:io';
 
 import 'package:aantekening/src/editor/page_title.dart';
+import 'package:aantekening/src/graph/graph_panel.dart';
+import 'package:aantekening/src/library/library_contents.dart';
+import 'package:aantekening/src/library/library_pane.dart';
+import 'package:aantekening/src/library/library_view.dart';
 import 'package:aantekening/src/look/controls.dart';
 import 'package:aantekening/src/look/panel.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
-import 'package:aantekening/src/shell/picker.dart';
 import 'package:aantekening/src/timeline/tags_dialog.dart';
 import 'package:aantekening/src/timeline/timeline.dart';
-import 'package:aantekening/src/timeline/timeline_view.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
@@ -20,23 +22,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'shell_harness.dart';
-
-PageRef _page(String id, DateTime created, {DateTime? changed}) => PageRef(
-  id: id,
-  sectionId: 's',
-  title: id,
-  position: 0,
-  createdAt: created.millisecondsSinceEpoch,
-  updatedAt: (changed ?? created).millisecondsSinceEpoch,
-);
-
-TimelineEntry _entry(String id, DateTime created, {List<String>? tags}) =>
-    TimelineEntry(
-      page: _page(id, created),
-      notebookId: 'n',
-      where: 'Physics › Optics',
-      tags: tags ?? const <String>[],
-    );
 
 void main() {
   group('the timeline’s headings', () {
@@ -66,63 +51,6 @@ void main() {
       expect(timelineWhen(date, 'Today', hours24: true), '09:05');
       expect(timelineWhen(date, 'Monday', hours24: false), '9:05 AM');
       expect(timelineWhen(date, 'November 2026', hours24: true), 'Tue 3');
-    });
-  });
-
-  group('the timeline’s groups', () {
-    final now = DateTime(2026, 12, 4, 15, 30);
-    final entries = <TimelineEntry>[
-      _entry('old', DateTime(2026, 10, 2), tags: <String>['Exam']),
-      _entry('today', DateTime(2026, 12, 4, 9)),
-      _entry('later today', DateTime(2026, 12, 4, 14), tags: <String>['lab']),
-      _entry('last month', DateTime(2026, 11, 2), tags: <String>['exam']),
-    ];
-
-    test('come the latest first, under their headings', () {
-      final groups = timelineGroups(entries, now: now, by: TimelineDate.page);
-      expect(
-        <String, List<String>>{
-          for (final (:label, :entries) in groups)
-            label: <String>[for (final entry in entries) entry.page.id],
-        },
-        <String, List<String>>{
-          'Today': <String>['later today', 'today'],
-          'November 2026': <String>['last month'],
-          'October 2026': <String>['old'],
-        },
-      );
-    });
-
-    test('hold only the pages with the tag chosen, in any case', () {
-      final groups = timelineGroups(
-        entries,
-        now: now,
-        by: TimelineDate.page,
-        tag: 'EXAM',
-      );
-      expect(
-        <String>[for (final row in timelineRows(groups)) row.entry.page.id],
-        <String>['last month', 'old'],
-      );
-    });
-
-    test('go by when each last changed, if asked', () {
-      final changed = <TimelineEntry>[
-        TimelineEntry(
-          page: _page(
-            'written long ago',
-            DateTime(2025, 1, 2),
-            changed: DateTime(2026, 12, 4, 10),
-          ),
-          notebookId: 'n',
-          where: '',
-        ),
-        _entry('written today', DateTime(2026, 12, 4, 9)),
-      ];
-      String first(TimelineDate by) =>
-          timelineGroups(changed, now: now, by: by).first.entries.first.page.id;
-      expect(first(TimelineDate.page), 'written today');
-      expect(first(TimelineDate.changed), 'written long ago');
     });
   });
 
@@ -198,15 +126,15 @@ void main() {
           LogicalKeyboardKey.keyO,
         ]);
 
-    /// The titles in the timeline, top to bottom.
+    /// The pages made, in the library's history, top to bottom.
     List<String> listed(WidgetTester tester) => <String>[
-      for (final row
-          in tester.widget<TimelineView>(find.byType(TimelineView)).rows)
-        row.entry.page.title,
+      for (final (heading: _, :entry)
+          in tester.widget<RecentList>(find.byType(RecentList)).lines)
+        if (entry != null && entry.kind == ActivityKind.pageMade) entry.title,
     ];
 
     Finder inTimeline(Finder finder) =>
-        find.descendant(of: find.byType(TimelineView), matching: finder);
+        find.descendant(of: find.byType(RecentList), matching: finder);
 
     String openTitle(WidgetTester tester) => tester
         .widget<EditableText>(
@@ -224,17 +152,20 @@ void main() {
       await open(tester);
       await showTimeline(tester);
 
-      expect(find.byType(TimelineView), findsOneWidget);
+      expect(find.byType(LibraryPane), findsOneWidget);
       expect(listed(tester), <String>['Lenses', 'Mirrors', 'Light']);
       expect(inTimeline(find.text('Today')), findsOneWidget);
       expect(inTimeline(find.text('Yesterday')), findsOneWidget);
-      expect(inTimeline(find.text('#exam  #lab')), findsOneWidget);
+      expect(inTimeline(find.text('#exam  #lab')), findsWidgets);
 
-      // The cursor starts on the page open, and goes up from it.
+      // To the oldest, the page open made, and up from it.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyG, character: 'G');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(find.byType(Picker), findsNothing, reason: 'its page is open');
+      expect(find.byType(LibraryPane), findsNothing, reason: 'its page open');
       expect(openTitle(tester), 'Mirrors');
     });
 
@@ -264,22 +195,24 @@ void main() {
       expect(listed(tester), <String>['Lenses', 'Mirrors']);
     });
 
-    testWidgets('Tab goes from the graph to the timeline and on', (
-      tester,
-    ) async {
+    testWidgets('Tab goes from the graph to the contents, the recent list '
+        'and back', (tester) async {
       await open(tester);
       await pressChord(tester, <LogicalKeyboardKey>[
         LogicalKeyboardKey.controlLeft,
         LogicalKeyboardKey.shiftLeft,
         LogicalKeyboardKey.keyG,
       ]);
+      expect(find.byType(GraphPanel), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
-      expect(find.byType(TimelineView), findsOneWidget);
+      expect(find.byType(GraphPanel), findsNothing);
+      expect(find.byType(RecentList), findsOneWidget, reason: 'beside it');
+      expect(find.widgetWithText(SmallCaps, 'contents'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
-      expect(find.byType(TimelineView), findsNothing);
-      expect(find.widgetWithText(SmallCaps, 'Notebooks'), findsOneWidget);
+      expect(find.byType(GraphPanel), findsOneWidget);
     });
 
     testWidgets('a page is tagged from the timeline, and shows its tags '
@@ -320,7 +253,8 @@ void main() {
 
       await tester.tap(find.widgetWithText(FilledButton, 'Done'));
       await tester.pumpAndSettle();
-      expect(inTimeline(find.text('#lab  #Optik')), findsOneWidget);
+      // Made, and edited since: two lines of it.
+      expect(inTimeline(find.text('#lab  #Optik')), findsNWidgets(2));
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(

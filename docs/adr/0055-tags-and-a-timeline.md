@@ -1,6 +1,7 @@
 # 55. Tags and a timeline
 
-**Status:** accepted
+**Status:** accepted; its timeline is the library's recent list since
+ADR 63, of files and chats as well as pages
 
 ## Context
 

@@ -71,6 +71,7 @@ extension _Keys on _PageEditorState {
       KeyAction(ModeKey.space, 'Menu', layer: _menu),
       layers.command('p', AppCommand.notebooks, label: 'Pages'),
       layers.command('P', AppCommand.goTo, label: 'A page by name…'),
+      layers.command('l', AppCommand.library),
       layers.command('/', AppCommand.search),
       layers.command(':', AppCommand.commands, label: 'Commands…'),
       KeyAction('?', 'These keys', layer: _emptyKeys),
@@ -167,6 +168,7 @@ extension _Keys on _PageEditorState {
     final go = KeyGroup(title: 'Go', <KeyAction>[
       layers.command('p', AppCommand.notebooks, label: 'Pages'),
       layers.command('P', AppCommand.goTo, label: 'A page by name…'),
+      layers.command('l', AppCommand.library),
       layers.command('/', AppCommand.search),
       layers.command('g', AppCommand.graph),
       layers.command('o', AppCommand.timeline),

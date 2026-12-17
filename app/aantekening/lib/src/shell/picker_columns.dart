@@ -121,60 +121,32 @@ extension _Columns on _PickerState {
   };
 }
 
-/// The picker's views, named along its top, the one showing marked, and
-/// the keys it answers to most.
-class _Views extends StatelessWidget {
-  const _Views({required this.view, required this.onShow});
-
-  final PickerView view;
-  final ValueChanged<PickerView> onShow;
+/// The picker's head: its name, and the keys it answers to most.
+class _Head extends StatelessWidget {
+  const _Head();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ConstrainedBox(
     // At least as tall as its words, however large they are.
-    return LayoutBuilder(
-      builder: (context, constraints) => ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 40),
-        child: Row(
-          children: <Widget>[
-            const SizedBox(width: 10),
-            // As wide as they are; in a window too narrow for them, they
-            // scroll.
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: math.max(0, constraints.maxWidth - 38),
-              ),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    for (final each in PickerView.values)
-                      ViewTab(
-                        each.label,
-                        showing: each == view,
-                        onPressed: () => onShow(each),
-                      ),
-                  ],
-                ),
-              ),
+    constraints: const BoxConstraints(minHeight: 40),
+    child: const Row(
+      children: <Widget>[
+        SizedBox(width: 16),
+        SmallCaps('notebooks'),
+        SizedBox(width: 12),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: KeyHint(
+              'Tab  the library     ?  keys     Esc  close',
+              overflow: TextOverflow.fade,
             ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: KeyHint(
-                  'Tab  switch     ?  keys     Esc  close',
-                  overflow: TextOverflow.fade,
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-          ],
+          ),
         ),
-      ),
-    );
-  }
+        SizedBox(width: 16),
+      ],
+    ),
+  );
 }
 
 /// One column: its name, how it is ordered, and its rows — the cursor's
@@ -463,16 +435,6 @@ class _Footer extends StatelessWidget {
     ('d', null),
     (ModeKey.space, null),
     ('/', null),
-  ];
-
-  /// The timeline's keys shown.
-  static const List<(String, String?)> timeline = <(String, String?)>[
-    ('j', 'k  up and down'),
-    ('h', 'l  between tags'),
-    (ModeKey.enter, null),
-    ('#', 'Tags'),
-    ('o', null),
-    (ModeKey.space, null),
   ];
 
   @override

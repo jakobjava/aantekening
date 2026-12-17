@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/chat_pane.dart';
 import '../commands/app_command.dart';
 import '../commands/command_palette.dart';
 import '../commands/shortcuts.dart';
@@ -15,6 +16,7 @@ import '../editor/page_minimap.dart';
 import '../files/backup_settings.dart';
 import '../files/bin_view.dart';
 import '../files/pdf_export.dart';
+import '../library/library_pane.dart';
 import '../providers.dart';
 import '../search/search_line.dart';
 import '../settings/settings_view.dart';
@@ -62,7 +64,7 @@ Map<AppCommand, CommandAction> windowCommands(
   Future<void> split({required bool stacked}) async {
     tabs().split(stacked: stacked);
     if (tab().pageId == null && context.mounted) {
-      await showPicker(context, ref, PickerView.library);
+      await showPicker(context, ref);
     }
   }
 
@@ -141,22 +143,31 @@ Map<AppCommand, CommandAction> windowCommands(
       enabled: () => ref.read(tabsProvider).beside != null,
     ),
     AppCommand.previousTab: CommandAction(() => tabs().step(-1)),
+    // The picker of what has the keys: the chats', in the chat.
     AppCommand.notebooks: CommandAction(
-      () => unawaited(showPicker(context, ref, PickerView.library)),
+      () => unawaited(
+        ref.read(tabsProvider).current.chat
+            ? pickChat(context, ref)
+            : showPicker(context, ref),
+      ),
+      enabled: notesThere,
+    ),
+    AppCommand.library: CommandAction(
+      () => tabs().showLibrary(),
       enabled: notesThere,
     ),
     AppCommand.search: CommandAction(
       ref.read(searchLineProvider.notifier).open,
       enabled: notesThere,
     ),
-    AppCommand.graph: CommandAction(
-      () => unawaited(showPicker(context, ref, PickerView.graph)),
-      enabled: notesThere,
-    ),
-    AppCommand.timeline: CommandAction(
-      () => unawaited(showPicker(context, ref, PickerView.timeline)),
-      enabled: notesThere,
-    ),
+    AppCommand.graph: CommandAction(() {
+      ref.read(libraryTurnProvider.notifier).to(LibraryFocus.graph);
+      tabs().showLibrary();
+    }, enabled: notesThere),
+    AppCommand.timeline: CommandAction(() {
+      ref.read(libraryTurnProvider.notifier).to(LibraryFocus.recent);
+      tabs().showLibrary();
+    }, enabled: notesThere),
     AppCommand.newPage: CommandAction(
       () => unawaited(
         createChosenPage(context, ref, sectionId: tab().sectionId!),

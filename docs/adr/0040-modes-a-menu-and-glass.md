@@ -1,7 +1,7 @@
 # 40. Modes, a menu a key away, and glass over the page
 
 **Status:** accepted; its glass, accent, soft corners and motion superseded
-by ADR 61; supersedes ADR 9, and ADR 11's ribbon and sidebar;
+by ADR 61; the picker's graph and timeline moved to the library (ADR 63); supersedes ADR 9, and ADR 11's ribbon and sidebar;
 revises the look of ADR 18 and the tab strip of ADR 16; its AI mode and
 the AI beside the notes, taken out by ADR 53
 
