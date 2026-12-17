@@ -327,11 +327,11 @@ which **?** lists.
 | Ctrl+Tab, Alt+1–9 | Next tab, show a tab |
 | Ctrl+Shift+E / Ctrl+F / Ctrl+Shift+G / Ctrl+Shift+O | The picker / the search line / the graph / the timeline in the picker |
 | Ctrl+, | Settings |
-| Ctrl+J | The chat with an agent, beside the page |
+| Ctrl+J | The chat with an agent, beside the page; again from the chat, closed |
 | Ctrl+Shift+A | Show what agents changed on the page, or not |
 | Space, Ctrl+Space | The menu |
 | Shift+F10, Menu | The menu a right-click opens: for the text picked, or at the caret, where something is typed |
-| Alt+H / J / K / L | The other page of a split window |
+| Alt+H / J / K / L | The other pane of a split window: a page, or the chat |
 | Ctrl+Shift+L, Ctrl+Shift+Enter | Pages or canvas; add a sheet after the one in view |
 | Ctrl+B / I / U | Bold, italic, underline |
 | Ctrl+− / Ctrl+E / Ctrl+Shift+H | Strikethrough, inline code, highlight |
@@ -609,7 +609,8 @@ agent.
 The app has no AI of its own. An AI reads your notes in one of three ways.
 
 **A chat with an agent, in the app.** Ctrl+J, or **Space c**, opens a chat
-beside the page with Claude Code or opencode, whichever you choose at its
+in the split beside the page — a tab of its own, **Chat** on the status
+line — with Claude Code or opencode, whichever you choose at its
 top: the one installed on this computer, signed in as it is in a terminal.
 The app keeps no keys; opencode reaches other models — through Requesty,
 say — as it is set up to. The agent reads your notes through
@@ -619,9 +620,16 @@ section"*, and the page it makes shows in the notes as any other. Its
 answers are set as they are written, formulas typeset. When it asks leave
 to do something on the computer — run a command, write a file — the chat
 asks you. Choose its model and effort at the top; the choices are kept.
-**Stop** stops an answer, **New** begins a new chat, and Esc closes the
-pane. Choosing another agent begins a new chat with it; while the agent
-is still at work, the app asks before it leaves the chat.
+**Stop** stops an answer, and **New** begins a new chat. Esc goes back to
+the page beside it, the chat staying in view, as Alt+H / J / K / L do;
+Ctrl+J takes the keys back to the chat, and from the chat closes it — the
+page beside it takes the window, and the conversation goes on, as it was
+when shown again. A page opened from the chat, by the picker or Ctrl+P,
+opens in the pane beside it, and that page is the one the agent is told
+is open. The chat can be shown alone, as any tab, and is then no wider
+than reads well; in a window too small for both, only the one with the
+keys is shown. Choosing another agent begins a new chat with it; while
+the agent is still at work, the app asks before it leaves the chat.
 
 Chats are kept with your notes, in no section: they sync and are backed
 up as the notes are, and go into the bin and out of it. **Chats** lists

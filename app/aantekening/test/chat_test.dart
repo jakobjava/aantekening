@@ -4,10 +4,14 @@ import 'dart:io';
 import 'package:aantekening/src/chat/chat.dart';
 import 'package:aantekening/src/chat/chat_markdown.dart';
 import 'package:aantekening/src/chat/chat_pane.dart';
+import 'package:aantekening/src/editor/page_editor.dart';
+import 'package:aantekening/src/look/floating_pane.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
+import 'package:aantekening/src/shell/library_actions.dart';
+import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening_agent/aantekening_agent.dart';
 import 'package:aantekening_math/aantekening_math.dart';
 import 'package:aantekening_store/aantekening_store.dart';
@@ -36,6 +40,13 @@ void main() {
     await store.close();
     if (assets.existsSync()) assets.deleteSync(recursive: true);
   });
+
+  /// The section the page shown is in.
+  String tabsOfSection(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+          .read(tabsProvider)
+          .notes
+          .sectionId!;
 
   /// The window open on a page called Golven, the chat's agents [agents].
   Future<void> open(WidgetTester tester, FakeAgents agents) async {
@@ -504,12 +515,91 @@ void main() {
     expect(inChat(find.text('Always allow for this project')), findsOneWidget);
   });
 
-  testWidgets('Esc closes the chat', (tester) async {
-    await open(tester, FakeAgents());
-    await toggleChat(tester);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byType(ChatPane), findsNothing);
+  group('a pane in the split', () {
+    TabsState tabsOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+            .read(tabsProvider);
+
+    testWidgets('opens beside the page, a tab of its own with the keys', (
+      tester,
+    ) async {
+      await open(tester, FakeAgents());
+      final page = tester.getRect(find.byType(PageEditor));
+      await toggleChat(tester);
+
+      final tabs = tabsOf(tester);
+      expect(tabs.tabs, hasLength(2));
+      expect(tabs.current.chat, isTrue, reason: 'it has the keys');
+      expect(tabs.besideTab?.pageId, pageId, reason: 'the page beside it');
+      expect(tabs.notes.pageId, pageId, reason: 'which the notes are in');
+      final chat = tester.getRect(find.byType(ChatPane));
+      final shown = tester.getRect(find.byType(PageEditor));
+      expect(shown.right, lessThan(chat.left), reason: 'side by side');
+      expect(shown.width, lessThan(page.width), reason: 'sharing the window');
+      expect(find.byType(FloatingPane), findsNothing, reason: 'over nothing');
+      expect(find.text('ii\u2002Chat', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('Esc goes back to the page, the chat staying; Ctrl+J again '
+        'takes it to the chat, and from it closes it', (tester) async {
+      await open(tester, FakeAgents());
+      await toggleChat(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatPane), findsOneWidget);
+      expect(tabsOf(tester).current.pageId, pageId);
+
+      await toggleChat(tester);
+      expect(tabsOf(tester).current.chat, isTrue);
+      await toggleChat(tester);
+      expect(find.byType(ChatPane), findsNothing);
+      final tabs = tabsOf(tester);
+      expect(tabs.tabs, hasLength(1));
+      expect(tabs.beside, isNull, reason: 'the page has the window');
+      expect(tabs.current.pageId, pageId);
+    });
+
+    testWidgets('a page opened from it opens beside it', (tester) async {
+      await open(tester, FakeAgents());
+      final other = await store.pages.createPage(
+        sectionId: tabsOfSection(tester),
+        title: 'Lopende golven',
+      );
+      await toggleChat(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HomeShell)),
+      );
+      await container.read(libraryActionsProvider).openPageId(other.id);
+      await tester.pumpAndSettle();
+
+      final tabs = tabsOf(tester);
+      expect(tabs.tabs, hasLength(2), reason: 'none opened for it');
+      expect(tabs.current.pageId, other.id, reason: 'the page takes the keys');
+      expect(tabs.besideTab?.chat, isTrue, reason: 'the chat still beside');
+    });
+
+    testWidgets('alone, a page opened from it opens in a tab beside it, and '
+        'it is kept with the tabs', (tester) async {
+      await open(tester, FakeAgents());
+      await toggleChat(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HomeShell)),
+      );
+      container.read(tabsProvider.notifier).close(0);
+      await tester.pumpAndSettle();
+      expect(tabsOf(tester).tabs.single.chat, isTrue);
+      expect(find.byType(PageEditor), findsNothing, reason: 'the chat alone');
+      expect(preferences['tabs'], <Object?>[
+        <String, Object?>{'chat': true},
+      ]);
+
+      await container.read(libraryActionsProvider).openPageId(pageId);
+      await tester.pumpAndSettle();
+      final tabs = tabsOf(tester);
+      expect(tabs.tabs.map((tab) => tab.chat), <bool>[false, true]);
+      expect(tabs.current.pageId, pageId);
+      expect(tabs.besideTab?.chat, isTrue);
+    });
   });
 
   group('an answer read', () {

@@ -176,7 +176,7 @@ class _PickerState extends ConsumerState<Picker> {
   @override
   void initState() {
     super.initState();
-    final tab = ref.read(tabsProvider).current;
+    final tab = ref.read(tabsProvider).notes;
     _notebook = tab.notebookId;
     _section = tab.sectionId;
     _page = tab.pageId;

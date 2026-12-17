@@ -115,7 +115,7 @@ class TabSelection extends Notifier<String?> {
 
   @override
   String? build() =>
-      ref.watch(tabsProvider.select((tabs) => tabs.current.chosen(_choice)));
+      ref.watch(tabsProvider.select((tabs) => tabs.notes.chosen(_choice)));
 
   void select(String? id) => ref
       .read(tabsProvider.notifier)
@@ -249,8 +249,7 @@ final pageProvider = FutureProvider.autoDispose.family<PageRef?, String>((
 /// What the tab showing is searching for.
 class SearchQuery extends Notifier<String> {
   @override
-  String build() =>
-      ref.watch(tabsProvider.select((tabs) => tabs.current.search));
+  String build() => ref.watch(tabsProvider.select((tabs) => tabs.notes.search));
 
   void set(String value) => ref
       .read(tabsProvider.notifier)

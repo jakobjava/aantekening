@@ -25,6 +25,7 @@ import '../providers.dart';
 import '../reported.dart';
 import '../shell/library_actions.dart';
 import '../shell/library_menu.dart';
+import '../shell/tabs.dart';
 import 'attached_files.dart';
 
 /// The text read from [bytes], a file of [mimeType], for search and for
@@ -251,7 +252,7 @@ Future<void> showFileMenu(BuildContext context, WidgetRef ref, FileRef file) {
       if (chat != null)
         MenuCommand('The chat that made it', () {
           unawaited(ref.read(chatProvider.notifier).openChat(chat));
-          ref.read(chatOpenProvider.notifier).open();
+          ref.read(tabsProvider.notifier).showChat();
         }),
     ],
     <MenuCommand>[

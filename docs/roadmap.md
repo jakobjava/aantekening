@@ -127,9 +127,10 @@ Files are kept beside the pages (ADR 60). Not yet:
 
 1. **The layout of the chalk look.** ADR 61 gave the app the desktop's look
    but kept where things are: what floats still floats, moved and sized by
-   hand. Next, as the concept drew it: panes that tile — a page, a chat or
-   the library in each — and nothing over the page; the picker as a table
-   of contents; the chat set as a conversation, its work shown as it goes.
+   hand. The chat is a pane in the split (ADR 62). Next, as the concept
+   drew it: the library as a pane, and nothing else over the page; the
+   picker as a table of contents; the chat set as a conversation, its work
+   shown as it goes.
 
 2. **Move the database onto an isolate.** Every repository method is already
    `Future`-returning for exactly this, so it is an internal change. Worth doing

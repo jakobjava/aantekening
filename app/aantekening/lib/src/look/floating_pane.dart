@@ -20,7 +20,6 @@ enum Pane {
   minimap('The page drawn small'),
   chooser('Go to and Commands'),
   plotter('The plotter'),
-  chat('The chat'),
   settings('The settings');
 
   const Pane(this.label);

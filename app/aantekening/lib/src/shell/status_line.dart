@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/chat.dart';
 import '../command_menu.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
@@ -428,7 +429,11 @@ class _TabTitle extends ConsumerWidget {
     final sectionId = tab.sectionId;
     final notebookId = tab.notebookId;
     final String title;
-    if (pageId != null) {
+    if (tab.chat) {
+      // Named as the chat is, once it has been asked something.
+      final chat = ref.watch(chatProvider.select((chat) => chat.title));
+      title = chat == null || chat.isEmpty ? 'Chat' : 'Chat: $chat';
+    } else if (pageId != null) {
       final page = ref.watch(pageProvider(pageId)).value;
       title = page == null ? '' : pageTitleOrPlaceholder(page.title);
     } else if (sectionId != null) {
@@ -453,32 +458,30 @@ class _TabTitle extends ConsumerWidget {
         : beside
         ? Chalk.chalk
         : Chalk.dim;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          romanNumeral(number),
-          style: TextStyle(
-            fontSize: Lettering.small,
-            fontWeight: showing ? FontWeight.w600 : FontWeight.w400,
-            color: colour,
-          ),
-        ),
-        const SizedBox(width: 7),
-        Flexible(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+    // One line, cut short where there is not room for it all: the
+    // numeral first, then as much of the title as fits.
+    return Text.rich(
+      TextSpan(
+        children: <InlineSpan>[
+          TextSpan(text: romanNumeral(number)),
+          const TextSpan(text: '\u2002'),
+          TextSpan(
+            text: title,
             style: TextStyle(
-              fontSize: Lettering.small,
-              fontWeight: showing ? FontWeight.w600 : FontWeight.w400,
-              fontStyle: pageId == null ? FontStyle.italic : FontStyle.normal,
-              color: colour,
+              fontStyle: pageId == null && !tab.chat
+                  ? FontStyle.italic
+                  : FontStyle.normal,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: Lettering.small,
+        fontWeight: showing ? FontWeight.w600 : FontWeight.w400,
+        color: colour,
+      ),
     );
   }
 }

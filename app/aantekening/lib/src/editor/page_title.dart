@@ -18,6 +18,7 @@ import '../look/date_time_dialogs.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../shell/library_actions.dart';
+import '../shell/tabs.dart';
 import '../timeline/tags_dialog.dart';
 import '../timeline/timeline.dart';
 import 'text/text_styles.dart';
@@ -418,7 +419,7 @@ extension on _PageTitleState {
         for (final chat in chats)
           MenuCommand(chat.title, () {
             unawaited(ref.read(chatProvider.notifier).openChat(chat.id));
-            ref.read(chatOpenProvider.notifier).open();
+            ref.read(tabsProvider.notifier).showChat();
           }),
       ],
     ]);

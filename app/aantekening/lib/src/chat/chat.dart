@@ -20,20 +20,6 @@ import '../shell/tabs.dart';
 import 'handover.dart';
 import 'kept_chats.dart';
 
-/// Whether the chat is open beside the page.
-class ChatOpen extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void open() => state = true;
-
-  void close() => state = false;
-
-  void toggle() => state = !state;
-}
-
-final chatOpenProvider = NotifierProvider<ChatOpen, bool>(ChatOpen.new);
-
 /// How far the agent is with what it was asked.
 enum ChatPhase {
   /// Waiting to be asked.
@@ -414,7 +400,7 @@ class ChatController extends Notifier<ChatState> {
   Future<void> send(String text) async {
     final asked = text.trim();
     if (asked.isEmpty || state.busy || state.away) return;
-    final open = ref.read(tabsProvider).current.pageId;
+    final open = ref.read(tabsProvider).notes.pageId;
     state = state.copyWith(
       transcript: state.transcript.asked(asked),
       notes: open == null ? null : state.notes.adding('given', open),
@@ -553,7 +539,7 @@ class ChatController extends Notifier<ChatState> {
 
   /// What the agent is told with each question: the page open.
   Future<String> _context() async {
-    final pageId = ref.read(tabsProvider).current.pageId;
+    final pageId = ref.read(tabsProvider).notes.pageId;
     if (pageId == null) return '[aantekening: no page is open.]';
     final page = await ref.read(pageProvider(pageId).future);
     if (page == null) return '[aantekening: no page is open.]';

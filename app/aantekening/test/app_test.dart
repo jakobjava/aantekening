@@ -92,8 +92,17 @@ Finder inPanes(Finder finder) =>
 Finder inMenu(String label) => find.widgetWithText(KeyGuideRow, label);
 
 /// The tab on the status line named [title].
-Finder tabNamed(String title) =>
-    find.descendant(of: find.byType(StatusLine), matching: find.text(title));
+/// The tab on the status line named [title], after its numeral.
+Finder tabNamed(String title) => find.descendant(
+  of: find.byType(StatusLine),
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is Text &&
+        (widget.textSpan?.toPlainText() ?? widget.data ?? '').endsWith(
+          '\u2002$title',
+        ),
+  ),
+);
 
 /// Opens the picker on the notebooks and pages, unless it is open.
 Future<void> showPanes(WidgetTester tester) async {

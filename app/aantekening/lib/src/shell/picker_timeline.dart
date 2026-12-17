@@ -46,7 +46,7 @@ extension _Timeline on _PickerState {
       tag: _chosenTag(tags),
       total: ref.watch(timelineProvider).value?.length ?? 0,
       cursor: _timelineAt(rows)?.entry.page.id,
-      open: ref.watch(tabsProvider.select((tabs) => tabs.current.pageId)),
+      open: ref.watch(tabsProvider.select((tabs) => tabs.notes.pageId)),
       by: ref.watch(timelineDateProvider),
       onOpen: (entry) {
         _update(() => _entry = entry.page.id);

@@ -42,7 +42,7 @@ class SearchSession extends Notifier<int> {
     if (ref.read(searchQueryProvider) != text) return;
     state = 0;
     if (hits.isEmpty) return;
-    final tab = ref.read(tabsProvider).current;
+    final tab = ref.read(tabsProvider).notes;
     final pageId = tab.pageId;
     if (pageId != null && _opened == (tab: tab.id, page: pageId)) {
       ref.read(tabsProvider.notifier).replacing(() => _open(hits.first));
@@ -84,7 +84,7 @@ class SearchSession extends Notifier<int> {
           sectionId: sectionId,
           pageId: hit.pageId,
         );
-    _opened = (tab: ref.read(tabsProvider).current.id, page: hit.pageId);
+    _opened = (tab: ref.read(tabsProvider).notes.id, page: hit.pageId);
   }
 }
 

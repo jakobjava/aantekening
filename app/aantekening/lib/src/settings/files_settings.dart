@@ -495,7 +495,7 @@ class _ExportSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tab = ref.watch(tabsProvider.select((tabs) => tabs.current));
+    final tab = ref.watch(tabsProvider.select((tabs) => tabs.notes));
     final notebook = tab.notebookId == null
         ? null
         : ref

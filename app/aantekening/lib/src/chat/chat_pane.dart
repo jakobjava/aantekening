@@ -14,30 +14,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../files/section_files.dart';
 import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/floating_pane.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
 import '../shell/library_actions.dart';
 import '../shell/library_menu.dart';
+import '../shell/tabs.dart';
 import 'chat.dart';
 import 'chat_list.dart';
 import 'chat_markdown.dart';
 
-/// The chat, floating at the window's side over the page, which can still
-/// be worked on beside it; moved and sized as any pane is.
+/// The chat, in its tab's pane: beside the page in a split, or the whole
+/// window (ADR 62). Set on the board, the conversation no wider than reads
+/// well, in the middle of a wide pane.
 class ChatPane extends ConsumerStatefulWidget {
-  const ChatPane({required this.top, super.key});
+  const ChatPane({required this.active, super.key});
 
-  /// Whether the status line lies along the top, rather than the foot.
-  final bool top;
+  /// Whether it has the keys, its field taking them as it is given them.
+  final bool active;
 
-  /// How wide it is until it is sized by hand.
-  static const double width = 440;
-
-  /// How far it lies from the status line.
-  static const double gap = 8;
+  /// The widest the conversation is set.
+  static const double measure = 760;
 
   @override
   ConsumerState<ChatPane> createState() => _ChatPaneState();
@@ -102,9 +100,15 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     // by the time a question is typed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _field.requestFocus();
+      if (widget.active) _field.requestFocus();
       unawaited(_chat.prepare());
     });
+  }
+
+  @override
+  void didUpdateWidget(ChatPane old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) _field.requestFocus();
   }
 
   @override
@@ -126,27 +130,22 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
   Widget build(BuildContext context) {
     final state = ref.watch(chatProvider);
     final tones = context.tones;
-    final top = widget.top;
-    return FloatingPane(
-      pane: Pane.chat,
-      natural: (area) => BoxConstraints.tightFor(
-        width: math.min(area.width, ChatPane.width),
-        height: math.max(0, area.height - _clear),
-      ),
-      position: (area, size) =>
-          Offset(area.width - size.width, top ? _clear : 0),
-      minSize: const Size(300, 260),
-      child: Panel(
-        child: CallbackShortcuts(
-          bindings: <ShortcutActivator, VoidCallback>{
-            const SingleActivator(LogicalKeyboardKey.escape): () =>
-                ref.read(chatOpenProvider.notifier).close(),
-          },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              PaneDragArea(
-                child: PaneHeader(
+    final tabs = ref.read(tabsProvider.notifier);
+    return Panel(
+      rule: false,
+      child: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          // Back to the page beside it, the chat staying in view.
+          const SingleActivator(LogicalKeyboardKey.escape): tabs.toBeside,
+        },
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: ChatPane.measure),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                PaneHeader(
                   title: 'Chat',
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -167,80 +166,76 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                       ),
                       MarkButton(
                         MarkShape.close,
-                        tooltip: 'Close (Esc); the chat is kept',
-                        onPressed: () =>
-                            ref.read(chatOpenProvider.notifier).close(),
+                        tooltip: 'Close; the chat is kept, and goes on',
+                        onPressed: tabs.closeChat,
                       ),
                     ],
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 8, 6),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    ChoiceRow<AgentKind>(
-                      choices: AgentKind.values,
-                      selected: state.agent,
-                      compact: true,
-                      labelOf: (agent) => agent.label,
-                      tooltipOf: (agent) =>
-                          'Talk with ${agent.label}, as installed on this '
-                          'computer, in a new chat; this one is kept under '
-                          'Chats',
-                      onSelected: (agent) => unawaited(
-                        _leaving(state, () => _chat.setAgent(agent)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 8, 6),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      ChoiceRow<AgentKind>(
+                        choices: AgentKind.values,
+                        selected: state.agent,
+                        compact: true,
+                        labelOf: (agent) => agent.label,
+                        tooltipOf: (agent) =>
+                            'Talk with ${agent.label}, as installed on this '
+                            'computer, in a new chat; this one is kept under '
+                            'Chats',
+                        onSelected: (agent) => unawaited(
+                          _leaving(state, () => _chat.setAgent(agent)),
+                        ),
                       ),
-                    ),
-                    for (final option in state.options)
-                      _OptionButton(
-                        option: option,
-                        onChosen: (value) =>
-                            unawaited(_chat.choose(option, value)),
+                      for (final option in state.options)
+                        _OptionButton(
+                          option: option,
+                          onChosen: (value) =>
+                              unawaited(_chat.choose(option, value)),
+                        ),
+                      SmallButton(
+                        'Open in ${state.agent.label}',
+                        tooltip:
+                            'Go on with this chat in ${state.agent.label} '
+                            'itself, in a terminal, with the notes as here; '
+                            'take it back here afterwards',
+                        onPressed: state.away || state.transcript.isEmpty
+                            ? null
+                            : () => unawaited(_handOver()),
                       ),
-                    SmallButton(
-                      'Open in ${state.agent.label}',
-                      tooltip:
-                          'Go on with this chat in ${state.agent.label} '
-                          'itself, in a terminal, with the notes as here; '
-                          'take it back here afterwards',
-                      onPressed: state.away || state.transcript.isEmpty
-                          ? null
-                          : () => unawaited(_handOver()),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Divider(height: 1, color: tones.glassRim),
-              Expanded(child: _Conversation(state: state)),
-              if (state.notes.made.isNotEmpty) _MadeHere(ids: state.notes.made),
-              Divider(height: 1, color: tones.glassRim),
-              if (state.away)
-                _AwayLine(
-                  agent: state.agent,
-                  onTakeBack: () => unawaited(_chat.takeBack()),
-                )
-              else
-                _AskLine(
-                  controller: _typed,
-                  focusNode: _field,
-                  state: state,
-                  onSend: _send,
-                  onStop: _chat.stop,
-                ),
-            ],
+                Divider(height: 1, color: tones.glassRim),
+                Expanded(child: _Conversation(state: state)),
+                if (state.notes.made.isNotEmpty)
+                  _MadeHere(ids: state.notes.made),
+                Divider(height: 1, color: tones.glassRim),
+                if (state.away)
+                  _AwayLine(
+                    agent: state.agent,
+                    onTakeBack: () => unawaited(_chat.takeBack()),
+                  )
+                else
+                  _AskLine(
+                    controller: _typed,
+                    focusNode: _field,
+                    state: state,
+                    onSend: _send,
+                    onStop: _chat.stop,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-
-  /// How much of the height it leaves clear by the status line, which it
-  /// lies beside rather than over.
-  static const double _clear = ChatPane.gap;
 }
 
 /// The conversation, the latest at the foot, kept in view as it grows.
@@ -583,9 +578,13 @@ class _OptionButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text(
-            '${option.name}: ',
-            style: const TextStyle(fontSize: Lettering.small),
+          Flexible(
+            child: Text(
+              '${option.name}: ',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: Lettering.small),
+            ),
           ),
           // Narrower where the pane is.
           Flexible(

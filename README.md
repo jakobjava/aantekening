@@ -65,9 +65,9 @@ thousands of pages instant.
   pages in them — a summary of a section, say, with plots of its
   functions — that are pages like any other. It can change pages too,
   each change marked as the agent's and always to be undone.
-- **A chat with your agents.** Ctrl+J opens a chat beside the page with
-  Claude Code or opencode, as installed on the computer — no keys kept by
-  the app — which reads the notes, knows which page is open, and writes
+- **A chat with your agents.** Ctrl+J opens a chat in the split beside the
+  page with Claude Code or opencode, as installed on the computer — no
+  keys kept by the app — which reads the notes, knows which page is open, and writes
   pages into them.
 - **Import.** OneNote notebooks (`.onepkg`, `.one`) and Xournal++ documents
   (`.xopp`), with their layout, formatting, handwriting and equations; LaTeX

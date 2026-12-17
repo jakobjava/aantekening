@@ -7,7 +7,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../chat/chat.dart';
 import '../commands/app_command.dart';
 import '../commands/command_palette.dart';
 import '../commands/shortcuts.dart';
@@ -38,7 +37,7 @@ Map<AppCommand, CommandAction> windowCommands(
 ) {
   TabsController tabs() => ref.read(tabsProvider.notifier);
   LibraryActions library() => ref.read(libraryActionsProvider);
-  NoteTab tab() => ref.read(tabsProvider).current;
+  NoteTab tab() => ref.read(tabsProvider).notes;
 
   /// Whether the notes are open, or opening: the window shows only why
   /// they could not be opened otherwise, with no picker or search line in
@@ -208,7 +207,7 @@ Map<AppCommand, CommandAction> windowCommands(
     }),
     AppCommand.settings: settings(SettingsPage.appearance),
     AppCommand.chat: CommandAction(
-      () => ref.read(chatOpenProvider.notifier).toggle(),
+      () => ref.read(tabsProvider.notifier).toggleChat(),
       enabled: notesThere,
     ),
     AppCommand.keyboardShortcuts: settings(SettingsPage.keyboard),

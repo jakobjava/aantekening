@@ -1,5 +1,6 @@
 /// The tabs on the status line, each with a page of its own, and the
-/// notebook and section it is in.
+/// notebook and section it is in — or the chat, a tab of its own beside
+/// them (ADR 62).
 library;
 
 import 'dart:convert';
@@ -11,7 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../preferences.dart';
 
-/// One tab: the notebook, section and page it has chosen, and its search.
+/// One tab: the notebook, section and page it has chosen, and its search;
+/// or, [chat], the chat with the agents.
 @immutable
 class NoteTab {
   const NoteTab({
@@ -20,7 +22,12 @@ class NoteTab {
     this.sectionId,
     this.pageId,
     this.search = '',
+    this.chat = false,
   });
+
+  /// Whether it is the chat's tab, choosing nothing of the notes: there is
+  /// one at most.
+  final bool chat;
 
   /// Tells tabs apart for as long as they are open; not kept between
   /// sessions.
@@ -75,6 +82,7 @@ class NoteTab {
     sectionId: sectionId,
     pageId: pageId,
     search: search,
+    chat: chat,
   );
 
   /// This tab with nothing chosen of [ids] or of what lies in them.
@@ -103,6 +111,7 @@ class NoteTab {
     sectionId: _or(sectionId, this.sectionId),
     pageId: _or(pageId, this.pageId),
     search: search ?? this.search,
+    chat: chat,
   );
 
   static const Object _same = Object();
@@ -112,6 +121,7 @@ class NoteTab {
 
   /// What is kept between sessions: all but the search.
   Map<String, Object?> toJson() => <String, Object?>{
+    if (chat) 'chat': true,
     if (notebookId != null) 'notebook': notebookId,
     if (sectionId != null) 'section': sectionId,
     if (pageId != null) 'page': pageId,
@@ -122,6 +132,7 @@ class NoteTab {
     notebookId: readStringOrNull(json, 'notebook'),
     sectionId: readStringOrNull(json, 'section'),
     pageId: readStringOrNull(json, 'page'),
+    chat: json['chat'] == true,
   );
 }
 
@@ -146,6 +157,33 @@ class TabsState {
   final bool stacked;
 
   NoteTab get current => tabs[active];
+
+  /// The index of the tab the notes are worked in: the one showing, or,
+  /// the chat showing, the page beside it — null for the chat alone.
+  int? get notesIndex {
+    if (!current.chat) return active;
+    return switch (beside) {
+      final index? when !tabs[index].chat => index,
+      _ => null,
+    };
+  }
+
+  /// The tab the notes are worked in, which the picker, the search and
+  /// the agent go by: the one showing, or the page beside the chat. The
+  /// chat alone, it is the chat's, which has chosen nothing.
+  NoteTab get notes => tabs[notesIndex ?? active];
+
+  /// The index of the chat's tab, if it has one.
+  int? get chatIndex {
+    final index = tabs.indexWhere((tab) => tab.chat);
+    return index < 0 ? null : index;
+  }
+
+  /// Whether the chat is in view, showing or beside the tab showing.
+  bool get chatShown {
+    final chat = chatIndex;
+    return chat != null && (chat == active || chat == beside);
+  }
 
   /// The tab shown beside the one showing, if the window is split.
   NoteTab? get besideTab => switch (beside) {
@@ -209,7 +247,7 @@ class TabsController extends Notifier<TabsState> {
   /// section and notebook it is in, or else on the notebooks and pages the
   /// tab showing has chosen, with no page yet.
   void open({String? notebookId, String? sectionId, String? pageId}) {
-    final from = state.current;
+    final from = state.notes;
     final tab = pageId == null
         ? NoteTab(
             id: _nextId++,
@@ -253,6 +291,8 @@ class TabsController extends Notifier<TabsState> {
   /// forward it had with it; the tab closed longest ago, and its way, are
   /// forgotten once there are too many.
   void _keepClosed(NoteTab tab) {
+    // The chat's is opened again by opening the chat.
+    if (tab.chat) return;
     _closed.add(tab);
     if (_closed.length <= _remembered) return;
     final forgotten = _closed.removeAt(0).id;
@@ -285,9 +325,9 @@ class TabsController extends Notifier<TabsState> {
     }
   }
 
-  bool get canGoBack => _back[state.current.id]?.isNotEmpty ?? false;
+  bool get canGoBack => _back[state.notes.id]?.isNotEmpty ?? false;
 
-  bool get canGoForward => _forward[state.current.id]?.isNotEmpty ?? false;
+  bool get canGoForward => _forward[state.notes.id]?.isNotEmpty ?? false;
 
   /// The page the tab showing had open before this one, taken as the page
   /// it is going to, or null if there is none.
@@ -301,7 +341,7 @@ class TabsController extends Notifier<TabsState> {
     required Map<int, List<String>> from,
     required Map<int, List<String>> to,
   }) {
-    final tab = state.current;
+    final tab = state.notes;
     final steps = from[tab.id];
     if (steps == null || steps.isEmpty) return null;
     final target = steps.removeLast();
@@ -416,12 +456,75 @@ class TabsController extends Notifier<TabsState> {
     _set(tabs, tabs.indexOf(showing));
   }
 
-  /// Changes the tab showing.
+  /// Changes the tab the notes are worked in ([TabsState.notes]): the one
+  /// showing, or the page beside the chat, which a page opened there gives
+  /// the keys. The chat alone, what is chosen opens in a tab of its own
+  /// beside it.
   void updateCurrent(NoteTab Function(NoteTab tab) change) {
-    final changed = change(state.current);
-    if (identical(changed, state.current)) return;
-    _step(changed, state.current.pageId, changed.pageId);
-    _set(<NoteTab>[...state.tabs]..[state.active] = changed, state.active);
+    final at = state.notesIndex;
+    if (at == null) {
+      final tab = change(NoteTab(id: _nextId++));
+      if (!tab.hasChoice) return;
+      final chat = state.current;
+      _set(
+        <NoteTab>[...state.tabs]..insert(state.active, tab),
+        state.active,
+        besideId: chat.id,
+      );
+      return;
+    }
+    final before = state.tabs[at];
+    final changed = change(before);
+    if (identical(changed, before)) return;
+    _step(changed, before.pageId, changed.pageId);
+    final tabs = <NoteTab>[...state.tabs]..[at] = changed;
+    if (at != state.active && changed.pageId != before.pageId) {
+      _set(tabs, at, besideId: state.current.id);
+    } else {
+      _set(tabs, state.active);
+    }
+  }
+
+  /// Shows the chat beside the tab showing, in a split side by side if the
+  /// window was not split, and gives it the keys: its tab opened, if it has
+  /// none, or brought beside the page.
+  void showChat() {
+    final at = state.chatIndex;
+    if (at == state.active) return;
+    if (at != null && at == state.beside) {
+      activate(at);
+      return;
+    }
+    final showing = state.current;
+    final tabs = <NoteTab>[...state.tabs];
+    final chat = at == null
+        ? NoteTab(id: _nextId++, chat: true)
+        : tabs.removeAt(at);
+    final page = tabs.indexOf(showing);
+    tabs.insert(page + 1, chat);
+    _set(
+      tabs,
+      page + 1,
+      besideId: showing.id,
+      stacked: state.beside == null ? false : null,
+    );
+  }
+
+  /// Shows the chat, or gives it the keys; having them, closes it, the
+  /// page beside it taking the window. The conversation goes on, and is
+  /// there as it was when it is shown again.
+  void toggleChat() {
+    final at = state.chatIndex;
+    if (at != null && at == state.active) {
+      close(at);
+    } else {
+      showChat();
+    }
+  }
+
+  /// Closes the chat's tab, if it has one.
+  void closeChat() {
+    if (state.chatIndex case final at?) close(at);
   }
 
   /// Has every tab with one of [pageIds] open find it in [sectionId] of

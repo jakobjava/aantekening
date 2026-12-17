@@ -47,7 +47,7 @@ Future<void> importNotes(
   final window = Navigator.of(context, rootNavigator: true).context;
   final paths = dropped ?? await _choose(importer);
   if (paths.isEmpty || !window.mounted) return;
-  final tab = container.read(tabsProvider).current;
+  final tab = container.read(tabsProvider).notes;
   if (importer.target == ImportTarget.section && tab.sectionId == null) {
     window.say('Open the section the pages should go into first.');
     return;

@@ -9,7 +9,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../chat/chat.dart';
 import '../chat/chat_pane.dart';
 import '../commands/command_keys.dart';
 import '../commands/editor_keys.dart';
@@ -158,13 +157,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   child: Stack(
                     children: <Widget>[
                       const Positioned.fill(child: _Panes()),
-                      if (ref.watch(chatOpenProvider))
-                        Positioned.fill(
-                          child: Padding(
-                            padding: const EdgeInsets.all(_floatingMargin),
-                            child: ChatPane(top: top),
-                          ),
-                        ),
                       if (ref.watch(searchLineProvider))
                         Positioned.fill(
                           child: Padding(
@@ -199,6 +191,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
 /// How far the search line opens from the status line.
 const double _searchGap = 2;
+
+/// The least either side of a split is shown at: narrower, or less tall,
+/// only the one with the keys is shown.
+const double _leastWide = 320;
+const double _leastTall = 220;
 
 /// How far what floats over the pages keeps from their edges.
 const double _floatingMargin = 6;
@@ -240,6 +237,14 @@ class _PanesState extends ConsumerState<_Panes> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final whole = stacked ? constraints.maxHeight : constraints.maxWidth;
+        // Too small a window for both: the one with the keys has it, the
+        // other still beside it, a key away, and back as the window grows.
+        if (whole < 2 * (stacked ? _leastTall : _leastWide)) {
+          return _Pane(
+            slot: active == first ? _Slot.first : _Slot.second,
+            index: active,
+          );
+        }
         final room = math.max(whole - _SplitLine.thickness, 0.0);
         final firstExtent = (room * share).roundToDouble();
         return Stack(
@@ -406,14 +411,25 @@ class _Pane extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Only what the editor is given: a search, or another tab changing,
     // builds it no more.
-    final (pageId, active) = ref.watch(
+    final (pageId, active, chat) = ref.watch(
       tabsProvider.select((tabs) {
         // Watched until the panes are built again for fewer tabs.
-        if (index >= tabs.tabs.length) return (null, false);
+        if (index >= tabs.tabs.length) return (null, false, false);
         final tab = tabs.tabs[index];
-        return (tab.pageId, index == tabs.active);
+        return (tab.pageId, index == tabs.active, tab.chat);
       }),
     );
+    final onPointerDown = active
+        ? null
+        : (PointerDownEvent _) =>
+              ref.read(tabsProvider.notifier).activate(index);
+    // The chat's tab shows the chat where a page would be.
+    if (chat) {
+      return Listener(
+        onPointerDown: onPointerDown,
+        child: ChatPane(active: active),
+      );
+    }
     // The same page may be open in both panes, each looking at a part of
     // it: what is done to it in one is done in the other.
     final editor = PageEditor(
@@ -425,9 +441,7 @@ class _Pane extends ConsumerWidget {
     // pane keeps both editors as they are, and neither is drawn again.
     return Listener(
       // A click in it gives it the keys, and goes on to what was clicked.
-      onPointerDown: active
-          ? null
-          : (_) => ref.read(tabsProvider.notifier).activate(index),
+      onPointerDown: onPointerDown,
       child: editor,
     );
   }

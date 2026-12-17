@@ -6,7 +6,7 @@ part of 'picker.dart';
 extension _Columns on _PickerState {
   Widget _columns() {
     final tones = context.tones;
-    final tab = ref.watch(tabsProvider.select((tabs) => tabs.current));
+    final tab = ref.watch(tabsProvider.select((tabs) => tabs.notes));
     final open = <String?>{tab.notebookId, tab.sectionId, tab.pageId};
     return LayoutBuilder(
       builder: (context, constraints) {

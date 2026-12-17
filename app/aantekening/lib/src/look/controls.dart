@@ -119,10 +119,21 @@ class PaneHeader extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.only(left: 12, right: 4),
       child: Row(
+        // What the title leaves of its half goes before the buttons.
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
-          Expanded(child: SmallCaps(title)),
-          ?options,
-          ?trailing,
+          // Made smaller, rather than cut off, in a pane too narrow for
+          // them: the buttons have half the width at most, at the right.
+          if (trailing case final trailing?) ...<Widget>[
+            Flexible(child: SmallCaps(title)),
+            ?options,
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
+              ),
+            ),
+          ] else ...<Widget>[Expanded(child: SmallCaps(title)), ?options],
           if (trailing == null && (onAction != null || actionTooltip != null))
             SmallButton(action, tooltip: actionTooltip, onPressed: onAction),
         ],
