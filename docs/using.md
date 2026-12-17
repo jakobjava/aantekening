@@ -683,6 +683,23 @@ than reads well; in a window too small for both, only the one with the
 keys is shown. Choosing another agent begins a new chat with it; while
 the agent is still at work, the app asks before it leaves the chat.
 
+Each answer is a turn. Above it a line says what the agent did: while it
+works, how long it has been at it and what it is doing — *reading your
+notes*, *running a command*; when it is done, what that came to — *Worked
+for 41 s: read 2 pages, searched your notes twice, changed Exercise sheet
+8*. A click on the line shows the steps themselves, what it thought and
+each tool it called, and folds them away again. Beneath the answer,
+**changed** and **made** name the pages it changed and made in that turn:
+a changed page opens beside the chat with the agent's changes marked on
+it, to keep or undo (below). **Copy** copies the latest answer as
+Markdown, formulas in LaTeX; **Ask again** asks the same question anew;
+**Change the question** puts it back in the field.
+
+Above the field are the pages the question is about: the page open, which
+× leaves out, and any other you add — **@** in the field, or **@ add a
+page**, chooses one by a few letters of its name. The agent is told each,
+and they are kept with the chat as the page open is.
+
 Chats are kept with your notes, in no section: they sync and are backed
 up as the notes are, and go into the bin and out of it. **Chats** lists
 them all, the latest first, each with the notebooks it read or wrote in;

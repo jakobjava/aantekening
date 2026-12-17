@@ -11,8 +11,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../commands/fuzzy.dart';
+import '../editor/agent_changes_view.dart';
 import '../files/section_files.dart';
+import '../graph/note_graph.dart';
 import '../look/chalk.dart';
+import '../look/chooser.dart';
 import '../look/controls.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
@@ -24,6 +28,8 @@ import '../shell/tabs.dart';
 import 'chat.dart';
 import 'chat_list.dart';
 import 'chat_markdown.dart';
+
+part 'chat_turns.dart';
 
 /// Does [leave], which leaves the chat shown — asking first, if the agent
 /// is still at work in it, as leaving stops it.
@@ -130,12 +136,54 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     super.dispose();
   }
 
+  /// Whether the page open goes with the next question, and the pages
+  /// added to it.
+  bool _withOpen = true;
+  final List<String> _added = <String>[];
+
+  /// The pages the next question is about: the page open beside the chat,
+  /// unless left out, and those added.
+  List<String> _given() => <String>[
+    if (_withOpen) ?ref.read(tabsProvider).notes.pageId,
+    for (final id in _added)
+      if (id != ref.read(tabsProvider).notes.pageId || !_withOpen) id,
+  ];
+
   void _send() {
     final state = ref.read(chatProvider);
     if (state.busy || _typed.text.trim().isEmpty) return;
     final text = _typed.text;
+    final pages = _given();
     _typed.clear();
-    unawaited(_chat.send(text));
+    setState(() {
+      _withOpen = true;
+      _added.clear();
+    });
+    unawaited(_chat.send(text, pages: pages));
+  }
+
+  /// Adds a page, chosen by name, to what the next question is about.
+  void _addPage() => unawaited(
+    choosePageFor(context, (id) {
+      if (!mounted) return;
+      setState(() {
+        if (!_added.contains(id)) _added.add(id);
+      });
+      _field.requestFocus();
+    }),
+  );
+
+  /// An @ typed at the start of a word adds a page, as the button does.
+  void _typedChanged(String text) {
+    final selection = _typed.selection;
+    final at = selection.baseOffset;
+    if (at < 1 || at > text.length || text[at - 1] != '@') return;
+    if (at >= 2 && text[at - 2].trim().isNotEmpty) return;
+    _typed.value = TextEditingValue(
+      text: text.replaceRange(at - 1, at, ''),
+      selection: TextSelection.collapsed(offset: at - 1),
+    );
+    _addPage();
   }
 
   @override
@@ -224,7 +272,20 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                   ),
                 ),
                 Divider(height: 1, color: tones.glassRim),
-                Expanded(child: _Conversation(state: state)),
+                Expanded(
+                  child: _Conversation(
+                    state: state,
+                    onAgain: (text) =>
+                        unawaited(_chat.send(text, pages: _given())),
+                    onChange: (text) {
+                      _typed.value = TextEditingValue(
+                        text: text,
+                        selection: TextSelection.collapsed(offset: text.length),
+                      );
+                      _field.requestFocus();
+                    },
+                  ),
+                ),
                 if (state.notes.made.isNotEmpty)
                   _MadeHere(ids: state.notes.made),
                 Divider(height: 1, color: tones.glassRim),
@@ -233,14 +294,26 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                     agent: state.agent,
                     onTakeBack: () => unawaited(_chat.takeBack()),
                   )
-                else
+                else ...<Widget>[
+                  _Given(
+                    open: ref.watch(
+                      tabsProvider.select((tabs) => tabs.notes.pageId),
+                    ),
+                    withOpen: _withOpen,
+                    added: _added,
+                    onOpen: (go) => setState(() => _withOpen = go),
+                    onRemove: (id) => setState(() => _added.remove(id)),
+                    onAdd: _addPage,
+                  ),
                   _AskLine(
                     controller: _typed,
                     focusNode: _field,
                     state: state,
                     onSend: _send,
                     onStop: _chat.stop,
+                    onChanged: _typedChanged,
                   ),
+                ],
               ],
             ),
           ),
@@ -252,9 +325,17 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
 
 /// The conversation, the latest at the foot, kept in view as it grows.
 class _Conversation extends ConsumerWidget {
-  const _Conversation({required this.state});
+  const _Conversation({
+    required this.state,
+    required this.onAgain,
+    required this.onChange,
+  });
 
   final ChatState state;
+
+  /// Asks a question again, or puts it in the field to be changed.
+  final ValueChanged<String> onAgain;
+  final ValueChanged<String> onChange;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -294,14 +375,17 @@ class _Conversation extends ConsumerWidget {
       );
     }
     final working = state.busy;
+    final rounds = state.transcript.rounds;
     // Reversed, the foot is where it starts, and stays as the answer grows.
     final shown = <Widget>[
-      if (working)
-        const Padding(
-          padding: EdgeInsets.only(top: 4),
-          child: Align(alignment: Alignment.centerLeft, child: Busy()),
+      for (final (index, round) in rounds.indexed.toList().reversed)
+        _Turn(
+          round: round,
+          latest: index == rounds.length - 1,
+          working: working && index == rounds.length - 1,
+          onAgain: onAgain,
+          onChange: onChange,
         ),
-      for (final item in items.reversed) _ItemView(item: item),
     ];
     return SelectionArea(
       child: DefaultTextStyle.merge(
@@ -312,7 +396,7 @@ class _Conversation extends ConsumerWidget {
         ),
         child: ListView.builder(
           reverse: true,
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           itemCount: shown.length,
           itemBuilder: (context, index) => shown[index],
         ),
@@ -349,6 +433,7 @@ class _ItemView extends ConsumerWidget {
         ChatThinking(:final text) => _Thinking(text: text),
         ChatTool(:final call) => _ToolLine(call: call),
         final ChatQuestion question => _Question(question: question),
+        ChatDone() => const SizedBox.shrink(),
         ChatProblem(:final message) => Callout(
           colour: tones.emphasis,
           padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
@@ -711,8 +796,10 @@ class _AskLine extends StatelessWidget {
     required this.state,
     required this.onSend,
     required this.onStop,
+    required this.onChanged,
   });
 
+  final ValueChanged<String> onChanged;
   final TextEditingController controller;
   final FocusNode focusNode;
   final ChatState state;
@@ -736,6 +823,7 @@ class _AskLine extends StatelessWidget {
               child: TextField(
                 controller: controller,
                 focusNode: focusNode,
+                onChanged: onChanged,
                 minLines: 1,
                 maxLines: 8,
                 keyboardType: TextInputType.multiline,

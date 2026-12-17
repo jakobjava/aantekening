@@ -396,20 +396,59 @@ class ChatController extends Notifier<ChatState> {
     await _ready();
   }
 
-  /// Asks the agent [text].
-  Future<void> send(String text) async {
+  /// When the turn going on was asked, and what the agent had done with
+  /// the notes by then, to tell what it does in the turn.
+  int? _askedAt;
+  ChatNotes _before = ChatNotes.none;
+
+  /// Asks the agent [text], about [pages] — by default the page open.
+  Future<void> send(String text, {List<String>? pages}) async {
     final asked = text.trim();
     if (asked.isEmpty || state.busy || state.away) return;
-    final open = ref.read(tabsProvider).notes.pageId;
+    final given = pages ?? <String>[?ref.read(tabsProvider).notes.pageId];
+    final now = DateTime.now().millisecondsSinceEpoch;
+    var notes = state.notes;
+    for (final id in given) {
+      notes = notes.adding('given', id);
+    }
+    _askedAt = now;
+    _before = await _touched(state.id);
     state = state.copyWith(
-      transcript: state.transcript.asked(asked),
-      notes: open == null ? null : state.notes.adding('given', open),
+      transcript: state.transcript.asked(asked, at: now),
+      notes: notes,
     );
     _save();
     final session = await _ready();
     if (session == null) return;
     state = state.copyWith(phase: ChatPhase.working);
-    await session.ask(asked, context: await _context());
+    await session.ask(asked, context: await _context(given));
+  }
+
+  /// Ends the turn going on, [reason] why: how long it took, and what the
+  /// agent read, made and changed in it, as `aantekening-mcp` told.
+  Future<void> _finish(StopReason reason) async {
+    final askedAt = _askedAt;
+    if (askedAt == null) return;
+    _askedAt = null;
+    final id = state.id;
+    final after = await _touched(id);
+    if (!ref.mounted || state.id != id) return;
+    List<String> since(List<String> now, List<String> before) => <String>[
+      for (final each in now)
+        if (!before.contains(each)) each,
+    ];
+    state = state.copyWith(
+      transcript: state.transcript.finished(
+        ChatDone(
+          took: DateTime.now().millisecondsSinceEpoch - askedAt,
+          reason: reason,
+          read: since(after.read, _before.read),
+          made: since(after.made, _before.made),
+          changed: since(after.edited, _before.edited),
+        ),
+      ),
+    );
+    _save();
   }
 
   /// The agent, started if it is not running.
@@ -504,13 +543,14 @@ class ChatController extends Notifier<ChatState> {
       case AgentOptions(:final options):
         state = state.copyWith(options: options);
         return;
-      case AgentDone():
+      case AgentDone(:final reason):
         _conversation = session.conversationId ?? _conversation;
         state = state.copyWith(
           phase: ChatPhase.idle,
           transcript: state.transcript.told(event),
         );
         _save();
+        unawaited(_finish(reason));
         if (_restartWhenDone) unawaited(_restart());
         return;
       default:
@@ -537,15 +577,26 @@ class ChatController extends Notifier<ChatState> {
 
   String _optionKey(String option) => 'chat.${state.agent.name}.$option';
 
-  /// What the agent is told with each question: the page open.
-  Future<String> _context() async {
-    final pageId = ref.read(tabsProvider).notes.pageId;
-    if (pageId == null) return '[aantekening: no page is open.]';
-    final page = await ref.read(pageProvider(pageId).future);
-    if (page == null) return '[aantekening: no page is open.]';
-    final title = page.title.trim().isEmpty ? 'Untitled' : page.title.trim();
-    return '[aantekening: the page open is “$title”, page id $pageId, in '
-        'section ${page.sectionId}.]';
+  /// What the agent is told with each question: the pages it is about —
+  /// the page open, first, and those added to the question.
+  Future<String> _context(List<String> pages) async {
+    final open = ref.read(tabsProvider).notes.pageId;
+    final told = <String>[];
+    for (final id in pages) {
+      final page = await ref.read(pageProvider(id).future);
+      if (page == null) continue;
+      final title = page.title.trim().isEmpty ? 'Untitled' : page.title.trim();
+      told.add(
+        '${id == open ? 'the page open is' : 'also given is'} “$title”, '
+        'page id $id, in section ${page.sectionId}',
+      );
+    }
+    if (told.isEmpty) {
+      return open == null
+          ? '[aantekening: no page is open.]'
+          : '[aantekening: the person asks without the page open.]';
+    }
+    return '[aantekening: ${told.join('; ')}.]';
   }
 
   /// Stops what the agent is doing.

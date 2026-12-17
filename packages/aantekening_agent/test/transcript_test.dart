@@ -97,4 +97,64 @@ void main() {
     expect(read.open, isEmpty);
     expect(TranscriptJson.decode('nonsense').items, isEmpty);
   });
+
+  test('a conversation is gone through turn by turn', () {
+    final transcript = const Transcript()
+        .asked('What is an eigenvalue?', at: 1000)
+        .told(const AgentThought('The person asks…'))
+        .told(
+          const AgentTool(
+            ToolCall(
+              id: 'r',
+              title: 'mcp__aantekening__read_notes',
+              status: ToolStatus.done,
+            ),
+          ),
+        )
+        .told(const AgentText('A number λ with '))
+        .told(const AgentText('Av = λv.'))
+        .told(const AgentDone(StopReason.answered))
+        .finished(const ChatDone(took: 4000, read: <String>['p1']))
+        .asked('And a vector?');
+
+    final rounds = transcript.rounds;
+    expect(rounds, hasLength(2));
+    final first = rounds.first;
+    expect(first.prompt?.text, 'What is an eigenvalue?');
+    expect(first.prompt?.at, 1000);
+    expect(first.answer, 'A number λ with Av = λv.');
+    expect(first.tools.single.title, 'mcp__aantekening__read_notes');
+    expect(first.worked, isTrue);
+    expect(first.done?.took, 4000);
+    expect(rounds.last.done, isNull, reason: 'still going on');
+    expect(rounds.last.worked, isFalse);
+  });
+
+  test('when it was asked and how a turn ended are kept', () {
+    final transcript = const Transcript()
+        .asked('Make me a page', at: 42)
+        .finished(
+          const ChatDone(
+            took: 9000,
+            reason: StopReason.stopped,
+            made: <String>['p2'],
+            changed: <String>['p1'],
+          ),
+        );
+    final back = TranscriptJson.decode(TranscriptJson.encode(transcript));
+    final round = back.rounds.single;
+    expect(round.prompt?.at, 42);
+    expect(round.done?.took, 9000);
+    expect(round.done?.reason, StopReason.stopped);
+    expect(round.done?.made, <String>['p2']);
+    expect(round.done?.changed, <String>['p1']);
+    expect(round.done?.read, isEmpty);
+    // What was kept before either was, still read.
+    expect(
+      TranscriptJson.decode(<Object?>[
+        <String, Object?>{'prompt': 'old'},
+      ]).rounds.single.prompt?.at,
+      isNull,
+    );
+  });
 }

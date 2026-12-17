@@ -5,7 +5,11 @@ import 'package:aantekening/src/chat/chat.dart';
 import 'package:aantekening/src/chat/chat_list.dart';
 import 'package:aantekening/src/chat/chat_markdown.dart';
 import 'package:aantekening/src/chat/chat_pane.dart';
+import 'package:aantekening/src/chat/kept_chats.dart';
+import 'package:aantekening/src/editor/agent_changes_view.dart';
 import 'package:aantekening/src/editor/page_editor.dart';
+import 'package:aantekening/src/files/notes_location.dart';
+import 'package:aantekening/src/look/chooser.dart';
 import 'package:aantekening/src/look/floating_pane.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
@@ -51,7 +55,11 @@ void main() {
           .sectionId!;
 
   /// The window open on a page called Golven, the chat's agents [agents].
-  Future<void> open(WidgetTester tester, FakeAgents agents) async {
+  Future<void> open(
+    WidgetTester tester,
+    FakeAgents agents, {
+    String? support,
+  }) async {
     final notebook = await store.library.createNotebook(title: 'Natuurkunde');
     final section = await store.library.createSection(
       notebookId: notebook.id,
@@ -80,6 +88,8 @@ void main() {
           storeProvider.overrideWith((ref) async => store),
           preferencesProvider.overrideWith((ref) async => preferences),
           agentLauncherProvider.overrideWithValue(agents.launcher),
+          if (support != null)
+            supportFolderProvider.overrideWith((ref) async => support),
         ],
         child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
       ),
@@ -107,6 +117,180 @@ void main() {
 
   Finder inChat(Finder finder) =>
       find.descendant(of: find.byType(ChatPane), matching: finder);
+
+  group('a turn', () {
+    test('knows the notes’ tools, whichever agent names them', () {
+      ToolCall call(String title, [ToolKind kind = ToolKind.other]) =>
+          ToolCall(id: title, title: title, kind: kind);
+      expect(notesTool(call('mcp__aantekening__read_notes')), 'read_notes');
+      expect(notesTool(call('aantekening_search_notes')), 'search_notes');
+      expect(notesTool(call('Bash', ToolKind.execute)), isNull);
+      expect(doingOf(call('aantekening_edit_page')), 'changing a page');
+      expect(doingOf(call('Bash', ToolKind.execute)), 'running a command');
+      expect(tookSaid(4200), '4 s');
+      expect(tookSaid(125000), '2 min 5 s');
+    });
+
+    test('says in a line what the agent did', () {
+      const round = ChatRound(
+        prompt: ChatPrompt('Check sheet 8'),
+        items: <ChatItem>[
+          ChatTool(ToolCall(id: '1', title: 'mcp__aantekening__search_notes')),
+          ChatTool(ToolCall(id: '2', title: 'mcp__aantekening__search_notes')),
+          ChatTool(ToolCall(id: '3', title: 'Bash', kind: ToolKind.execute)),
+        ],
+        done: ChatDone(took: 41000, read: <String>['a', 'b']),
+      );
+      expect(
+        workDone(
+          round,
+          made: const <String>[],
+          changed: const <String>['Exercise sheet 8'],
+        ),
+        'read 2 pages, searched your notes twice, ran 1 command, '
+        'changed Exercise sheet 8',
+      );
+    });
+  });
+
+  testWidgets('a turn says how long the agent worked and what it did, and '
+      'what it changed is a click away', (tester) async {
+    final support = Directory.systemTemp.createTempSync('aantekening_turn_');
+    addTearDown(() => support.deleteSync(recursive: true));
+    late String chatId;
+    final agents = FakeAgents(
+      (kind) => FakeAgent(
+        kind: kind,
+        turn: (agent, text, context) async {
+          agent.tell(
+            const AgentTool(
+              ToolCall(
+                id: 's',
+                title: 'mcp__aantekening__search_notes',
+                kind: ToolKind.search,
+                status: ToolStatus.done,
+              ),
+            ),
+          );
+          // As aantekening-mcp tells what the agent did with the notes.
+          File(touchedLogIn(support.path, chatId))
+            ..createSync(recursive: true)
+            ..writeAsStringSync(
+              '{"how":"read","id":"$pageId"}\n'
+              '{"how":"edited","id":"$pageId"}\n',
+            );
+          agent
+            ..tell(const AgentText('I corrected it.'))
+            ..tell(const AgentDone(StopReason.answered));
+        },
+      ),
+    );
+    await open(tester, agents, support: support.path);
+    await toggleChat(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HomeShell)),
+    );
+    chatId = container.read(chatProvider).id;
+    await ask(tester, 'Is my answer right?');
+    await tester.pumpAndSettle();
+
+    expect(
+      inChat(
+        find.textContaining(
+          RegExp(
+            r'^Worked for [^:]+: read 1 page, searched your notes once, '
+            'changed Staande golven',
+          ),
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(inChat(find.text('changed')), findsOneWidget);
+    expect(container.read(agentOverlayProvider), isFalse);
+    // The link in the card, not the page's chip beneath.
+    await tester.tap(
+      inChat(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              widget.data == 'Staande golven' &&
+              widget.style?.decoration == TextDecoration.underline,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      container.read(agentOverlayProvider),
+      isTrue,
+      reason: 'what was changed marked on the page',
+    );
+    // Shown beside the chat, which keeps the keys, to go on talking.
+    expect(container.read(tabsProvider).notes.pageId, pageId);
+    expect(container.read(tabsProvider).current.chat, isTrue);
+
+    // Changed and asked again.
+    await tester.tap(inChat(find.text('Change the question')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: find.byType(ChatPane),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text,
+      'Is my answer right?',
+    );
+    await tester.tap(inChat(find.text('Ask again')));
+    await tester.pumpAndSettle();
+    expect(agents.launched.single.asked, hasLength(2));
+  });
+
+  testWidgets('the page open goes with a question, unless left out; @ adds '
+      'another', (tester) async {
+    final agents = FakeAgents();
+    await open(tester, agents);
+    final other = await store.pages.createPage(
+      sectionId: tabsOfSection(tester),
+      title: 'Lopende golven',
+    );
+    ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+        .read(libraryRevisionProvider.notifier)
+        .bump();
+    await toggleChat(tester);
+    await tester.pumpAndSettle();
+    expect(inChat(find.text('Staande golven')), findsOneWidget, reason: 'chip');
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(ChatPane),
+        matching: find.byType(TextField),
+      ),
+      'Compare with @',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Chooser), findsOneWidget);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(Chooser),
+        matching: find.byType(TextField),
+      ),
+      'lopende',
+    );
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(inChat(find.text('Lopende golven')), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    final context = agents.launched.single.asked.single.context;
+    expect(context, contains(pageId));
+    expect(context, contains(other.id));
+    expect(context, contains('also given'));
+  });
 
   testWidgets('Ctrl+J opens the chat, which asks the agent what is typed, '
       'telling it the page open, and shows its answer set', (tester) async {
@@ -197,7 +381,12 @@ void main() {
     await ask(tester, 'Write a summary');
     await tester.pump(const Duration(milliseconds: 100));
     expect(inChat(find.text('Asks to use Write')), findsOneWidget);
-    expect(inChat(find.text('/tmp/summary.md')), findsNWidgets(2));
+    // The request shown; the call itself among the steps, folded away.
+    expect(inChat(find.text('/tmp/summary.md')), findsOneWidget);
+    expect(
+      inChat(find.textContaining('waiting for your leave')),
+      findsOneWidget,
+    );
     await tester.tap(inChat(find.text('Allow')));
     await tester.pump();
     final agent = agents.launched.single;
@@ -205,10 +394,14 @@ void main() {
     expect(agent.answers.single.$2, 'allow');
     answered.complete();
     await tester.pumpAndSettle();
-    // Answered, it says how, and offers nothing more.
+    // Answered, it is among the steps, folded into what they came to;
+    // unfolded, it says how it was answered, and offers nothing more.
+    expect(inChat(find.text('Written.')), findsOneWidget);
+    expect(inChat(find.text('Allow')), findsNothing);
+    await tester.tap(inChat(find.textContaining('Worked for')));
+    await tester.pumpAndSettle();
     expect(inChat(find.widgetWithText(TextButton, 'Allow')), findsNothing);
     expect(inChat(find.text('Allow')), findsOneWidget);
-    expect(inChat(find.text('Written.')), findsOneWidget);
   });
 
   testWidgets('Stop stops the answer', (tester) async {

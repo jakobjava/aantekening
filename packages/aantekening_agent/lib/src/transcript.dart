@@ -9,11 +9,13 @@ sealed class ChatItem {
   const ChatItem();
 }
 
-/// What the person asked.
+/// What the person asked, and when, in milliseconds since the epoch, if
+/// that was kept.
 final class ChatPrompt extends ChatItem {
-  const ChatPrompt(this.text);
+  const ChatPrompt(this.text, {this.at});
 
   final String text;
+  final int? at;
 }
 
 /// What the agent answered, in Markdown.
@@ -54,6 +56,53 @@ final class ChatProblem extends ChatItem {
   final String message;
 }
 
+/// A turn ended: how long it [took], in milliseconds, why it ended, and the
+/// pages and files, by id, the agent [read], [made] and [changed] in it.
+final class ChatDone extends ChatItem {
+  const ChatDone({
+    required this.took,
+    this.reason = StopReason.answered,
+    this.read = const <String>[],
+    this.made = const <String>[],
+    this.changed = const <String>[],
+  });
+
+  final int took;
+  final StopReason reason;
+  final List<String> read;
+  final List<String> made;
+  final List<String> changed;
+}
+
+/// A turn of the conversation: what was asked, all that came of it in
+/// order — what the agent said, thought and called, the leave it asked,
+/// what went wrong — and how it ended, once it has.
+final class ChatRound {
+  const ChatRound({this.prompt, this.items = const <ChatItem>[], this.done});
+
+  /// Null for what came before anything was asked: a problem starting.
+  final ChatPrompt? prompt;
+  final List<ChatItem> items;
+  final ChatDone? done;
+
+  /// What it answered, its parts joined.
+  String get answer => <String>[
+    for (final item in items)
+      if (item is ChatAnswer && item.text.trim().isNotEmpty) item.text.trim(),
+  ].join('\n\n');
+
+  /// The tools it called, in order.
+  List<ToolCall> get tools => <ToolCall>[
+    for (final item in items)
+      if (item is ChatTool) item.call,
+  ];
+
+  /// Whether it did anything but answer: thought, or called a tool.
+  bool get worked => items.any(
+    (item) => item is ChatTool || item is ChatThinking || item is ChatQuestion,
+  );
+}
+
 /// A conversation, as it is shown; each change gives another.
 final class Transcript {
   const Transcript([this.items = const <ChatItem>[]]);
@@ -70,9 +119,41 @@ final class Transcript {
 
   Transcript _with(List<ChatItem> items) => Transcript(items);
 
-  /// With [text] asked.
-  Transcript asked(String text) =>
-      _with(<ChatItem>[...items, ChatPrompt(text)]);
+  /// With [text] asked, [at] then.
+  Transcript asked(String text, {int? at}) =>
+      _with(<ChatItem>[...items, ChatPrompt(text, at: at)]);
+
+  /// With the turn ended, as [done] says.
+  Transcript finished(ChatDone done) => _with(<ChatItem>[...items, done]);
+
+  /// The conversation, turn by turn.
+  List<ChatRound> get rounds {
+    final rounds = <ChatRound>[];
+    ChatPrompt? prompt;
+    var current = <ChatItem>[];
+    ChatDone? done;
+    void close() {
+      if (prompt != null || current.isNotEmpty || done != null) {
+        rounds.add(ChatRound(prompt: prompt, items: current, done: done));
+      }
+    }
+
+    for (final item in items) {
+      switch (item) {
+        case final ChatPrompt asked:
+          close();
+          prompt = asked;
+          current = <ChatItem>[];
+          done = null;
+        case final ChatDone ended:
+          done = ended;
+        default:
+          current.add(item);
+      }
+    }
+    close();
+    return rounds;
+  }
 
   /// With [message], a problem.
   Transcript withProblem(String message) =>
@@ -158,7 +239,24 @@ abstract final class TranscriptJson {
             ? transcript.items.skip(transcript.items.length - kept)
             : transcript.items)
       switch (item) {
-        ChatPrompt(:final text) => <String, Object?>{'prompt': text},
+        ChatPrompt(:final text, :final at) => <String, Object?>{
+          'prompt': text,
+          'at': ?at,
+        },
+        ChatDone(
+          :final took,
+          :final reason,
+          :final read,
+          :final made,
+          :final changed,
+        ) =>
+          <String, Object?>{
+            'done': took,
+            if (reason != StopReason.answered) 'reason': reason.name,
+            if (read.isNotEmpty) 'read': read,
+            if (made.isNotEmpty) 'made': made,
+            if (changed.isNotEmpty) 'changed': changed,
+          },
         ChatAnswer(:final text) => <String, Object?>{'answer': text},
         ChatThinking(:final text) => <String, Object?>{'thinking': text},
         ChatProblem(:final message) => <String, Object?>{'problem': message},
@@ -185,7 +283,21 @@ abstract final class TranscriptJson {
   }
 
   static ChatItem? _item(Object? raw) => switch (raw) {
-    {'prompt': final String text} => ChatPrompt(text),
+    {'prompt': final String text} => ChatPrompt(
+      text,
+      at: switch (raw['at']) {
+        final int at => at,
+        _ => null,
+      },
+    ),
+    {'done': final int took} => ChatDone(
+      took: took,
+      reason:
+          StopReason.values.asNameMap()[raw['reason']] ?? StopReason.answered,
+      read: _ids(raw['read']),
+      made: _ids(raw['made']),
+      changed: _ids(raw['changed']),
+    ),
     {'answer': final String text} => ChatAnswer(text),
     {'thinking': final String text} => ChatThinking(text),
     {'problem': final String message} => ChatProblem(message),
@@ -218,6 +330,10 @@ abstract final class TranscriptJson {
     },
     _ => null,
   };
+
+  static List<String> _ids(Object? raw) => <String>[
+    if (raw is List<Object?>) ...raw.whereType<String>(),
+  ];
 
   static ToolCall? _toolOf(Object? raw) => switch (raw) {
     {'id': final String id, 'title': final String title} => ToolCall(
