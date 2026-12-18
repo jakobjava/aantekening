@@ -198,7 +198,7 @@ void main() {
       inChat(
         find.textContaining(
           RegExp(
-            r'^Worked for [^:]+: read 1 page, searched your notes once, '
+            '^Worked for [^:]+: read 1 page, searched your notes once, '
             'changed Staande golven',
           ),
         ),
