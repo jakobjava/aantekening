@@ -267,7 +267,8 @@ void main() {
         '~/.config/sway/term.py --float',
         environment: const <String, String>{'HOME': '/home/a', 'PATH': ''},
       )!;
-      expect(named.program, '/home/a/.config/sway/term.py');
+      // Joined as the system joins paths: with a backslash on Windows.
+      expect(named.program, p.join('/home/a', '.config/sway/term.py'));
       expect(named.before, <String>['--float']);
     });
 
