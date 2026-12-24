@@ -1,6 +1,7 @@
 # 24. Icons beside the words, and the pen as it is held
 
-**Status:** accepted; its icons superseded by ADR 61, words alone again;
+**Status:** accepted; its icons superseded by ADR 61, words alone again,
+and other ones in lists alone by ADR 67;
 revises ADR 18's words-only buttons, and adds to ADR 23; the pen's second
 button lassos as it starts, by ADR 31
 

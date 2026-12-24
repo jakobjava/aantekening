@@ -219,13 +219,16 @@ The app looks as every app of its maker does, and as their desktop does: what
 that is, and why, is written down once for all of them, in
 [grondwet](https://github.com/jakobjava/grondwet) (ADR 66). A dark board lies
 round the page, with bright text on it, and a few colours each with one job —
-green for insert mode and what an agent added, yellow for select mode and
-what is to be looked at, pink for draw mode, red for what went wrong or an
-agent removed, blue for places, teal for links and tags. Headings are small
-capitals over a line; what opens something more is in italics and ends in
-"…"; what is picked lies on a raised band. Nothing fades or moves by itself.
-Pages stay white paper; on them the same colours are made dark enough to
-read.
+green for insert mode and what an agent added, yellow for select mode and what
+is to be looked at, pink for draw mode, red for what went wrong or an agent
+removed, blue for places, teal for links and tags. Headings are small capitals
+over a line; what opens something more is in italics and ends in "…"; what is
+picked lies on a raised band. Beside each thing in a list is its icon, to tell
+a notebook, a section, a page, a chat and each kind of file apart (ADR 67):
+those of the Papirus icon theme. On Linux they come from the system: install
+`papirus-icon-theme` for them, or leave it and have none. Nothing fades or
+moves by itself. Pages stay white paper; on them the same colours are made dark
+enough to read.
 
 The menu and the picker still open in the same place each time, and grow
 to fit more without shrinking back as they show less. **Settings →
@@ -846,6 +849,8 @@ and finds the notes by itself.
   and **Copy the words in view …**. Elsewhere the last word is **page**, back
   to the page read last. Android's back goes back a step at a time.
 * On a tablet the library stands beside the page.
+* **What the app is made with …**, beneath the notebooks, says whose work is
+  in it and under which licences.
 * Chats kept with the notes can be read. Going on with one is for the
   computer.
 

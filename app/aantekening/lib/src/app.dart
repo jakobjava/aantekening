@@ -13,6 +13,7 @@ import 'editor/text/text_styles.dart';
 import 'look/appearance.dart';
 import 'look/chalk.dart';
 import 'look/theme.dart';
+import 'look/thing_icons.dart';
 import 'preferences.dart';
 import 'reading/reading.dart';
 import 'reading/reading_shell.dart';
@@ -105,6 +106,12 @@ void registerFontLicence() => LicenseRegistry.addLicense(() async* {
   yield LicenseEntryWithLineBreaks(<String>[
     RichTextStyles.consolasMeasure,
   ], await rootBundle.loadString('fonts/Inconsolata-OFL.txt'));
+  // On Linux the icons are the system's, and none is in the app.
+  if (ThingIcons.brought) {
+    yield LicenseEntryWithLineBreaks(<String>[
+      'Papirus icons',
+    ], await rootBundle.loadString('assets/papirus/LICENSE'));
+  }
 });
 
 class _AppScrollBehavior extends MaterialScrollBehavior {

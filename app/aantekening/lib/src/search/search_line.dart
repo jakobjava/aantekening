@@ -18,6 +18,7 @@ import '../look/controls.dart';
 import '../look/cursor_list.dart';
 import '../look/fields.dart';
 import '../look/panel.dart';
+import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../modes/key_catch.dart';
 import '../providers.dart';
@@ -292,6 +293,7 @@ class _HitRow extends StatelessWidget {
     selected: current,
     onTap: onTap,
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    leading: const ThingIcon(Thing.page, beside: true),
     title: Text(pageTitleOrPlaceholder(hit.title)),
     subtitle: Text.rich(highlightedSnippet(hit.snippet, context.tones)),
   );

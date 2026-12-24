@@ -215,8 +215,16 @@ aantekening is under either the [MIT License](LICENSE-MIT) or the
 files `aantekening_spell` ports from Hunspell, which keep Hunspell's licence
 (below). Anything you contribute is under both, as the app is.
 
+The icons beside things in lists are from the
+[Papirus icon theme](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme),
+under the [GPL-3.0](app/aantekening/assets/papirus/LICENSE). On Linux the app
+takes them from the system. The packages for Android and Windows bring them
+along, and are therefore, each as a whole, passed on under the GPL-3.0; the
+code in this repository is not.
+
 Built on Flutter and Dart (BSD-3), SQLite (public domain), `sqlite3.dart`,
-Riverpod, `pdfrx` and `pdfrx_engine`, `archive`, `image` and `xml` (MIT), `flutter_math_fork`
+Riverpod, `pdfrx` and `pdfrx_engine`, `flutter_svg`, `archive`, `image` and
+`xml` (MIT), `flutter_math_fork`
 (MIT/Apache-2.0), PDFium (BSD-3/Apache-2.0), and `file_selector`, `http`,
 `path`, `crypto`, `path_provider` and `url_launcher` (BSD-3), and
 `desktop_drop` (Apache-2.0). The fonts it

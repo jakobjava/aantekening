@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../files/section_files.dart';
 import '../look/dates.dart';
+import '../look/thing.dart';
 import '../shell/status_line.dart';
 import 'library_contents.dart';
 
@@ -95,6 +96,16 @@ class LibraryRow {
 
   /// Whether the cursor stops on it.
   bool get selectable => kind != LibraryRowKind.heading;
+
+  /// What it is, for its icon; null for a head over a run of rows.
+  Thing? get thing => switch (kind) {
+    LibraryRowKind.notebook => Thing.notebook,
+    LibraryRowKind.section => Thing.section,
+    LibraryRowKind.heading => null,
+    LibraryRowKind.page => Thing.page,
+    LibraryRowKind.file => node == null ? Thing.otherFile : Thing.of(node!),
+    LibraryRowKind.chat => Thing.chat,
+  };
 }
 
 /// What the rows are narrowed to: a kind of thing, and the words typed

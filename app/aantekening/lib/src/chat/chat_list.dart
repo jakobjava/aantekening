@@ -17,6 +17,7 @@ import '../look/dates.dart';
 import '../look/fields.dart';
 import '../look/marks.dart';
 import '../look/panel.dart';
+import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import 'kept_chats.dart';
@@ -124,6 +125,7 @@ class _ChatListState extends ConsumerState<ChatList> {
                             for (final id in touchedHere) ?notebooks[id],
                           ];
                           return RowTile(
+                            leading: const ThingIcon(Thing.chat, beside: true),
                             title: Text(
                               chat.title,
                               maxLines: 1,

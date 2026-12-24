@@ -71,6 +71,10 @@ jobs:
             Copy-Item "$env:WINDIR\System32\$dll" $release
           }
           Copy-Item LICENSE-MIT, LICENSE-APACHE $release
+          # The icons it brings are under the GPL-3.0, and with them the
+          # package as a whole.
+          Copy-Item app/aantekening/assets/papirus/LICENSE "$release\LICENSE-GPL-3.0"
+          Copy-Item app/aantekening/assets/papirus/README.md "$release\PAPIRUS.md"
           Copy-Item -Recurse packages/aantekening_mcp/build/mcp/bundle "$release\mcp"
           Compress-Archive -Path "$release\*" `
             -DestinationPath 'aantekening-${{ needs.version.outputs.version }}-windows-x64.zip'

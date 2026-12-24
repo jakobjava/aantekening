@@ -25,6 +25,8 @@ dependencies:
   http: ^1.6.0
   # Reads the Markdown agents answer in, in the chat.
   markdown: ^7.3.0
+  # Draws the icons of Papirus, which are SVG.
+  flutter_svg: ^2.3.0
   # Holds the state, one owner to each part of it.
   flutter_riverpod: ^3.4.3
   # Finds the system's folders for settings and the index.
@@ -115,6 +117,10 @@ flutter:
         - asset: fonts/InconsolataAantekening-Bold.ttf
           weight: 700
   assets:
+    # The icons beside things in lists, only where the system has no theme to
+    # take them from: with them a package is under the GPL-3.0 (ADR 67).
+    - path: assets/papirus/
+      platforms: [android, windows]
     - fonts/Libertinus-OFL.txt
     - fonts/OFL.txt
     - fonts/Carlito-OFL.txt

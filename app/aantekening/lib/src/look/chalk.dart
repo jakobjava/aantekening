@@ -209,6 +209,14 @@ abstract final class Sizes {
   /// A row with a second line, for a finger.
   static const double touchTwoLines = 64;
 
+  /// An icon in a row, and how far from it the name begins; one beside two
+  /// lines of text; and both in a row for a finger (grondwet 6.2, 7).
+  static const double icon = 22;
+  static const double iconRoom = 34;
+  static const double iconBeside = 42;
+  static const double touchIcon = 24;
+  static const double touchIconRoom = 40;
+
   /// A panel: how wide, and wide enough for sentences; within it, and to
   /// what it belongs to.
   static const double panel = 340;

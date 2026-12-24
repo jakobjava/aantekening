@@ -16,6 +16,7 @@ import 'fields.dart';
 import 'floating_pane.dart';
 import 'motion.dart';
 import 'panel.dart';
+import 'thing_icons.dart';
 import 'tones.dart';
 
 /// Something a chooser offers.
@@ -29,9 +30,13 @@ class Choice {
     this.enabled = true,
     this.runAside,
     this.titleStyle,
+    this.thing,
   });
 
   final String title;
+
+  /// What it is, for its icon: a page, a notebook. None for a command.
+  final Thing? thing;
 
   /// Where it is, or what it does.
   final String? detail;
@@ -308,6 +313,9 @@ class _ChoiceRow extends StatelessWidget {
       selected: highlighted,
       onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      leading: choice.thing == null
+          ? null
+          : ThingIcon(choice.thing!, beside: choice.detail != null),
       titleStyle: choice.titleStyle?.merge(style) ?? style,
       title: Text(choice.title),
       subtitle: choice.detail == null ? null : Text(choice.detail!),

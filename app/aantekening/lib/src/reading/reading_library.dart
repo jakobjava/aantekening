@@ -17,13 +17,16 @@ import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/fields.dart';
 import '../look/marks.dart';
+import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../search/search_line.dart' show highlightedSnippet;
 import '../search/search_session.dart';
+import '../settings/about_settings.dart';
 import '../shell/library_actions.dart';
 import '../shell/library_menu.dart';
 import '../timeline/timeline.dart';
+import 'foot_panel.dart';
 import 'reading.dart';
 
 /// Every notebook.
@@ -35,9 +38,36 @@ class ReadingShelfView extends ConsumerWidget {
     final shelf = ref.watch(shelfContentsProvider);
     final shown = shelf.value;
     if (shown == null) return _waiting(shelf);
-    return _Rows(shelfRows(shown, now: DateTime.now()), title: 'Notebooks');
+    return _Rows(
+      shelfRows(shown, now: DateTime.now()),
+      title: 'Notebooks',
+      foot: ReadingRow(
+        title: 'What the app is made with …',
+        onTap: () => unawaited(_showMadeWith(context)),
+      ),
+    );
   }
 }
+
+/// Whose work the app is made with, and under which licences.
+Future<void> _showMadeWith(BuildContext context) => showFootPanel<void>(
+  context: context,
+  title: 'What the app is made with',
+  builder: (context) => <Widget>[
+    SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      sliver: SliverList.list(
+        children: <Widget>[
+          for (final paragraph in madeWith())
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(paragraph),
+            ),
+        ],
+      ),
+    ),
+  ],
+);
 
 /// The contents of notebook [id], its sections unfolded by a tap.
 class ReadingNotebookView extends ConsumerWidget {
@@ -87,13 +117,16 @@ Widget _waiting(AsyncValue<Object?> value) => value.hasError
 
 /// The rows of the library's contents.
 class _Rows extends ConsumerWidget {
-  const _Rows(this.rows, {required this.title, this.aside = ''});
+  const _Rows(this.rows, {required this.title, this.aside = '', this.foot});
 
   final List<LibraryRow> rows;
 
   /// Over them, and scrolled with them.
   final String title;
   final String aside;
+
+  /// Under them, set off from the last.
+  final Widget? foot;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -107,9 +140,14 @@ class _Rows extends ConsumerWidget {
       );
     }
     return ListView.builder(
-      itemCount: rows.length + 1,
+      itemCount: rows.length + (foot == null ? 1 : 2),
       itemBuilder: (context, index) => index == 0
           ? ReadingHeading(title, aside: aside)
+          : index > rows.length
+          ? Padding(
+              padding: const EdgeInsets.only(top: Sizes.partGap),
+              child: foot,
+            )
           : _row(context, ref, rows[index - 1]),
     );
   }
@@ -133,6 +171,7 @@ class _Rows extends ConsumerWidget {
     return ReadingRow(
       inset: inset,
       numeral: row.numeral,
+      thing: row.thing,
       title: node == null ? row.title : displayTitle(node),
       // What a group holds, and what a chat did, are too long to set beside
       // its name.
@@ -186,6 +225,7 @@ class ReadingRecentView extends ConsumerWidget {
       itemBuilder: (context, index) {
         final line = lines[index];
         final row = ReadingRow(
+          thing: line.thing,
           title: line.ofPage ? pageTitleOrPlaceholder(line.title) : line.title,
           beneath: <String>[
             line.label,
@@ -295,6 +335,7 @@ class _ReadingSearchViewState extends ConsumerState<ReadingSearchView> {
                     if (pages.isNotEmpty) const ReadingHeading('Pages'),
                     for (final hit in pages)
                       ReadingRow(
+                        thing: Thing.page,
                         title: pageTitleOrPlaceholder(hit.title),
                         snippet: hit.snippet,
                         // What was looked for stays marked on the page.
@@ -307,6 +348,7 @@ class _ReadingSearchViewState extends ConsumerState<ReadingSearchView> {
                     if (files.isNotEmpty) const ReadingHeading('Files'),
                     for (final hit in files)
                       ReadingRow(
+                        thing: Thing.of(hit.file),
                         title: hit.file.title,
                         snippet: hit.snippet,
                         onTap: () =>
@@ -315,6 +357,7 @@ class _ReadingSearchViewState extends ConsumerState<ReadingSearchView> {
                     if (chats.isNotEmpty) const ReadingHeading('Chats'),
                     for (final chat in chats)
                       ReadingRow(
+                        thing: Thing.chat,
                         title: chat.title,
                         detail: shortDay(
                           DateTime.fromMillisecondsSinceEpoch(chat.updatedAt),
@@ -338,6 +381,7 @@ class ReadingRow extends StatelessWidget {
   const ReadingRow({
     required this.title,
     required this.onTap,
+    this.thing,
     this.inset = 0,
     this.numeral = '',
     this.beneath = '',
@@ -348,6 +392,9 @@ class ReadingRow extends StatelessWidget {
   });
 
   final String title;
+
+  /// What it is, for its icon.
+  final Thing? thing;
 
   /// Null for a row of something that cannot be opened.
   final VoidCallback? onTap;
@@ -396,6 +443,12 @@ class ReadingRow extends StatelessWidget {
               children: <Widget>[
                 if (numeral.isNotEmpty)
                   SizedBox(width: 36, child: Text(numeral, style: quiet)),
+                if (thing case final thing?)
+                  // By the middle of the letters, which stand low in their line.
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: ThingIcon(thing),
+                  ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -407,6 +460,10 @@ class ReadingRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: Lettering.body,
+                          // A page may be called anything, and is not one to do.
+                          fontStyle: thing == null && opensMore(title)
+                              ? FontStyle.italic
+                              : null,
                           color: tones.text,
                         ),
                       ),

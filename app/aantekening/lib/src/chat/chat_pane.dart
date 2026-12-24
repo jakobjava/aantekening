@@ -22,6 +22,7 @@ import '../look/fields.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
+import '../look/thing.dart';
 import '../look/tones.dart';
 import '../shell/library_actions.dart';
 import '../shell/library_menu.dart';

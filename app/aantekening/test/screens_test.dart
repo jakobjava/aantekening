@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:aantekening/src/look/theme.dart';
+import 'package:aantekening/src/look/thing_icons.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
@@ -36,7 +37,13 @@ void main() {
   final out = Directory(p.join('build', 'screens'))
     ..createSync(recursive: true);
 
-  setUpAll(_loadTypefaces);
+  setUpAll(() async {
+    await _loadTypefaces();
+    // The icons the app brings, so the pictures are the same everywhere.
+    await ThingIcons.load(
+      read: (thing) => File('assets/papirus/${thing.icon}.svg').readAsString(),
+    );
+  });
 
   late AantekeningStore store;
   late Directory assets;

@@ -24,6 +24,7 @@ import '../look/floating_pane.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
+import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../modes/key_catch.dart';
 import '../modes/key_guide.dart';

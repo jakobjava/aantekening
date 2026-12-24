@@ -8,6 +8,7 @@ import 'src/app.dart';
 import 'src/editor/trackpad.dart';
 import 'src/error_log.dart';
 import 'src/input_trace.dart';
+import 'src/look/thing_icons.dart';
 
 void main() {
   AantekeningBinding.ensureInitialized();
@@ -24,6 +25,7 @@ void main() {
   installInputTrace();
   listenToTouchpadFingers();
   registerFontLicence();
+  unawaited(ThingIcons.load());
   runApp(
     ProviderScope(
       // What fails is said at once, where it shows, for the person to try

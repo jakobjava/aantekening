@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/kept_chats.dart';
+import '../look/thing.dart';
 import '../providers.dart';
 import '../timeline/timeline.dart';
 
@@ -166,6 +167,13 @@ class Activity {
     final wanted = tag.toLowerCase();
     return tags.any((each) => each.toLowerCase() == wanted);
   }
+
+  /// What it happened to, for its icon.
+  Thing get thing => chat != null
+      ? Thing.chat
+      : file != null
+      ? Thing.of(file!)
+      : Thing.page;
 }
 
 /// A notebook as the library lists it.

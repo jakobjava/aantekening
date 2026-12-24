@@ -612,6 +612,7 @@ Future<void> choosePageFor(
       for (final (_, node) in pages.take(60))
         Choice(
           title: node.label,
+          thing: Thing.page,
           detail: graph.node(node.sectionId!)?.label,
           run: () => onChosen(node.id),
         ),

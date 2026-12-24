@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
+import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../shell/status_line.dart';
 import '../timeline/timeline.dart';
@@ -94,6 +95,7 @@ class LibraryRowView extends StatelessWidget {
                 ),
               ),
             ),
+            ?_iconOf(row),
             Expanded(
               child: _Led(
                 dotted: leader,
@@ -151,6 +153,10 @@ class LibraryRowView extends StatelessWidget {
     );
   }
 }
+
+/// The icon of what [row] is; none for a head over a run of rows.
+Widget? _iconOf(LibraryRow row) =>
+    row.thing == null ? null : ThingIcon(row.thing!);
 
 /// A row that can be pointed at and clicked: a raised band behind it while
 /// the cursor is on it, [lit], or the pointer, the colour it is on handed to
@@ -416,6 +422,7 @@ class RecentList extends StatelessWidget {
                         ),
                       ),
                     ),
+                    ThingIcon(shown.thing),
                     Expanded(
                       child: _Led(
                         background: background,

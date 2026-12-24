@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../graph/note_graph.dart';
 import '../look/chooser.dart';
+import '../look/thing_icons.dart';
 import '../shell/library_actions.dart';
 import '../shell/recent_pages.dart';
 import 'app_command.dart';
@@ -91,6 +92,11 @@ List<Choice> _placeChoices(WidgetRef ref, String typed) {
 
   Choice choice(GraphNode node) => Choice(
     title: node.label,
+    thing: switch (node.kind) {
+      GraphNodeKind.notebook => Thing.notebook,
+      GraphNodeKind.section => Thing.section,
+      GraphNodeKind.page => Thing.page,
+    },
     detail: switch (where(node)) {
       '' => null,
       final where => where,

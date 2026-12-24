@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import 'buttons.dart';
 import 'chalk.dart';
+import 'thing_icons.dart';
 import 'tones.dart';
 
 export 'buttons.dart';
@@ -263,7 +264,8 @@ class _RowTileState extends State<RowTile> {
               children: <Widget>[
                 if (widget.leading case final leading?) ...<Widget>[
                   leading,
-                  const SizedBox(width: 8),
+                  // An icon has its own room beside it.
+                  if (leading is! ThingIcon) const SizedBox(width: 8),
                 ],
                 Expanded(
                   child: Flex(

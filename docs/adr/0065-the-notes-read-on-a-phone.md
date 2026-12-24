@@ -3,7 +3,8 @@
 **Status:** accepted 23 December 2026, and on a phone since the 24th: the notes
 come to it by Syncthing. Revises ADR 19 on Android's folders, and gives phones
 a window of their own beside that of ADR 40. Its double tap is gone, and its
-line at the foot is a bar of four words, by ADR 66
+line at the foot is a bar of four words, by ADR 66; its lists have icons by ADR
+67
 
 ## Context
 

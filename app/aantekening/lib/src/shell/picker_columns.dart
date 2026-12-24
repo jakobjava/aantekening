@@ -204,6 +204,7 @@ class _ColumnView extends ConsumerWidget {
   }
 
   Widget _column(BuildContext context, WidgetRef ref) {
+    final folds = rows.any((row) => row.place.expanded != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -243,6 +244,7 @@ class _ColumnView extends ConsumerWidget {
                       cursor: node.id == cursor,
                       active: active,
                       open: open.contains(node.id),
+                      folds: folds,
                       onTap: () => onTap(node),
                       onMenu: () => onMenu(node),
                       onFold: () => onFold(node.id),
@@ -290,6 +292,7 @@ class _PickerRow extends StatelessWidget {
     required this.onTap,
     required this.onMenu,
     required this.onFold,
+    this.folds = false,
     this.ruled = false,
   });
 
@@ -308,6 +311,9 @@ class _PickerRow extends StatelessWidget {
 
   /// Whether the tab has it open.
   final bool open;
+
+  /// Whether any row of its column folds, and all leave room for the mark.
+  final bool folds;
   final VoidCallback onTap;
   final VoidCallback onMenu;
   final VoidCallback onFold;
@@ -342,7 +348,7 @@ class _PickerRow extends StatelessWidget {
               ),
               SizedBox(width: place.depth * 14.0),
               SizedBox(
-                width: 18,
+                width: folds ? 18 : 2,
                 child: expanded == null
                     ? null
                     : GestureDetector(
@@ -357,6 +363,7 @@ class _PickerRow extends StatelessWidget {
                         ),
                       ),
               ),
+              ThingIcon(Thing.of(node)),
               Expanded(
                 child: Text(
                   displayTitle(node),

@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
 import 'package:aantekening/src/files/notes_location.dart';
+import 'package:aantekening/src/look/chalk.dart';
 import 'package:aantekening/src/look/motion.dart';
 import 'package:aantekening/src/look/theme.dart';
+import 'package:aantekening/src/look/thing_icons.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/reading/find_notes.dart';
@@ -12,6 +14,7 @@ import 'package:aantekening/src/reading/page_reader.dart';
 import 'package:aantekening/src/reading/reading.dart';
 import 'package:aantekening/src/reading/reading_library.dart';
 import 'package:aantekening/src/reading/reading_shell.dart';
+import 'package:aantekening/src/settings/about_settings.dart';
 import 'package:aantekening_agent/aantekening_agent.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
@@ -350,6 +353,40 @@ void main() {
       expect(find.byType(ReadingNotebookView), findsOneWidget);
       await back(tester);
       expect(find.byType(ReadingShelfView), findsOneWidget);
+    });
+
+    testWidgets('each thing has its icon, and its name beside it', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => ThingIcons.load(
+          read: (thing) async =>
+              File('assets/papirus/${thing.icon}.svg').readAsStringSync(),
+        ),
+      );
+      addTearDown(ThingIcons.forget);
+      await open(tester);
+      final row = find.widgetWithText(ReadingRow, 'Physics');
+      final icon = tester.widget<ThingIcon>(
+        find.descendant(of: row, matching: find.byType(ThingIcon)),
+      );
+      expect(icon.thing, Thing.notebook);
+      expect(
+        tester.getTopLeft(find.text('Physics')).dx -
+            tester.getTopLeft(find.byWidget(icon)).dx,
+        Sizes.touchIconRoom,
+      );
+    });
+
+    testWidgets('it says beneath the notebooks what it is made with', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tap(find.text('What the app is made with …'));
+      await tester.pumpAndSettle();
+      for (final paragraph in madeWith()) {
+        expect(find.text(paragraph), findsOneWidget);
+      }
     });
 
     testWidgets('every row is as tall as a finger needs', (tester) async {

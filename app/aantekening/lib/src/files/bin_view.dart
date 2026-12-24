@@ -14,6 +14,7 @@ import '../look/dates.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
+import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../reported.dart';
@@ -172,6 +173,13 @@ class BinView extends ConsumerWidget {
                         children: <Widget>[
                           for (final entry in entries)
                             RowTile(
+                              leading: ThingIcon(switch (entry.kind) {
+                                BinKind.notebook => Thing.notebook,
+                                BinKind.section => Thing.section,
+                                BinKind.page => Thing.page,
+                                BinKind.file => Thing.ofFile(entry.title),
+                                BinKind.chat => Thing.chat,
+                              }, beside: true),
                               title: Text(
                                 entry.title.isEmpty ? 'Untitled' : entry.title,
                               ),
