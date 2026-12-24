@@ -166,15 +166,17 @@ final class NotesFolder {
 
   /// Every file of the folder at [path], with its size and when it was
   /// last changed — and the files left from writes a crash interrupted,
-  /// older than [leftovers], removed. Reads only the disk, so it can run
+  /// older than [leftovers], removed; null removes none. Reads only the disk, so it can run
   /// away from the window, in an isolate: a folder of thousands of notes
   /// is looked at without the window waiting on it.
   static List<ListedFile> listing(
     String path, {
-    Duration leftovers = const Duration(hours: 1),
+    Duration? leftovers = const Duration(hours: 1),
   }) {
     final listed = <ListedFile>[];
-    final before = DateTime.now().subtract(leftovers);
+    final before = leftovers == null
+        ? null
+        : DateTime.now().subtract(leftovers);
     for (final kind in EntityKind.values) {
       final folder = Directory(p.join(path, kind.folder));
       if (!folder.existsSync()) continue;
@@ -189,7 +191,9 @@ final class NotesFolder {
         }
         if (stat.type != FileSystemEntityType.file) continue;
         if (name.startsWith('.')) {
-          if (name.endsWith('.tmp') && stat.modified.isBefore(before)) {
+          if (before != null &&
+              name.endsWith('.tmp') &&
+              stat.modified.isBefore(before)) {
             try {
               entity.deleteSync();
             } on FileSystemException {

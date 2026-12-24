@@ -320,6 +320,19 @@ class CanvasController extends ChangeNotifier {
     }
   }
 
+  /// The part of the page the view keeps to, for a page only read
+  /// (ADR 65): past it there is nothing to see, and no room is left to go
+  /// on writing. Null for a page worked on, which runs on without end; a
+  /// page shown as sheets keeps to its sheets either way.
+  Aabb? get confinedTo => _confinedTo;
+  Aabb? _confinedTo;
+
+  set confinedTo(Aabb? value) {
+    if (value == _confinedTo) return;
+    _confinedTo = value;
+    settleView();
+  }
+
   /// How much desk, in screen pixels, the view shows about sheets at their
   /// edges.
   static const double deskMargin = 24;
@@ -342,6 +355,21 @@ class CanvasController extends ChangeNotifier {
   ({Offset min, Offset max}) originRange(double zoom) {
     final fold = _fold;
     final hidden = _obscured / zoom;
+    if (_confinedTo case final only? when fold == null && !only.isEmpty) {
+      final shown = viewSize / zoom;
+      // In the middle while it is narrower than the view; from its top
+      // while it is shorter.
+      final spare = (shown.width - only.width) / 2;
+      final left = spare > 0 ? only.left - spare : only.left;
+      final top = only.top - hidden.top;
+      return (
+        min: Offset(left, top),
+        max: Offset(
+          math.max(left, only.right - shown.width),
+          math.max(top, only.bottom + hidden.bottom - shown.height),
+        ),
+      );
+    }
     if (fold == null) {
       final content = contentBounds;
       double last(double contentEnd, double shown, double home, double after) =>
@@ -410,7 +438,7 @@ class CanvasController extends ChangeNotifier {
     final range = originRange(value.zoom);
     final origin = value.origin;
     final now = viewport.origin;
-    final far = _fold == null
+    final far = _fold == null && _confinedTo == null
         ? Offset(math.max(range.max.dx, now.dx), math.max(range.max.dy, now.dy))
         : range.max;
     final within = Offset(

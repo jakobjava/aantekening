@@ -8,7 +8,10 @@ import 'package:aantekening_store/aantekening_store.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import '../reading/phone.dart';
 
 /// The name [file] is known by.
 Future<String> _nameOf(AantekeningStore store, BlockEmbed file) async =>
@@ -55,7 +58,10 @@ Future<OpenedFile> openAssetCopy(
   if (!source.existsSync()) return OpenedFile.failed;
   final folder = Directory(
     p.join(
-      Directory.systemTemp.path,
+      // On a phone, where the system may hand it to another app.
+      Platform.isAndroid
+          ? (await getTemporaryDirectory()).path
+          : Directory.systemTemp.path,
       'aantekening files',
       asset.sha256.substring(0, 16),
     ),
@@ -75,9 +81,10 @@ Future<OpenedFile> openAssetCopy(
   } finally {
     if (fresh.existsSync()) await fresh.delete();
   }
-  return await launchUrl(Uri.file(copy.path))
-      ? OpenedFile.opened
-      : OpenedFile.failed;
+  final opened = Platform.isAndroid
+      ? await Phone.openFile(copy.path, asset.mimeType)
+      : await launchUrl(Uri.file(copy.path));
+  return opened ? OpenedFile.opened : OpenedFile.failed;
 }
 
 /// [name], as written in a note — by anyone it is shared with — made the

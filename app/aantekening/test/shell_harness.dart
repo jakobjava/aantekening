@@ -9,6 +9,8 @@ import 'package:aantekening/src/chat/chat.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
+import 'package:aantekening/src/reading/reading.dart';
+import 'package:aantekening/src/reading/reading_shell.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
 import 'package:aantekening_agent/aantekening_agent.dart';
 import 'package:aantekening_core/aantekening_core.dart';
@@ -87,13 +89,15 @@ TargetPlatformVariant platformFor(Size size) => TargetPlatformVariant.only(
 );
 
 /// Fills [store] with a library of long names and opens the window on a
-/// page of it, [window] large, its words [scale] times their size.
+/// page of it, [window] large, its words [scale] times their size; the
+/// window for [reading], as on a phone (ADR 65), if asked.
 Future<void> openLongLibrary(
   WidgetTester tester,
   AantekeningStore store,
   Size window, {
   double scale = 1,
   PageDocument Function(String pageId)? contents,
+  bool reading = false,
 }) async {
   final notebook = await store.library.createNotebook(
     title: 'Theoretische natuurkunde en wiskundige methoden',
@@ -155,6 +159,7 @@ Future<void> openLongLibrary(
         overrides: [
           storeProvider.overrideWith((ref) async => store),
           preferencesProvider.overrideWith((ref) async => preferences),
+          readingProvider.overrideWithValue(reading),
           // An agent of the test's, with a model of a long name to show.
           agentLauncherProvider.overrideWithValue(
             FakeAgents(
@@ -168,7 +173,7 @@ Future<void> openLongLibrary(
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: AppTheme.chalk(),
-          home: const HomeShell(),
+          home: reading ? const ReadingShell() : const HomeShell(),
         ),
       ),
     ),

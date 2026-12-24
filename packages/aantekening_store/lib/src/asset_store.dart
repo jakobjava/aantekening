@@ -21,8 +21,16 @@ import 'row_read.dart';
 /// Files are named by the SHA-256 of their contents, so importing the same
 /// document into ten pages stores one copy.
 class AssetStore {
-  AssetStore(this._db, this.rootDirectory, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  AssetStore(
+    this._db,
+    this.rootDirectory, {
+    DateTime Function()? clock,
+    this.reading = false,
+  }) : _clock = clock ?? DateTime.now;
+
+  /// Whether the files are only read (ADR 65): none is added, set aside or
+  /// brought back.
+  final bool reading;
 
   final AantekeningDatabase _db;
 
@@ -80,6 +88,7 @@ class AssetStore {
     required String mimeType,
     String? originalName,
   }) async {
+    if (reading) throw StateError('These notes are only read here');
     // Known here, its bytes are written again all the same if they are not
     // here: an asset another computer added can arrive before its file does,
     // and a file can go missing while its asset stays.
@@ -164,7 +173,14 @@ class AssetStore {
   /// computer added may show it still.
   File fileForHash(String sha256Hex) {
     final file = File(_pathForHash(sha256Hex));
-    if (!file.existsSync()) _bringBack(sha256Hex, file);
+    if (!file.existsSync()) {
+      // Set aside by another computer, it is read where it lies.
+      if (reading) {
+        final aside = File(_asideFor(sha256Hex));
+        return aside.existsSync() ? aside : file;
+      }
+      _bringBack(sha256Hex, file);
+    }
     return file;
   }
 
@@ -195,6 +211,7 @@ class AssetStore {
     Duration keepFor = const Duration(days: 30),
     Duration grace = const Duration(minutes: 10),
   }) async {
+    if (reading) return 0;
     final rows = _db.select(
       '''
       SELECT a.id AS id, a.sha256 AS sha256

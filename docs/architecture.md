@@ -181,10 +181,21 @@ pieces are the notes folder and the index beside the app, the directory for the 
 and spelling dictionaries (`path_provider`), and the SQLite and
 PDFium libraries, which `package:sqlite3` and `pdfrx` fetch prebuilt for each
 platform as the app is built — SQLite with FTS5. Nothing in the codebase
-branches on platform, except the trackpad scaling Linux needs (see
+branches on platform, except the window Android opens (below), the trackpad scaling Linux needs (see
 `trackpadPanScale`), the aiming of scrolling and trackpad gestures at the
 pointer that GTK's reporting needs (see `TrackpadAim`, applied by the app's
 binding before an event is routed) and the Linux window's title bar.
+
+On Android the app opens a window for reading (ADR 65), `ReadingShell` in
+`lib/src/reading/`, in place of `HomeShell`; `AANTEKENING_READING=1` opens it
+on a computer, `readingProvider` saying which it is. The store is then opened
+with `reading: true`, which writes nothing to the notes folder and keeps an
+index of its own; the canvas is given a `CanvasReading`, under which fingers
+scroll and zoom the page and never touch what is on it; and where the person
+is is a list of places, `readingPlacesProvider`, that Android's back goes back
+through. What only the phone's system can do — leave to read its files, and
+opening one in another app — is in `MainActivity.kt`, called through
+`phone.dart`.
 
 ## Testing
 

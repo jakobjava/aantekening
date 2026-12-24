@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../preferences.dart';
 import '../providers.dart';
+import '../reading/reading.dart';
 import '../shell/tabs.dart';
 
 /// The preference naming the notes folder chosen, if one is.
@@ -19,9 +20,15 @@ const String notesFolderKey = 'notesFolder';
 /// This computer's own folder for the app, which the notes are kept in
 /// until another folder is chosen for them, and its preferences and
 /// dictionaries always.
-final supportFolderProvider = FutureProvider<String>(
-  (ref) async => (await getApplicationSupportDirectory()).path,
-);
+///
+/// The window for reading, tried on a computer, has a folder of its own in
+/// it: its tabs and places are not the computer's.
+final supportFolderProvider = FutureProvider<String>((ref) async {
+  final folder = (await getApplicationSupportDirectory()).path;
+  return ref.watch(readingProvider) && !Platform.isAndroid
+      ? p.join(folder, 'reading')
+      : folder;
+});
 
 /// The folder the notes are kept in.
 ///
@@ -37,10 +44,13 @@ final notesFolderProvider = FutureProvider<String>((ref) async {
 });
 
 /// Where this computer keeps the index of each notes folder: beside the
-/// app, never in the notes folder, which a sync service may be copying.
+/// app, never in the notes folder, which a sync service may be copying. Of
+/// notes only read, nothing is put beside their folder either.
 final indexFolderProvider = FutureProvider<String>((ref) async {
   final override = Platform.environment['AANTEKENING_HOME'];
-  if (override != null && override.isNotEmpty) return '$override.index';
+  if (override != null && override.isNotEmpty && !ref.watch(readingProvider)) {
+    return '$override.index';
+  }
   return p.join(await ref.watch(supportFolderProvider.future), 'index');
 });
 

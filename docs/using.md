@@ -814,6 +814,31 @@ A page that cannot be saved — the disk full, say — is kept in the app's
 data folder, under `index/rescued`, and put back when the app next opens,
 as the page itself or beside it, marked "(rescued)".
 
+## Reading on a phone
+
+On Android the app only reads the notes: nothing on a page can be changed,
+and nothing is ever written to the notes folder. A sync app brings that
+folder to the phone, one that keeps a whole folder in step: Syncthing, say, the
+computer set to send only and the phone (as BasicSync, from F-Droid) to receive
+only. The first time, the app asks to be allowed to read the phone's files,
+and finds the notes by itself.
+
+* One finger scrolls the page, two zoom it. A double tap on a text box, a
+  picture or a PDF page makes it as wide as the screen, and another goes back
+  to the whole page. Each page opens again where you left it.
+* A tap opens a link or an attached file. A long press on a text box or a PDF
+  page shows its words, to pick from and copy.
+* The line at the foot goes away as you scroll down, and comes back as you
+  scroll up or tap the paper. **library** is the notebooks and what is in
+  them, chats and files among it, with what happened lately under **recent**;
+  **search** looks in all of it; **contents** lists the page's headings and
+  PDF pages, to go to.
+* Chats kept with the notes can be read. Going on with one is for the
+  computer.
+
+To see it on a computer, start the app with `AANTEKENING_READING=1`, and
+`AANTEKENING_HOME` set to the notes folder.
+
 ## Saving as a PDF
 
 **Save as PDF…**, in the menu of a notebook, section or page, saves it as

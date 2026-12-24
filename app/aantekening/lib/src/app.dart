@@ -13,6 +13,8 @@ import 'look/appearance.dart';
 import 'look/chalk.dart';
 import 'look/theme.dart';
 import 'preferences.dart';
+import 'reading/reading.dart';
+import 'reading/reading_shell.dart';
 import 'shell/home_shell.dart';
 
 /// The root widget.
@@ -43,7 +45,10 @@ class AantekeningApp extends ConsumerWidget {
         scale: appearance.scale,
         child: FormulaPreambleScope(child: child!),
       ),
-      home: const HomeShell(),
+      // On a phone the notes are only read (ADR 65).
+      home: ref.watch(readingProvider)
+          ? const ReadingShell()
+          : const HomeShell(),
     );
   }
 }

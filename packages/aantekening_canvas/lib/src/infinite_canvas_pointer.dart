@@ -29,6 +29,8 @@ extension _Pointer on _InfiniteCanvasState {
   static const double _mouseTapSlop = 4;
   void _onPointerDown(PointerDownEvent event) {
     if (event.pointer == _claimedPointer) return;
+    // Pressed to stop it coasting, a page only read is not tapped.
+    final caught = widget.reading != null && _motion.isMoving;
     _motion.brake();
     _placeNib(event);
     if (event.kind == PointerDeviceKind.mouse) {
@@ -59,6 +61,11 @@ extension _Pointer on _InfiniteCanvasState {
         : null;
 
     final page = _controller.viewport.toPage(event.localPosition);
+    if (widget.reading != null) {
+      _action = _PointerAction.read;
+      _startReading(event, page, caught: caught);
+      return;
+    }
     _action = _resolveAction(event, page);
 
     switch (_action) {
@@ -102,6 +109,7 @@ extension _Pointer on _InfiniteCanvasState {
       case _PointerAction.text:
       case _PointerAction.link:
       case _PointerAction.pinch:
+      case _PointerAction.read:
       case _PointerAction.none:
         break;
     }
@@ -209,6 +217,8 @@ extension _Pointer on _InfiniteCanvasState {
       case _PointerAction.text:
         final from = _textFrom;
         if (_dragged && from != null) widget.text?.select(from, page);
+      case _PointerAction.read:
+        _readOn(event, screenDelta);
       case _PointerAction.claimed:
       case _PointerAction.link:
       case _PointerAction.pinch:
@@ -263,6 +273,8 @@ extension _Pointer on _InfiniteCanvasState {
         _textLetGo(event, page);
       case _PointerAction.link:
         if (!_dragged) widget.text?.openLink(page);
+      case _PointerAction.read:
+        _readLetGo(event, page);
       case _PointerAction.erase:
       case _PointerAction.move:
       case _PointerAction.transform:
@@ -332,6 +344,9 @@ extension _Pointer on _InfiniteCanvasState {
   void _resetPointer() {
     _hold?.cancel();
     _hold = null;
+    _longPress?.cancel();
+    _longPress = null;
+    _railed = null;
     _motion.settle();
     _action = _PointerAction.none;
     _activePointer = null;

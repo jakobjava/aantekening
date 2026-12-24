@@ -4,13 +4,20 @@ What the groundwork deliberately leaves for later, and why it is safe to leave.
 
 ## Not yet built
 
+### The window for reading, on a phone
+
+Built, and on a phone (ADR 65). Left: how smoothly a heavy page scrolls
+there, a key of its own to sign it with, and an APK in the release.
+
 ### Touch editing on phones
+Not reached now that a phone only reads (ADR 65); kept for when it writes.
 Text boxes are edited with the platform keyboard and IME on Android as on the
 desktop, but the touch conventions are not all there yet: no selection handles
 or long-press menu, and a finger dragged across a text box selects text rather
 than scrolling the page. Two fingers pan and zoom anywhere.
 
 ### Pasting from other apps on Android
+Not reached either, for the same reason.
 Screenshots and files copied in other programs are pasted on Linux and
 Windows, read by the runner (ADR 48); on Android only text is, until its
 runner reads the clipboard's content URIs too. On a touch screen the
@@ -88,8 +95,8 @@ Files are kept beside the pages (ADR 60). Not yet:
   and audio recordings come over as attached files (ADR 20).
 * Superscript and subscript show as the typeface draws them; a typeface
   without its own raised figures shows them on the line.
-* Settings choose the notes folder on the desktop; on Android the notes stay
-  in the app's own folder.
+* Settings choose the notes folder on the desktop; on Android it is found in
+  the phone's storage, and only read (ADR 65).
 * Pages and sections move and copy by cut, copy and paste; they cannot yet be
   dragged from one column of the picker to another.
 * The graph shows how notes nest, not how they refer to one another: pages

@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'files/notes_location.dart';
 import 'preferences.dart';
+import 'reading/reading.dart';
 import 'shell/list_order.dart';
 import 'shell/tabs.dart';
 
@@ -38,6 +39,7 @@ final storeProvider = FutureProvider<AantekeningStore>(
       notesFolder: notesFolder,
       indexFolder: indexFolder,
       expecting: expecting,
+      reading: ref.watch(readingProvider),
     );
     // Closed when they are left, if that is while they are still opening
     // too; waited on by the next store, whatever went wrong closing this one.

@@ -9,21 +9,24 @@ extension _Watching on FolderMirror {
   void _startWatching(Duration every) {
     // Nothing is checked while nothing waits to be written: a change
     // queued starts the checking, which stops once all is written.
-    _queued ??= _db.raw.updates
-        .where(
-          (update) =>
-              update.tableName == 'mirror_outbox' &&
-              update.kind != SqliteUpdateKind.delete,
-        )
-        .listen((_) => _wake());
-    _wake();
+    if (!reading) {
+      _queued ??= _db.raw.updates
+          .where(
+            (update) =>
+                update.tableName == 'mirror_outbox' &&
+                update.kind != SqliteUpdateKind.delete,
+          )
+          .listen((_) => _wake());
+      _wake();
+    }
     _looker ??= Timer.periodic(every, (_) => unawaited(scan()));
     // Each kind's folder is watched by itself: not every system can watch
     // a folder and all the folders in it at once.
     if (_watches.isEmpty) {
       for (final kind in EntityKind.values) {
         try {
-          final directory = folder.folderOf(kind)..createSync(recursive: true);
+          final directory = folder.folderOf(kind);
+          if (!reading) directory.createSync(recursive: true);
           _watches.add(
             directory
                 .watch()

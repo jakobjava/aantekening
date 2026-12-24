@@ -96,6 +96,8 @@ extension _Gestures on _InfiniteCanvasState {
     // A second finger means the user wants to navigate, so whatever the first
     // finger started is abandoned rather than finished.
     if (_action == _PointerAction.draw) _controller.cancelStroke();
+    _longPress?.cancel();
+    _readTap = null;
     _action = _PointerAction.pinch;
     _activePointer = null;
     _marquee.value = null;
@@ -121,7 +123,14 @@ extension _Gestures on _InfiniteCanvasState {
 
     _controller.stretchBy(afterCenter - beforeCenter);
     if (beforeSpan > 0 && afterSpan > 0) {
-      _controller.stretchZoomBy(afterSpan / beforeSpan, afterCenter);
+      var factor = afterSpan / beforeSpan;
+      if (widget.reading?.minZoom case final least?) {
+        factor = math.max(
+          factor,
+          math.min(1, least / _controller.viewport.zoom),
+        );
+      }
+      _controller.stretchZoomBy(factor, afterCenter);
     }
   }
 

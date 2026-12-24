@@ -18,7 +18,11 @@ extension _Reading on FolderMirror {
     final waiting = <_Arrival>[];
     // Listed away from the window, and checked against the records read in
     // one go: only what changed is read here.
-    final listing = await away(_listing, folder.path, heavy: true);
+    final listing = await away(
+      reading ? _listingOnly : _listing,
+      folder.path,
+      heavy: true,
+    );
     final records = _allRecords();
 
     for (final listed in listing) {
@@ -33,6 +37,8 @@ extension _Reading on FolderMirror {
       }
       final entry = folder.entryOf(listed);
       final path = entry.file.path;
+      // A sync service's copy is put in its place by a computer that writes.
+      if (reading && entry.isCopy) continue;
       // One file that cannot be read — or put in — must not keep every
       // other from being read: it is said to be damaged, and left.
       try {
@@ -83,7 +89,9 @@ extension _Reading on FolderMirror {
       }
     }
 
-    _rewriteMissing(records, seen);
+    // Gone from a folder only read, it is still on its way: nothing is made
+    // of it here.
+    if (!reading) _rewriteMissing(records, seen);
     final found = FolderChanges(
       pages: _found.pages,
       library: _found.library,
@@ -95,6 +103,9 @@ extension _Reading on FolderMirror {
   }
 
   static List<ListedFile> _listing(String path) => NotesFolder.listing(path);
+
+  static List<ListedFile> _listingOnly(String path) =>
+      NotesFolder.listing(path, leftovers: null);
 
   static int _order(EntityFile file) => switch (file) {
     NotebookFile() => 0,
@@ -114,7 +125,7 @@ extension _Reading on FolderMirror {
       'SELECT 1 FROM mirror_outbox WHERE kind = ? AND id = ?',
       <Object?>[kind.name, file.id],
     ).isNotEmpty;
-    if (pendingHere) {
+    if (pendingHere && !reading) {
       // Changed here too, and not yet written: this copy's version wins,
       // the other is kept as a page of its own when it is written over.
       return true;

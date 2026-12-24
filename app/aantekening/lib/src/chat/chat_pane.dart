@@ -405,6 +405,42 @@ class _Conversation extends ConsumerWidget {
   }
 }
 
+/// What was said in a chat kept with the notes, only to be read (ADR 65):
+/// from its start, with nothing to ask it further.
+class ChatReading extends ConsumerWidget {
+  const ChatReading(this.transcript, {this.foot = 0, super.key});
+
+  final Transcript transcript;
+
+  /// The room left beneath the last of it.
+  final double foot;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rounds = transcript.rounds;
+    return SelectionArea(
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          fontSize: Lettering.body,
+          height: 1.45,
+          color: context.tones.text,
+        ),
+        child: ListView.builder(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + foot),
+          itemCount: rounds.length,
+          itemBuilder: (context, index) => _Turn(
+            round: rounds[index],
+            latest: false,
+            working: false,
+            onAgain: (_) {},
+            onChange: (_) {},
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// One thing said or done in the conversation.
 class _ItemView extends ConsumerWidget {
   const _ItemView({required this.item});

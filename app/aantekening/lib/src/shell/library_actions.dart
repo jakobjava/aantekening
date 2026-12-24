@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
+import '../reading/reading.dart';
 import 'list_order.dart';
 import 'new_page_choice.dart';
 import 'tabs.dart';
@@ -717,4 +718,7 @@ class LibraryActions {
   }
 }
 
-final libraryActionsProvider = Provider<LibraryActions>(LibraryActions.new);
+final libraryActionsProvider = Provider<LibraryActions>(
+  (ref) =>
+      ref.watch(readingProvider) ? ReadingActions(ref) : LibraryActions(ref),
+);

@@ -96,6 +96,39 @@ void main() {
     }, variant: platformFor(windows['wide']!));
   }
 
+  // The window for reading, as a phone shows it (ADR 65): what is pressed
+  // along its foot, one after the other, to come to each part of it.
+  for (final (name, pressed) in <(String, List<String>)>[
+    ('a-page', <String>[]),
+    ('contents', <String>['contents']),
+    ('notebook', <String>['library']),
+    ('shelf', <String>['library', 'notebooks']),
+    ('recent', <String>['library', 'notebooks', 'recent']),
+    ('search', <String>['search']),
+  ]) {
+    final whole = 'reading $name';
+    if (asked != '1' && !whole.contains(asked)) continue;
+    testWidgets(whole, (tester) async {
+      await openLongLibrary(
+        tester,
+        store,
+        const Size(412, 892),
+        contents: richPage,
+        reading: true,
+      );
+      for (final word in pressed) {
+        await tester.tap(find.text(word).first);
+        await tester.pumpAndSettle();
+        // Its section unfolded.
+        if (word == 'library') {
+          await tester.tap(find.textContaining('Klassieke').first);
+          await tester.pumpAndSettle();
+        }
+      }
+      await _picture(tester, p.join(out.path, '$whole.png'));
+    }, variant: platformFor(const Size(412, 892)));
+  }
+
   for (final MapEntry(key: windowName, value: window) in windows.entries) {
     for (final MapEntry(key: pane, value: keys) in panes.entries) {
       if (asked != '1' && !pane.contains(asked)) continue;

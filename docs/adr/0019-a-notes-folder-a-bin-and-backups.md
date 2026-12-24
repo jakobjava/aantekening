@@ -103,4 +103,6 @@ goes to the background on a phone.
 * Deleted things take room until the bin is emptied; tombstones stay, a few
   hundred bytes each.
 * On Android the notes stay in the app's folder: its apps cannot be given an
-  arbitrary folder to write to as files.
+  arbitrary folder to write to as files. *(Not so: with "all files access"
+  they can. ADR 65 has the phone read the notes from the folder a sync app
+  keeps, and write nothing.)*

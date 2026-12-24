@@ -48,6 +48,7 @@ part 'text_box_movement.dart';
 part 'text_box_layout.dart';
 part 'text_box_menu.dart';
 part 'text_box_pointer.dart';
+part 'text_box_reading.dart';
 part 'text_box_view.dart';
 
 /// Called with a text box's new contents. [recordUndo] is true when the change

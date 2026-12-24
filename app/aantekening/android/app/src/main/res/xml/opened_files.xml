@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What another app may be handed to open: the copies made for it in the
+     app's cache, and nothing else of the app's. -->
+<paths>
+    <cache-path name="files" path="aantekening files/"/>
+</paths>

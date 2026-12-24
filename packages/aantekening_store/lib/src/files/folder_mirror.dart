@@ -81,6 +81,9 @@ final class MirrorStatus {
 /// file gone missing is written again from the database. Nothing a file
 /// holds is taken from the database because the file is not there: only
 /// the note a deletion leaves, a [Tombstone], deletes.
+///
+/// [reading], it only reads (ADR 65): nothing is written to the folder,
+/// made in it or taken out of it, whatever happens to the database.
 final class FolderMirror {
   FolderMirror(
     this._db,
@@ -91,10 +94,14 @@ final class FolderMirror {
     this._files,
     this._chats, {
     DateTime Function()? clock,
+    this.reading = false,
   }) : _clock = clock ?? DateTime.now;
 
   final AantekeningDatabase _db;
   final NotesFolder folder;
+
+  /// Whether the folder is only read.
+  final bool reading;
   final LibraryRepository _library;
   final PageRepository _pages;
   final BinRepository _bin;
@@ -200,7 +207,10 @@ final class FolderMirror {
   /// in a while. One that cannot be written as it is stays waiting too, but
   /// is tried again only once it changes, or the app starts again, rather
   /// than again and again; it is never let go unwritten.
-  Future<void> flush() => _serially(_writeWaiting);
+  ///
+  /// [reading], it writes nothing.
+  Future<void> flush() =>
+      reading ? Future<void>.value() : _serially(_writeWaiting);
 
   void _report(String? problem) {
     _problem = problem;

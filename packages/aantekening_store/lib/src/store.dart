@@ -91,15 +91,24 @@ class AantekeningStore {
   /// folder that holds no notes — missing, or empty, as a drive not
   /// plugged in or a sync not yet done leaves it — is not taken for new
   /// notes: [NotesFolderMissing] is thrown, and nothing is made there.
+  ///
+  /// With [reading], the notes are only read (ADR 65): nothing is ever
+  /// written to the folder, not even what is missing from it, and a folder
+  /// that holds no notes is never made one that does. The index is one of
+  /// its own, so the notes can be read while another window works on them.
   static Future<AantekeningStore> open({
     required String notesFolder,
     required String indexFolder,
     bool automatic = true,
     String? expecting,
+    bool reading = false,
   }) async {
     final folder = NotesFolder(notesFolder);
-    if (expecting != null && folder.readIdentity() == null) {
+    if ((reading || expecting != null) && folder.readIdentity() == null) {
       throw NotesFolderMissing(notesFolder);
+    }
+    if (reading) {
+      return _openReading(folder, indexFolder, automatic: automatic);
     }
     await folder.directory.create(recursive: true);
     await folder.assets.create(recursive: true);
@@ -152,6 +161,39 @@ class AantekeningStore {
     return store;
   }
 
+  /// Opens the notes in [folder], which holds some, only to be read.
+  static Future<AantekeningStore> _openReading(
+    NotesFolder folder,
+    String indexFolder, {
+    required bool automatic,
+  }) async {
+    await Directory(indexFolder).create(recursive: true);
+    final identity = folder.readIdentity()!;
+    final name = '$identity.reading';
+    final lock = _lockIndex(p.join(indexFolder, '$name.lock'));
+    final AantekeningDatabase database;
+    try {
+      database = _openIndex(p.join(indexFolder, '$name.sqlite'));
+    } on Object {
+      lock.closeSync();
+      rethrow;
+    }
+    final store =
+        _assemble(
+            database,
+            folder.path,
+            AssetStore(database, folder.assets, reading: true),
+            Rescue(p.join(indexFolder, 'rescued', name)),
+            folder: folder,
+            reading: true,
+          )
+          .._lock = lock
+          ..identity = identity;
+    await store.mirror!.scan();
+    if (automatic) store.mirror!.startAutomatically();
+    return store;
+  }
+
   /// Opens a throwaway workspace in memory, with no notes folder, for tests
   /// and previews.
   ///
@@ -176,6 +218,7 @@ class AantekeningStore {
     AssetStore assets,
     Rescue rescue, {
     NotesFolder? folder,
+    bool reading = false,
   }) {
     final pages = PageRepository(database);
     final library = LibraryRepository(database, pages);
@@ -198,7 +241,16 @@ class AantekeningStore {
       folder: folder,
       mirror: folder == null
           ? null
-          : FolderMirror(database, folder, library, pages, bin, files, chats),
+          : FolderMirror(
+              database,
+              folder,
+              library,
+              pages,
+              bin,
+              files,
+              chats,
+              reading: reading,
+            ),
     );
   }
 

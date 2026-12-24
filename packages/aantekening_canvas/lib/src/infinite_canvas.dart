@@ -29,6 +29,7 @@ part 'infinite_canvas_gestures.dart';
 part 'infinite_canvas_hover.dart';
 part 'infinite_canvas_layers.dart';
 part 'infinite_canvas_pointer.dart';
+part 'infinite_canvas_reading.dart';
 
 /// Builds the widget for an element, or returns null to leave it unpainted.
 ///
@@ -59,6 +60,41 @@ class CanvasHeader {
 
   final Frame frame;
   final Widget child;
+}
+
+/// A page only read (ADR 65): nothing on it is picked, moved or written on.
+///
+/// One finger — or a mouse or a pen held down — scrolls it wherever it
+/// lands, keeping to up and down, or across, unless it goes plainly aslant;
+/// two zoom it. A tap, a double tap and a long press are the host's.
+@immutable
+class CanvasReading {
+  const CanvasReading({
+    this.onTap,
+    this.onDoubleTap,
+    this.onLongPress,
+    this.onZooming,
+    this.minZoom = CanvasViewport.minZoom,
+  });
+
+  /// A tap, with where it was on the page and on the screen. The first tap
+  /// of a double tap is told as one too: it is not waited to see whether
+  /// another follows.
+  final void Function(Offset page, Offset global)? onTap;
+
+  /// A second tap where the first was, soon after it: with where it was on
+  /// the page.
+  final ValueChanged<Offset>? onDoubleTap;
+
+  /// A press held still, with where it is on the page.
+  final ValueChanged<Offset>? onLongPress;
+
+  /// Told as fingers begin to zoom the page, and as they are done: what
+  /// moves it meanwhile is no scroll, even where it zooms no further.
+  final ValueChanged<bool>? onZooming;
+
+  /// The furthest out two fingers zoom.
+  final double minZoom;
 }
 
 /// What fingers on a touchpad are doing, where the platform says so:
@@ -100,9 +136,13 @@ class InfiniteCanvas extends StatefulWidget {
     this.penButtons = const PenButtons(),
     this.shapesOnHold = true,
     this.touchpadFingers,
+    this.reading,
   });
 
   final CanvasController controller;
+
+  /// What a page only read does with taps, or null for one worked on.
+  final CanvasReading? reading;
 
   /// Supplies the widget for text, maths, image, PDF and table elements.
   final CanvasElementBuilder? elementBuilder;
@@ -208,6 +248,9 @@ enum _PointerAction {
 
   /// Two fingers are on the screen.
   pinch,
+
+  /// A press on a page only read: a tap, a press held, or a scroll.
+  read,
 }
 
 /// A resize or rotation of the selection in progress, measured from where it
@@ -281,6 +324,16 @@ class _InfiniteCanvasState extends State<InfiniteCanvas>
   double _restSlop = 0;
   Timer? _hold;
 
+  /// The way a scroll of a page only read keeps to: 1 in what it follows, 0
+  /// in what it does not; null until it has set off.
+  Offset? _railed;
+
+  /// The wait for a press on a page only read to be a long one.
+  Timer? _longPress;
+
+  /// When and where a page only read was last tapped, for a double tap.
+  ({Duration at, Offset position})? _readTap;
+
   /// Touch pointers currently down, by pointer id, at their latest position.
   final Map<int, Offset> _touches = <int, Offset>{};
   VelocityTracker? _touchVelocity;
@@ -329,6 +382,7 @@ class _InfiniteCanvasState extends State<InfiniteCanvas>
     _listen(_controller);
     _inkAhead = InkAhead(_controller);
     widget.touchpadFingers?.addListener(_onTouchpadFingers);
+    _zooming.addListener(() => widget.reading?.onZooming?.call(_zooming.value));
   }
 
   @override
@@ -360,6 +414,7 @@ class _InfiniteCanvasState extends State<InfiniteCanvas>
     _lasso.dispose();
     _hoverCursor.dispose();
     _hold?.cancel();
+    _longPress?.cancel();
     _motion.dispose();
     _stopListening(_controller);
     _inkAhead.dispose();
@@ -448,7 +503,9 @@ class _InfiniteCanvasState extends State<InfiniteCanvas>
                       size: _size,
                       builder: widget.elementBuilder,
                       header: widget.header,
-                      headerInteractive: controller.tool == CanvasTool.select,
+                      headerInteractive:
+                          widget.reading == null &&
+                          controller.tool == CanvasTool.select,
                     ),
                     if (widget.afterSheets case final after?
                         when controller.fold != null)
