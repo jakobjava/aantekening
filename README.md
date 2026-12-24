@@ -94,6 +94,10 @@ From [the releases](https://github.com/jakobjava/aantekening/releases):
   start it from the menu or with `aantekening`.
 - **Other Linux:** unpack `aantekening-…-linux-x64.tar.gz` and start
   `aantekening/aantekening`; it needs GTK 3.
+- **Android** (11 or newer, to read the notes on a phone): open
+  `aantekening-…-android-arm64.apk` on the phone and allow it to be
+  installed. How the notes get there is in
+  [docs/using.md](docs/using.md#reading-on-a-phone).
 
 A release is made by pushing a tag of the app's version — `v0.1.0` for
 `version: 0.1.0` in `app/aantekening/pubspec.yaml` — which builds these
@@ -140,6 +144,12 @@ third_party/flutter_math_fork      the TeX typesetter, patched (see its README)
 docs/                              architecture, file format, decisions, roadmap
 packaging/                         the icon, the Linux desktop entry, Arch's PKGBUILD
 ```
+
+The app for Android is signed with a key of its own. The release workflow has
+it in the repository's secrets, and checks the app against its certificate;
+a computer that has it names it in `app/aantekening/android/key.properties`.
+Without it the build is signed with the computer's debug key, and does not go
+over an app from the releases.
 
 Every platform's icon is made from `packaging/icon/aantekening.png` by
 `python3 tool/app_icons.py`.

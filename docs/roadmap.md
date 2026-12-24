@@ -6,8 +6,8 @@ What the groundwork deliberately leaves for later, and why it is safe to leave.
 
 ### The window for reading, on a phone
 
-Built, and on a phone (ADR 65). Left: how smoothly a heavy page scrolls
-there, a key of its own to sign it with, and an APK in the release.
+Built, on a phone, and in the releases (ADR 65). Left: how smoothly a heavy
+page scrolls there.
 
 ### Commands without the window
 grondwet asks that an agent can do whatever the app can, by the same names

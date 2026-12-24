@@ -831,12 +831,13 @@ as the page itself or beside it, marked "(rescued)".
 
 ## Reading on a phone
 
-On Android the app only reads the notes: nothing on a page can be changed,
-and nothing is ever written to the notes folder. A sync app brings that
-folder to the phone, one that keeps a whole folder in step: Syncthing, say, the
-computer set to send only and the phone (as BasicSync, from F-Droid) to receive
-only. The first time, the app asks to be allowed to read the phone's files,
-and finds the notes by itself.
+The app for Android is the `.apk` among the
+[releases](https://github.com/jakobjava/aantekening/releases). It only reads
+the notes: nothing on a page can be changed, and nothing is ever written to the
+notes folder. A sync app brings that folder to the phone, one that keeps a
+whole folder in step: Syncthing, say, the computer set to send only and the
+phone (as BasicSync, from F-Droid) to receive only. The first time, the app
+asks to be allowed to read the phone's files, and finds the notes by itself.
 
 * One finger scrolls the page, two zoom it. Each page opens again where you
   left it.

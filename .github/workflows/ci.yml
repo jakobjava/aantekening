@@ -15,6 +15,26 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # That the app for a phone still builds; signed with a key made up for it,
+  # so not one to install. A release has its own (release.yml).
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.4
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build for Android
+        working-directory: app/aantekening
+        run: flutter build apk --release --target-platform android-arm64
+
   build:
     name: ${{ matrix.os }}
     timeout-minutes: 90

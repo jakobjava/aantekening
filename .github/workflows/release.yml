@@ -1,8 +1,8 @@
 name: Release
 
 # A version tag — v0.1.0, say — makes a release of that version: the app
-# for Windows, for Linux, and packaged for Arch Linux. The tag must be the
-# version app/aantekening/pubspec.yaml gives.
+# for Windows, for Linux, packaged for Arch Linux, and for Android. The tag
+# must be the version app/aantekening/pubspec.yaml gives.
 on:
   push:
     tags: ['v*']
@@ -143,8 +143,51 @@ jobs:
           name: arch
           path: arch-build/*.pkg.tar.zst
 
+  # The app for a phone, to read the notes on (ADR 65). Signed with a key of
+  # the app's own, in the repository's secrets: Android puts a new version
+  # over an old one only if both are signed with the same key.
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      # The key's certificate, so that none signed with another goes out.
+      CERTIFICATE: 85a11a8ad5067362d7bda818b1cb57603134884e5af231109f3333437bb8f451
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.4
+          cache: true
+      - run: flutter pub get
+      - name: Key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/release.p12"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.p12"
+            echo "storePassword=$PASSWORD"
+            echo "keyAlias=aantekening"
+            echo "keyPassword=$PASSWORD"
+          } > app/aantekening/android/key.properties
+      - working-directory: app/aantekening
+        run: flutter build apk --release --target-platform android-arm64
+      - name: Package
+        run: |
+          apk=app/aantekening/build/app/outputs/flutter-apk/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk" | tee certificate.txt
+          grep -q "SHA-256 digest: $CERTIFICATE" certificate.txt
+          cp "$apk" aantekening-${{ needs.version.outputs.version }}-android-arm64.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android
+          path: aantekening-*-android-arm64.apk
+
   release:
-    needs: [version, check, windows, linux, arch]
+    needs: [version, check, windows, linux, arch, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -170,4 +213,6 @@ jobs:
 
           **Arch Linux:** \`sudo pacman -U aantekening-$VERSION-1-x86_64.pkg.tar.zst\`, then start aantekening from the menu or with \`aantekening\`.
 
-          **Other Linux:** unpack \`aantekening-$VERSION-linux-x64.tar.gz\` and start \`aantekening/aantekening\`; it needs GTK 3."
+          **Other Linux:** unpack \`aantekening-$VERSION-linux-x64.tar.gz\` and start \`aantekening/aantekening\`; it needs GTK 3.
+
+          **Android:** open \`aantekening-$VERSION-android-arm64.apk\` on the phone and allow it to be installed. It reads the notes a sync app brings to the phone, and changes nothing. Android 11 or newer."
