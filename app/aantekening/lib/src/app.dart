@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'commands/typing_keys.dart';
 import 'editor/text/formula_preamble.dart';
 import 'editor/text/text_styles.dart';
 import 'look/appearance.dart';
@@ -21,8 +22,9 @@ import 'shell/home_shell.dart';
 class AantekeningApp extends ConsumerWidget {
   const AantekeningApp({super.key});
 
-  /// The one theme, made once.
-  static final ThemeData _theme = AppTheme.chalk();
+  /// The one look, made once for a mouse and once for fingers.
+  static final ThemeData _desk = AppTheme.chalk();
+  static final ThemeData _phone = AppTheme.phone();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,25 +32,25 @@ class AantekeningApp extends ConsumerWidget {
     // does not open in one and change to another.
     if (ref.watch(preferencesProvider).isLoading) return const SizedBox();
     final appearance = ref.watch(appearanceProvider);
+    // On a phone the notes are only read (ADR 65).
+    final reading = ref.watch(readingProvider);
+    final theme = reading ? _phone : _desk;
     return MaterialApp(
       title: 'aantekening',
       debugShowCheckedModeBanner: false,
-      // One look, the chalk look (ADR 61): dark, whatever the system asks.
+      // One look (ADR 66): dark, whatever the system asks.
       themeMode: ThemeMode.dark,
-      theme: _theme,
-      darkTheme: _theme,
+      theme: theme,
+      darkTheme: theme,
       themeAnimationStyle: AnimationStyle.noAnimation,
       // Scroll behaviour is widened so that the canvas and the navigation panes
       // respond to a trackpad and a stylus, not only to a mouse wheel.
       scrollBehavior: const _AppScrollBehavior(),
       builder: (context, child) => InterfaceScale(
         scale: appearance.scale,
-        child: FormulaPreambleScope(child: child!),
+        child: TypingKeys(child: FormulaPreambleScope(child: child!)),
       ),
-      // On a phone the notes are only read (ADR 65).
-      home: ref.watch(readingProvider)
-          ? const ReadingShell()
-          : const HomeShell(),
+      home: reading ? const ReadingShell() : const HomeShell(),
     );
   }
 }
@@ -115,4 +117,17 @@ class _AppScrollBehavior extends MaterialScrollBehavior {
     PointerDeviceKind.trackpad,
     PointerDeviceKind.stylus,
   };
+
+  /// A list stops where it ends, on a phone as well: it neither stretches
+  /// nor glows.
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const ClampingScrollPhysics();
 }

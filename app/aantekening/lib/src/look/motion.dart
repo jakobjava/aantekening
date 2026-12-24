@@ -1,5 +1,5 @@
-/// Dialogs and messages: they appear and go at once, as everything in the
-/// chalk look does (ADR 61) — nothing settles, fades or glides.
+/// Dialogs and messages: they appear and go at once, as everything does —
+/// nothing settles, fades or glides.
 library;
 
 import 'package:flutter/material.dart';
@@ -25,9 +25,23 @@ Future<T?> showAppDialog<T>({
 /// Saying something along the foot of the window [context] is in.
 extension SayInWindow on BuildContext {
   /// Says [message] along the foot of the window, if there is one to say
-  /// it in.
-  void say(String message) =>
-      ScaffoldMessenger.maybeOf(this)?.showMessage(message);
+  /// it in — or where a [SaidInPlace] about it says things.
+  void say(String message) {
+    final place = getInheritedWidgetOfExactType<SaidInPlace>();
+    if (place != null) return place.say(message);
+    ScaffoldMessenger.maybeOf(this)?.showMessage(message);
+  }
+}
+
+/// About a window that says things in a place of its own, where they stay
+/// until something else is done, as a phone's does (grondwet A7).
+class SaidInPlace extends InheritedWidget {
+  const SaidInPlace({required this.say, required super.child, super.key});
+
+  final ValueChanged<String> say;
+
+  @override
+  bool updateShouldNotify(SaidInPlace oldWidget) => false;
 }
 
 /// Messages along the foot of the window, on a panel.
@@ -66,7 +80,23 @@ extension AppMessages on ScaffoldMessengerState {
   /// what it tells of.
   void showUndoable(String message, VoidCallback undo) {
     hideCurrentSnackBar();
-    showMessage(message, action: (label: 'Undo', run: undo));
+    LastUndo._run = undo;
+    showMessage(message, action: (label: 'Undo', run: LastUndo.take));
+  }
+}
+
+/// The way back from what was last said to be undone: the message's own
+/// button takes it, and so does `u`, after the message has gone as well.
+abstract final class LastUndo {
+  static VoidCallback? _run;
+
+  static bool get isThere => _run != null;
+
+  /// Undoes it, once.
+  static void take() {
+    final run = _run;
+    _run = null;
+    run?.call();
   }
 }
 

@@ -728,6 +728,8 @@ void main() {
 
     await press(tester, LogicalKeyboardKey.space);
     await typeKeys(tester, 'ff');
+    await tester.enterText(find.byType(TextField).last, 'dejavu');
+    await tester.pumpAndSettle();
     expect(find.text('DejaVu Sans'), findsOneWidget, reason: 'installed');
     await press(tester, LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();

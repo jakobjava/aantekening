@@ -2,7 +2,6 @@ import 'package:aantekening/src/look/floating_pane.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/shell/list_order.dart';
 import 'package:aantekening/src/shell/recent_pages.dart';
-import 'package:aantekening/src/shell/status_line.dart';
 import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening/src/shell/tree_rows.dart';
 import 'package:flutter/widgets.dart';
@@ -23,7 +22,6 @@ void main() {
   test('reads what an earlier version saved, as it saved it', () async {
     final container = await over(
       Preferences.inMemory(<String, Object?>{
-        'statusLine.place': 'bottom',
         'library.order.pages': 'nameDescending',
         'tabs.share': 0.3,
         'recent.pages': <Object?>['b', 'a'],
@@ -32,7 +30,6 @@ void main() {
       }),
     );
 
-    expect(container.read(statusLinePlaceProvider), StatusLinePlace.bottom);
     expect(
       container.read(listOrderProvider(OrderedList.pages)),
       ListOrder.nameDescending,
@@ -56,9 +53,6 @@ void main() {
     final container = await over(preferences);
 
     container
-        .read(statusLinePlaceProvider.notifier)
-        .place(StatusLinePlace.bottom);
-    container
         .read(listOrderProvider(OrderedList.notebooks).notifier)
         .choose(ListOrder.changedNewest);
     container.read(splitShareProvider.notifier).set(0.25);
@@ -69,7 +63,6 @@ void main() {
       size: const Size(3, 4),
     ));
 
-    expect(preferences['statusLine.place'], 'bottom');
     expect(preferences['library.order.notebooks'], 'changedNewest');
     expect(preferences['tabs.share'], 0.25);
     expect(preferences['recent.pages'], <String>['p']);
@@ -81,7 +74,6 @@ void main() {
       'height': 4.0,
     });
 
-    container.read(statusLinePlaceProvider.notifier).place(StatusLinePlace.top);
     container
         .read(listOrderProvider(OrderedList.notebooks).notifier)
         .choose(ListOrder.arranged);
@@ -89,7 +81,6 @@ void main() {
     container.read(collapsedRowsProvider.notifier).toggle('s');
     container.read(panePlacementProvider(Pane.picker).notifier).reset();
     for (final key in <String>[
-      'statusLine.place',
       'library.order.notebooks',
       'tabs.share',
       'library.collapsed',

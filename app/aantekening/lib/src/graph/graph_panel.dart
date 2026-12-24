@@ -1,14 +1,15 @@
 /// The graph view: every notebook, section and page, and how they nest.
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../editor/trackpad.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/tones.dart';
 import '../providers.dart';
@@ -18,7 +19,8 @@ import 'note_graph.dart';
 
 /// The graph view in the picker, as Obsidian draws a vault: notebooks,
 /// sections and pages as dots, each joined to what it is in, laid out as a
-/// system of forces that moves as it settles and as things are dragged.
+/// system of forces. It is shown once it has settled, and moves only as
+/// things are dragged.
 ///
 /// Scrolling zooms, dragging the background moves the view, and dragging a
 /// dot pulls it and what hangs from it along; clicking a dot opens it.
@@ -30,14 +32,12 @@ class GraphPanel extends ConsumerStatefulWidget {
   ConsumerState<GraphPanel> createState() => _GraphPanelState();
 }
 
-class _GraphPanelState extends ConsumerState<GraphPanel>
-    with SingleTickerProviderStateMixin {
+class _GraphPanelState extends ConsumerState<GraphPanel> {
   /// Zoom change per logical pixel scrolled, applied exponentially.
   static const double _scrollZoomRate = 0.002;
   static const double _minZoom = 0.1;
   static const double _maxZoom = 6;
 
-  late final Ticker _ticker = createTicker(_tick);
   final double _trackpadPanScale = trackpadPanScale();
 
   /// Repaints the graph without rebuilding anything around it.
@@ -69,7 +69,7 @@ class _GraphPanelState extends ConsumerState<GraphPanel>
 
   @override
   void dispose() {
-    _ticker.dispose();
+    _settling?.cancel();
     _frame.dispose();
     _clearLabels();
     super.dispose();
@@ -109,6 +109,10 @@ class _GraphPanelState extends ConsumerState<GraphPanel>
     )..layout(maxWidth: 160);
   }
 
+  /// Whether the graph has never been shown yet, and nothing is to be seen
+  /// of it until it has settled.
+  bool _first = true;
+
   /// Takes in [graph], keeping the layout if only names have changed.
   void _show(NoteGraph graph) {
     final layout = _layout;
@@ -125,20 +129,48 @@ class _GraphPanelState extends ConsumerState<GraphPanel>
     );
     _hovered = null;
     _held = null;
-    _run();
+    _settle();
   }
 
-  void _run() {
-    if (!_ticker.isActive) _ticker.start();
+  /// The layout being worked out, a little at a time between frames, until
+  /// it has settled.
+  Timer? _settling;
+
+  /// How long it is worked on at a time: a few milliseconds, so the keys
+  /// are answered meanwhile.
+  static const Duration _slice = Duration(milliseconds: 6);
+
+  /// Works the layout out until it has settled, and draws it then.
+  void _settle() {
+    _settling?.cancel();
+    _settling = Timer(Duration.zero, () {
+      final layout = _layout;
+      if (!mounted || layout == null) return;
+      final watch = Stopwatch()..start();
+      while (!layout.isSettled && watch.elapsed < _slice) {
+        layout.step();
+      }
+      if (layout.isSettled) {
+        setState(() {
+          _settling = null;
+          // Shown for the first time, all of it is in view.
+          if (_first) _fit();
+          _first = false;
+        });
+        _frame.value++;
+      } else {
+        _settle();
+      }
+    });
   }
 
-  void _tick(Duration _) {
+  /// Moves what is joined to the node held after it, as the hand moves.
+  void _follow() {
     final layout = _layout;
-    if (layout == null || layout.isSettled) {
-      _ticker.stop();
-      return;
+    if (layout == null) return;
+    for (var i = 0; i < 3; i++) {
+      layout.step();
     }
-    layout.step();
     _frame.value++;
   }
 
@@ -211,8 +243,9 @@ class _GraphPanelState extends ConsumerState<GraphPanel>
     final node = single ? _nodeAt(_pressedAt ?? details.localFocalPoint) : null;
     _held = node;
     if (node != null) {
+      _settling?.cancel();
       _layout?.hold(node, _toLayout(details.localFocalPoint));
-      _run();
+      _follow();
     }
   }
 
@@ -220,7 +253,7 @@ class _GraphPanelState extends ConsumerState<GraphPanel>
     final held = _held;
     if (held != null) {
       _layout?.hold(held, _toLayout(details.localFocalPoint));
-      _run();
+      _follow();
       return;
     }
     if (details.scale != 1) {
@@ -241,7 +274,7 @@ class _GraphPanelState extends ConsumerState<GraphPanel>
     if (_held != null) {
       _layout?.release();
       _held = null;
-      _run();
+      _settle();
     }
   }
 
@@ -285,10 +318,12 @@ class _GraphPanelState extends ConsumerState<GraphPanel>
     if (graph == null) {
       body = loaded.hasError
           ? EmptyMessage(
-              'The graph could not be drawn.',
+              'The graph could not be drawn',
               detail: '${loaded.error}',
             )
           : const Loading();
+    } else if (_first && _settling != null) {
+      body = const Loading(what: 'laying the graph out');
     } else if (graph.nodes.isEmpty) {
       body = const EmptyMessage('No notebooks yet');
     } else {
@@ -340,7 +375,6 @@ class _GraphPanelState extends ConsumerState<GraphPanel>
             right: 10,
             child: PillButton(
               'Fit',
-              lit: true,
               tooltip: 'Fit the graph in view',
               onPressed: graph == null ? null : _fit,
             ),
@@ -396,11 +430,11 @@ class _GraphPainter extends CustomPainter {
     };
     final dimmed = hovered != null;
 
-    // Links in the accent, clear in light and dark alike.
+    // Links as hairlines, what the pointer is on in the colour of the text.
     final link = Paint()
       ..strokeWidth = math.max(1.2, zoom * 1.5)
       ..strokeCap = StrokeCap.round
-      ..color = dimmed ? tones.line : tones.emphasis;
+      ..color = dimmed ? tones.line : tones.strongLine;
     final litLink = Paint()
       ..strokeWidth = math.max(1.8, zoom * 2.2)
       ..strokeCap = StrokeCap.round
@@ -410,8 +444,8 @@ class _GraphPainter extends CustomPainter {
       canvas.drawLine(toView(parent), toView(child), isLit ? litLink : link);
     }
 
-    // Notebooks solid in the accent, sections rings of it, pages small and
-    // quieter: told apart by their shape as well as their colour.
+    // Notebooks solid and sections rings, in the blue of places, pages small
+    // in the text's: told apart by their shape as well as their colour.
     final names = <({int rank, int node, Offset center, double radius})>[];
     final view = Offset.zero & size;
     for (var i = 0; i < graph.nodes.length; i++) {
@@ -425,7 +459,7 @@ class _GraphPainter extends CustomPainter {
       final faded = dimmed && !lit.contains(i);
       final color = switch (node.kind) {
         GraphNodeKind.page => tones.muted,
-        _ => tones.emphasis,
+        _ => Chalk.blue,
       }.withValues(alpha: faded ? 0.3 : 1);
       if (node.kind == GraphNodeKind.section) {
         canvas
@@ -492,11 +526,8 @@ class _GraphPainter extends CustomPainter {
       final box = (at & label.size).inflate(2);
       if (!view.overlaps(box) || taken.overlaps(box)) continue;
       taken.add(box);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTRB(box.left - 4, box.top, box.right + 4, box.bottom),
-          Radius.zero,
-        ),
+      canvas.drawRect(
+        Rect.fromLTRB(box.left - 4, box.top, box.right + 4, box.bottom),
         ground,
       );
       label.paint(canvas, at);

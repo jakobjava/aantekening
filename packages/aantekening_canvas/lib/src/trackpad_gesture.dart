@@ -40,12 +40,6 @@ class TrackpadGesture {
   /// they are put down to stop the page.
   static const double flickAgain = 600;
 
-  /// The shortest scroll, in pixels, taken for a mouse wheel's notch, which
-  /// the view glides through rather than jumping at once: a touchpad or a
-  /// wheel that turns freely reports far less at a time, as smoothly as it
-  /// can be followed.
-  static const double notch = 20;
-
   /// Zoom change per logical pixel of scrolling while Ctrl is held.
   ///
   /// Applied exponentially, so a mouse-wheel notch (about 50 px on Linux and

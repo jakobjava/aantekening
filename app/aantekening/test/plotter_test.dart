@@ -83,7 +83,7 @@ void main() {
     expect(find.text('Sliders:'), findsNothing);
     // Its colour is another.
     expect(entries[1].color, isNot(entries[0].color));
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('the plot is there again the next time', (tester) async {
     await openPlotter(tester, <String, Object?>{

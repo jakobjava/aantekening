@@ -13,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/dates.dart';
+import '../look/fields.dart';
 import '../look/marks.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
@@ -75,27 +77,22 @@ class _ChatListState extends ConsumerState<ChatList> {
             children: <Widget>[
               const PaneHeader(title: 'Chats'),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 12, 6),
-                child: TextField(
+                padding: const EdgeInsets.all(8),
+                child: TypeLine(
+                  label: 'Find a chat by its words',
                   controller: _query,
                   autofocus: true,
                   onChanged: (_) => setState(() {}),
-                  style: const TextStyle(fontSize: Lettering.body),
-                  decoration: const InputDecoration(
-                    hintText: 'Find a chat by its words',
-                    isDense: true,
-                  ),
                 ),
               ),
               if (touched.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: ChoiceRow<String?>(
+                    child: TabRow<String?>(
                       choices: <String?>[null, ...touched],
                       selected: _notebook,
-                      compact: true,
                       labelOf: (id) => id == null ? 'All' : notebooks[id]!,
                       tooltipOf: (id) => id == null
                           ? 'The chats about any notebook, or none'
@@ -104,7 +101,7 @@ class _ChatListState extends ConsumerState<ChatList> {
                     ),
                   ),
                 ),
-              Divider(height: 1, color: tones.glassRim),
+              Divider(height: 1, color: tones.line),
               Expanded(
                 child: listed.isEmpty
                     ? Padding(
@@ -113,16 +110,13 @@ class _ChatListState extends ConsumerState<ChatList> {
                           chats.isLoading
                               ? ''
                               : _query.text.trim().isEmpty && _notebook == null
-                              ? 'No chats are kept yet.'
-                              : 'No chat is about that.',
-                          style: TextStyle(
-                            fontSize: Lettering.body,
-                            color: tones.faint,
-                          ),
+                              ? 'No chats are kept yet'
+                              : 'No chat is about that',
+                          style: Lettering.aside,
                         ),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.all(4),
+                        padding: const EdgeInsets.all(8),
                         itemCount: listed.length,
                         itemBuilder: (context, index) {
                           final (:chat, notebooks: touchedHere) = listed[index];
@@ -176,12 +170,11 @@ class _ChatListState extends ConsumerState<ChatList> {
 /// When [at] was, as the list of chats says it.
 String whenSaid(DateTime at) {
   final now = DateTime.now();
-  String two(int n) => n.toString().padLeft(2, '0');
-  final time = '${two(at.hour)}:${two(at.minute)}';
+  final time = timeOf(at);
   if (at.year == now.year && at.month == now.month && at.day == now.day) {
     return 'today $time';
   }
-  return '${at.day}.${at.month}.${at.year} $time';
+  return '${dateOf(at)}, $time';
 }
 
 /// The pages and files [ids] names that are still there, as the chat shows

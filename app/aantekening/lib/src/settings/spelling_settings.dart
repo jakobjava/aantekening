@@ -71,7 +71,7 @@ class SpellingSettingsPage extends ConsumerWidget {
             CheckRow(
               title: 'Underline words spelled wrongly',
               description:
-                  'A word is right if any language ticked below has it, or '
+                  'A word is right if any language turned on below has it, or '
                   'it is one of your words.',
               value: settings.enabled,
               onChanged: spelling.setEnabled,
@@ -81,15 +81,15 @@ class SpellingSettingsPage extends ConsumerWidget {
         SettingsSection(
           title: 'Languages',
           description:
-              'The dictionaries on this computer. Tick those to '
-              'check against.',
+              'The dictionaries on this computer. Those turned on are '
+              'checked against.',
           children: <Widget>[
             if (installed.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Text(
                   reading.isLoading
-                      ? 'Looking for dictionaries…'
+                      ? 'Looking for dictionaries …'
                       : 'No dictionaries yet. Download one below, or add '
                             'one from files.',
                   style: TextStyle(
@@ -139,8 +139,8 @@ class SpellingSettingsPage extends ConsumerWidget {
                     ),
                     if (downloading.contains(dictionary.code))
                       const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Busy(width: 40),
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Working('downloading'),
                       )
                     else
                       SmallButton(
@@ -156,7 +156,7 @@ class SpellingSettingsPage extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: OutlinedButton(
                 onPressed: addFromFiles,
-                child: const Text('Add a dictionary from files…'),
+                child: const Text('Add a dictionary from files …'),
               ),
             ),
           ],

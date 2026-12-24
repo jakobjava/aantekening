@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../look/chalk.dart';
+import '../look/controls.dart';
 import '../look/cursor_list.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
@@ -222,9 +223,6 @@ class _TagsDialogState extends ConsumerState<TagsDialog> {
                 controller: _typed,
                 focusNode: _focus,
                 autofocus: true,
-                decoration: InputDecoration(
-                  hintText: _tags.isEmpty ? 'Add a tag' : 'Add another',
-                ),
                 onChanged: _changed,
                 onSubmitted: _submitted,
               ),
@@ -238,14 +236,13 @@ class _TagsDialogState extends ConsumerState<TagsDialog> {
                         _add(tag);
                         _focus.requestFocus();
                       },
-                      faint: true,
                     ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
                 'Enter or a comma adds a tag, Tab the first offered.',
-                style: TextStyle(fontSize: Lettering.small, color: tones.faint),
+                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
               ),
             ],
           ),
@@ -261,14 +258,13 @@ class _TagsDialogState extends ConsumerState<TagsDialog> {
   }
 }
 
-/// A tag, as "#name": pressed, it does [onPressed]; with [onRemove], it has
-/// a cross to take it away. [faint], it is one offered rather than had.
+/// A tag, as "#name": pressed, it does [onPressed]; with [onRemove], it is
+/// one something has, with a cross to take it away.
 class TagChip extends StatelessWidget {
   const TagChip(
     this.name, {
     this.onPressed,
     this.onRemove,
-    this.faint = false,
     this.chosen = false,
     this.prefix = '#',
     this.count,
@@ -284,7 +280,6 @@ class TagChip extends StatelessWidget {
   final int? count;
   final VoidCallback? onPressed;
   final VoidCallback? onRemove;
-  final bool faint;
 
   /// Whether it is the one chosen, as the timeline's tag is.
   final bool chosen;
@@ -293,20 +288,15 @@ class TagChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tones = context.tones;
     return Material(
-      color: chosen
-          ? tones.lift
-          : faint
-          ? Colors.transparent
-          : tones.veil,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: chosen ? tones.emphasis : tones.glassRim),
-      ),
+      // The one chosen, and those a page has, on a raised band; those
+      // offered without.
+      color: chosen || onRemove != null ? tones.lift : Colors.transparent,
       child: InkWell(
         onTap: onPressed,
         borderRadius: BorderRadius.zero,
         hoverColor: tones.veil,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(9, 3, onRemove == null ? 9 : 3, 3),
+          padding: EdgeInsets.only(left: 8, right: onRemove == null ? 8 : 0),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -316,13 +306,9 @@ class TagChip extends StatelessWidget {
                   '$prefix$name',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: Lettering.small,
-                    color: chosen
-                        ? tones.emphasis
-                        : faint
-                        ? tones.muted
-                        : Chalk.teal,
+                    color: Chalk.teal,
                   ),
                 ),
               ),
@@ -332,22 +318,17 @@ class TagChip extends StatelessWidget {
                   '$count',
                   style: TextStyle(
                     fontSize: Lettering.small,
-                    color: tones.faint,
+                    color: tones.muted,
                   ),
                 ),
               ],
               if (onRemove case final remove?) ...<Widget>[
                 const SizedBox(width: 2),
-                Tooltip(
-                  message: 'Take “$name” away',
-                  child: InkWell(
-                    onTap: remove,
-                    customBorder: const CircleBorder(),
-                    child: Padding(
-                      padding: const EdgeInsets.all(3),
-                      child: Mark(MarkShape.close, size: 8, color: tones.muted),
-                    ),
-                  ),
+                MarkButton(
+                  MarkShape.close,
+                  tooltip: 'Take “$name” away',
+                  markSize: 8,
+                  onPressed: remove,
                 ),
               ],
             ],
@@ -389,13 +370,7 @@ class _ChipRow extends StatelessWidget {
               height: CursorList.scaled(context, line),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  empty ?? '',
-                  style: TextStyle(
-                    fontSize: Lettering.small,
-                    color: context.tones.faint,
-                  ),
-                ),
+                child: Text(empty ?? '', style: Lettering.aside),
               ),
             ),
           )

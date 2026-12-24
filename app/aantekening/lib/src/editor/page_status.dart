@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../look/chalk.dart';
+import '../look/controls.dart';
 import '../look/tones.dart';
 import 'canvas_select.dart';
 import 'palette.dart';
@@ -62,21 +63,21 @@ class PageStatus extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         _InHand(canvas: page.canvas),
-        const SizedBox(width: 10),
         _Saving(saving: page.saving),
-        const SizedBox(width: 10),
         _Zoom(canvas: page.canvas, onActualSize: page.onActualSize),
       ],
     );
   }
 }
 
-/// Quiet text, as everything on the status line but the mode and the tab
-/// showing is.
+/// Before the next thing on the bar.
+const EdgeInsets _apart = EdgeInsets.only(right: Sizes.barGap);
+
+/// How what the page has in hand is set on the bar: read, and compared.
 TextStyle _quiet(BuildContext context) => TextStyle(
   fontSize: Lettering.small,
-  fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-  color: context.tones.muted,
+  fontFeatures: Lettering.lining,
+  color: context.tones.text,
 );
 
 /// The tool in hand, while it is one that draws: its name, and the colour
@@ -106,22 +107,28 @@ class _InHand extends StatelessWidget {
           ? ''
           : '  ${pen.strokeLine.label.toLowerCase()}';
       final fill = pen.shapeFill;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (inked) ...<Widget>[
-            _Ink(color: pen.color),
-            const SizedBox(width: 6),
+      return Padding(
+        padding: _apart,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (inked) ...<Widget>[
+              _Ink(color: pen.color),
+              const SizedBox(width: Sizes.barNear),
+            ],
+            Text(
+              inked ? '$name  $width pt$line' : name,
+              style: _quiet(context),
+            ),
+            // What shapes are filled with, while they are being drawn.
+            if (tool == CanvasTool.shape && fill != null) ...<Widget>[
+              const SizedBox(width: 8),
+              Text('filled', style: _quiet(context)),
+              const SizedBox(width: Sizes.barNear),
+              _Ink(color: fill | 0xFF000000),
+            ],
           ],
-          Text(inked ? '$name  $width pt$line' : name, style: _quiet(context)),
-          // What shapes are filled with, while they are being drawn.
-          if (tool == CanvasTool.shape && fill != null) ...<Widget>[
-            const SizedBox(width: 8),
-            Text('filled', style: _quiet(context)),
-            const SizedBox(width: 6),
-            _Ink(color: fill | 0xFF000000),
-          ],
-        ],
+        ),
       );
     },
   );
@@ -134,9 +141,9 @@ class _Ink extends StatelessWidget {
   final int color;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: NotePalette.nameOf(color),
-    child: Container(
+  Widget build(BuildContext context) => withTooltip(
+    NotePalette.nameOf(color),
+    Container(
       width: 10,
       height: 10,
       decoration: BoxDecoration(
@@ -158,7 +165,10 @@ class _Saving extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: saving,
     builder: (context, saving, _) => saving
-        ? Text('Saving…', style: _quiet(context))
+        ? Padding(
+            padding: _apart,
+            child: Text('saving …', style: _quiet(context)),
+          )
         : const SizedBox.shrink(),
   );
 }
@@ -173,12 +183,18 @@ class _Zoom extends StatelessWidget {
   Widget build(BuildContext context) => CanvasSelect<int>(
     canvas: canvas,
     select: () => (canvas.viewport.zoom * 100).round(),
-    builder: (context, percent) => Tooltip(
-      message: 'Back to actual size',
-      child: GestureDetector(
+    builder: (context, percent) => withTooltip(
+      'Back to actual size',
+      GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onActualSize,
-        child: Text('$percent%', style: _quiet(context)),
+        child: SizedBox(
+          height: Sizes.click,
+          child: Center(
+            widthFactor: 1,
+            child: Text('$percent %', style: _quiet(context)),
+          ),
+        ),
       ),
     ),
   );

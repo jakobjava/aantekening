@@ -173,7 +173,7 @@ void main() {
   testWidgets('a drop that brings nothing readable says so', (tester) async {
     await openEditor(tester, store, pageId);
     await drop(tester, '', const Offset(300, 300), lands: false);
-    expect(find.text('What was dropped could not be read.'), findsOneWidget);
+    expect(find.text('What was dropped could not be read'), findsOneWidget);
     expect(canvasOf(tester).document.elements, isEmpty);
   });
 

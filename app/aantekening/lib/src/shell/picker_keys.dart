@@ -33,31 +33,40 @@ extension _Keys on _PickerState {
           'Down',
           run: () => _move(1),
           also: const <String>[ModeKey.down],
+          counted: true,
         ),
         KeyAction(
           'k',
           'Up',
           run: () => _move(-1),
           also: const <String>[ModeKey.up],
+          counted: true,
         ),
         KeyAction(
           'h',
           'The column before',
           run: () => _step(-1),
-          also: const <String>[ModeKey.left],
+          also: const <String>[ModeKey.left, '{'],
+          counted: true,
         ),
         KeyAction(
           'l',
           'The column after',
           run: () => _step(1),
-          also: const <String>[ModeKey.right],
+          also: const <String>[ModeKey.right, '}'],
+          counted: true,
         ),
-        KeyAction('g', 'The first', run: () => _toEnd(last: false)),
+        KeyAction.twice('g', 'The first', run: () => _toEnd(last: false)),
         KeyAction('G', 'The last', run: () => _toEnd(last: true)),
         KeyAction('z', 'Fold or unfold', run: _fold),
       ]),
       KeyGroup(title: 'Open', <KeyAction>[
-        KeyAction(ModeKey.enter, pages ? 'Open' : 'Into it', run: _enter),
+        KeyAction(
+          ModeKey.enter,
+          pages ? 'Open' : 'Into it',
+          run: _enter,
+          also: const <String>['o'],
+        ),
         KeyAction(
           't',
           'In a new tab',
@@ -92,22 +101,33 @@ extension _Keys on _PickerState {
             run: () => _create(beneath: true),
           ),
         KeyAction('r', 'Rename', run: () => unawaited(_rename())),
+        KeyAction.twice('d', 'Delete', run: _delete),
         KeyAction(
-          'd',
-          'Delete',
-          run: _delete,
-          also: const <String>[ModeKey.delete],
+          'u',
+          'Put back what was deleted',
+          run: LastUndo.take,
+          enabled: LastUndo.isThere,
         ),
+        KeyAction(ModeKey.delete, 'Delete', run: _delete),
         KeyAction('x', 'Cut', run: () => _clip(cut: true)),
-        KeyAction('y', 'Copy', run: () => _clip(cut: false)),
+        KeyAction.twice('y', 'Copy', run: () => _clip(cut: false)),
         KeyAction('p', 'Paste', run: _paste),
-        KeyAction('J', 'Move down', run: () => _shift(1)),
-        KeyAction('K', 'Move up', run: () => _shift(-1)),
-        KeyAction('o', 'Order', layer: _orders),
+        KeyAction('J', 'Move down', run: () => _shift(1), counted: true),
+        KeyAction('K', 'Move up', run: () => _shift(-1), counted: true),
+        KeyAction('O', 'Order', layer: _orders),
       ]),
       KeyGroup(<KeyAction>[
         KeyAction(ModeKey.space, 'More', run: _menu, also: const <String>['.']),
         KeyAction('b', 'Bin', run: () => unawaited(showBin(context))),
+        KeyAction(
+          ':',
+          'Commands …',
+          run: () {
+            final commands = ref.read(commandHandlersProvider);
+            Navigator.of(context).pop();
+            commands.run(AppCommand.commands);
+          },
+        ),
         KeyAction('?', 'These keys', layer: _keys),
         KeyAction(
           ModeKey.escape,
@@ -130,12 +150,22 @@ extension _Keys on _PickerState {
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) {
       return false;
     }
+    if (_count.take(pressed)) return true;
     final action = _keys().actionFor(pressed);
-    if (action == null || !action.enabled) return false;
+    if (action == null || !action.enabled) {
+      _count.clear();
+      return false;
+    }
     if (action.layer case final next?) {
-      openKeyGuide(context, pressed: pressed, layer: next, atOnce: true);
+      _count.clear();
+      openKeyGuide(
+        context,
+        pressed: pressed,
+        layer: next,
+        atOnce: !action.waits,
+      );
     } else {
-      action.run!();
+      _count.run(action);
     }
     return true;
   }

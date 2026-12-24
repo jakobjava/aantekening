@@ -34,30 +34,30 @@ abstract final class RichTextStyles {
 
   /// The default text colour. The paper is white in light and dark mode alike,
   /// so text is black rather than following the interface's theme.
-  static const Color ink = Color(0xFF000000);
+  static const Color ink = PaperChalk.black;
 
   /// How round a text box's corners are, as its frame is drawn.
   static const double boxCorner = 0;
 
   /// What the pointer is over on the paper, shaded lightly: the same in
   /// light and dark mode, as the paper is.
-  static const Color paperHover = Color(0x0D000000);
+  static const Color paperHover = PaperChalk.shade;
 
   /// Text that says something about the page rather than being on it: the
   /// date and time beneath the title, and the title's hint.
-  static const Color inkMuted = PaperChalk.said;
+  static const Color inkMuted = PaperChalk.grey;
 
   /// The line beneath a page's title.
-  static const Color titleRule = Color(0xFFE2E0D8);
+  static const Color titleRule = PaperChalk.rule;
 
   /// Behind a block of code.
-  static const Color codeFill = Color(0x0D000000);
+  static const Color codeFill = PaperChalk.shade;
 
   /// How round the corners behind a block of code are.
   static const BorderRadius codeCorners = BorderRadius.zero;
 
   /// The lines round a table's cells.
-  static const Color tableRule = Color(0xFFB4BAC4);
+  static const Color tableRule = PaperChalk.rule;
 
   /// The font sizes offered, in points.
   static const List<double> pointSizes = <double>[

@@ -9,9 +9,13 @@ environment:
 
 dependencies:
   aantekening_core: ^0.1.0
+  # Unpacks zip files: notes exported before.
   archive: ^4.3.0
+  # Marks what never changes, and what only tests may use.
   meta: ^1.16.0
+  # Paths, on every system.
   path: ^1.9.1
+  # Reads Xournal++ documents and MathML.
   xml: ^7.0.1
 
 dev_dependencies:

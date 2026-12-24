@@ -98,7 +98,7 @@ class BlockPaint {
     this.formulaOutline,
     this.caretWidth = 1.6,
     this.addedColor = const Color(0x3D4F7A3F),
-    this.hiddenColor = PaperChalk.removed,
+    this.hiddenColor = PaperChalk.red,
   });
 
   /// Behind what agents added, while their changes are shown.
@@ -163,7 +163,6 @@ class BlockParagraph extends SingleChildRenderObjectWidget {
   const BlockParagraph({
     required this.decoration,
     required this.paint,
-    required this.caretVisible,
     required RichText super.child,
     this.view,
     super.key,
@@ -176,16 +175,9 @@ class BlockParagraph extends SingleChildRenderObjectWidget {
   final BlockDecoration decoration;
   final BlockPaint paint;
 
-  /// Toggled by the editor to blink the caret without rebuilding anything.
-  final ValueListenable<bool> caretVisible;
-
   @override
   RenderBlockParagraph createRenderObject(BuildContext context) =>
-      RenderBlockParagraph(
-        decoration: decoration,
-        blockPaint: paint,
-        caretVisible: caretVisible,
-      );
+      RenderBlockParagraph(decoration: decoration, blockPaint: paint);
 
   @override
   void updateRenderObject(
@@ -194,17 +186,12 @@ class BlockParagraph extends SingleChildRenderObjectWidget {
   ) {
     renderObject
       ..decoration = decoration
-      ..blockPaint = paint
-      ..caretVisible = caretVisible;
+      ..blockPaint = paint;
   }
 }
 
 class RenderBlockParagraph extends RenderProxyBox {
-  RenderBlockParagraph({
-    required this._decoration,
-    required this._blockPaint,
-    required this._caretVisible,
-  });
+  RenderBlockParagraph({required this._decoration, required this._blockPaint});
 
   /// The laid-out text; offsets in [BlockDecoration] refer to it.
   RenderParagraph get paragraph => child! as RenderParagraph;
@@ -223,32 +210,6 @@ class RenderBlockParagraph extends RenderProxyBox {
     if (value == _blockPaint) return;
     _blockPaint = value;
     markNeedsPaint();
-  }
-
-  ValueListenable<bool> get caretVisible => _caretVisible;
-  ValueListenable<bool> _caretVisible;
-  set caretVisible(ValueListenable<bool> value) {
-    if (identical(value, _caretVisible)) return;
-    if (attached) _caretVisible.removeListener(_onBlink);
-    _caretVisible = value;
-    if (attached) _caretVisible.addListener(_onBlink);
-    markNeedsPaint();
-  }
-
-  void _onBlink() {
-    if (_decoration.caret != null) markNeedsPaint();
-  }
-
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _caretVisible.addListener(_onBlink);
-  }
-
-  @override
-  void detach() {
-    _caretVisible.removeListener(_onBlink);
-    super.detach();
   }
 
   @override
@@ -553,7 +514,7 @@ class RenderBlockParagraph extends RenderProxyBox {
     }
 
     final caret = drawnCaret;
-    if (caret != null && _caretVisible.value) {
+    if (caret != null) {
       canvas.drawRect(
         caret.shift(offset),
         Paint()..color = _blockPaint.caretColor,

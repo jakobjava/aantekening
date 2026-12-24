@@ -25,8 +25,8 @@ class AppearanceSettings extends ConsumerWidget {
         SettingsSection(
           title: 'Size',
           description:
-              'The app is set as the desktop is: the board of the sway '
-              'config, Libertinus, square and still. Pages stay white paper.',
+              'The app has one look, a dark board round white paper, and '
+              'only its size to choose.',
           children: <Widget>[
             SettingRow(
               label: 'Size',

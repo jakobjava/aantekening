@@ -1,89 +1,87 @@
-/// The controls the interface is built from, the same wherever they are
-/// used: rows to pick from, buttons with a mark, choices, switches,
-/// swatches, labels, shortcuts and a sign of work going on.
+/// The parts the interface is built from, the same wherever they are used:
+/// headings, rows to pick from, labels, shortcuts, and what is said while
+/// something is worked on.
 library;
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import 'buttons.dart';
 import 'chalk.dart';
-import 'marks.dart';
 import 'tones.dart';
 
-/// A square button showing a [Mark]: closing a tab, adding a notebook,
-/// stepping through what was found.
-class MarkButton extends StatelessWidget {
-  const MarkButton(
-    this.shape, {
-    required this.tooltip,
-    required this.onPressed,
-    this.size = 24,
-    this.markSize = 12,
-    this.selected = false,
-    super.key,
-  });
+export 'buttons.dart';
+export 'choices.dart';
 
-  final MarkShape shape;
-  final String tooltip;
-  final VoidCallback? onPressed;
-  final double size;
-  final double markSize;
+/// A heading over a part of a page: small capitals over a hairline across
+/// the whole column, and at the right [aside], what is worth knowing at a
+/// glance — a count, an age — or [trailing], what can be done there.
+class Heading extends StatelessWidget {
+  const Heading(this.title, {this.aside = '', this.trailing, super.key});
 
-  /// Whether what it turns on is on, shown as the row picked is.
-  final bool selected;
+  final String title;
+  final String aside;
+  final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    return SizedBox.square(
-      dimension: size,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        style: IconButton.styleFrom(
-          minimumSize: Size.square(size),
-          fixedSize: Size.square(size),
-          backgroundColor: selected ? tones.selection : null,
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 24),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: <Widget>[
+              Expanded(child: SmallCaps(title)),
+              if (aside.isNotEmpty) ...<Widget>[
+                const SizedBox(width: 12),
+                // The heading keeps the greater part of a narrow column.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.45,
+                  ),
+                  child: Text(
+                    aside,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Lettering.aside,
+                  ),
+                ),
+              ],
+              ?trailing,
+            ],
+          ),
         ),
-        icon: Mark(shape, size: markSize),
       ),
-    );
-  }
+      const SizedBox(height: 2),
+      const Divider(height: 1),
+      const SizedBox(height: 9),
+    ],
+  );
 }
 
-/// A small text button: a pane's New, a heading's Clear.
-class SmallButton extends StatelessWidget {
-  const SmallButton(
-    this.label, {
-    required this.onPressed,
-    this.tooltip,
-    super.key,
-  });
+/// The words of a heading: all in small capitals, letterspaced.
+class SmallCaps extends StatelessWidget {
+  const SmallCaps(this.text, {super.key});
 
-  final String label;
-  final VoidCallback? onPressed;
-  final String? tooltip;
+  final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final button = TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        minimumSize: const Size(0, 22),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        textStyle: Theme.of(context).textTheme.labelMedium,
-        foregroundColor: context.tones.muted,
-      ),
-      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-    );
-    return withTooltip(tooltip, button);
-  }
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Lettering.heading,
+    ),
+  );
 }
 
-/// A pane's title, with a button for its main command: making something
-/// new, unless it says otherwise.
+/// The heading of a pane, over a hairline from edge to edge, with a button
+/// for its main command: making something new, unless it says otherwise.
 class PaneHeader extends StatelessWidget {
   const PaneHeader({
     required this.title,
@@ -91,14 +89,10 @@ class PaneHeader extends StatelessWidget {
     this.actionTooltip,
     this.onAction,
     this.trailing,
-    this.options,
     super.key,
   });
 
   final String title;
-
-  /// Before the button: how what the pane lists is ordered, say.
-  final Widget? options;
 
   /// The command's name, on its button.
   final String action;
@@ -111,57 +105,38 @@ class PaneHeader extends StatelessWidget {
   /// In place of the button.
   final Widget? trailing;
 
-  static const double height = 34;
+  /// How tall it is, its hairline included.
+  static const double height = 40;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => Container(
     height: height,
-    child: Padding(
-      padding: const EdgeInsets.only(left: 12, right: 4),
-      child: Row(
-        // What the title leaves of its half goes before the buttons.
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    padding: const EdgeInsets.only(left: Sizes.panelPadding, right: 8),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: context.tones.line)),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) => Row(
         children: <Widget>[
-          // Made smaller, rather than cut off, in a pane too narrow for
-          // them: the buttons have half the width at most, at the right.
-          if (trailing case final trailing?) ...<Widget>[
-            Flexible(child: SmallCaps(title)),
-            ?options,
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
+          Expanded(child: SmallCaps(title)),
+          // In a pane too narrow for them the buttons are scrolled along,
+          // the last in view.
+          if (trailing case final trailing?)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.8),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                reverse: true,
+                child: trailing,
               ),
-            ),
-          ] else ...<Widget>[Expanded(child: SmallCaps(title)), ?options],
-          if (trailing == null && (onAction != null || actionTooltip != null))
+            )
+          else if (onAction != null || actionTooltip != null)
             SmallButton(action, tooltip: actionTooltip, onPressed: onAction),
         ],
       ),
     ),
   );
 }
-
-/// A heading over a part of a pane or a page, set as basis sets its
-/// headings: all in small capitals, letterspaced, dim.
-class SmallCaps extends StatelessWidget {
-  const SmallCaps(this.text, {this.color, super.key});
-
-  final String text;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: Lettering.heading(color: color ?? Chalk.dim),
-  );
-}
-
-/// [child] with [tooltip] shown over it, if there is one.
-Widget withTooltip(String? tooltip, Widget child) =>
-    tooltip == null ? child : Tooltip(message: tooltip, child: child);
 
 /// The keys a pane answers to, along its foot: [children] across a strip
 /// with a line above it.
@@ -182,7 +157,7 @@ class KeyStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: context.tones.glassRim)),
+      border: Border(top: BorderSide(color: context.tones.line)),
     ),
     child: Padding(
       padding: padding,
@@ -190,6 +165,10 @@ class KeyStrip extends StatelessWidget {
     ),
   );
 }
+
+/// Whether what is called [label] opens something further, as its name then
+/// says: it is set in italics (grondwet 6.5).
+bool opensMore(String label) => label.endsWith('…');
 
 /// A shortcut, as it is typed — "Ctrl+Shift+P" — quietly, beside what it
 /// does.
@@ -220,8 +199,8 @@ class KeyHint extends StatelessWidget {
 /// A row to pick: a notebook, a page, something found, a setting's page.
 ///
 /// Everything listed to be picked from is one of these, so every list looks
-/// and answers alike: raised under the pointer, raised and bright when
-/// picked, ruled round when the keyboard is on it.
+/// and answers alike: a raised band behind the one picked, under the pointer
+/// or with the keyboard on it, and the text as it was.
 class RowTile extends StatefulWidget {
   const RowTile({
     required this.title,
@@ -232,7 +211,7 @@ class RowTile extends StatefulWidget {
     this.onTap,
     this.titleStyle,
     this.subtitleLines = 1,
-    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+    this.padding = const EdgeInsets.symmetric(horizontal: Sizes.panelBand),
     this.focusNode,
     this.autofocus = false,
     super.key,
@@ -252,6 +231,10 @@ class RowTile extends StatefulWidget {
   final FocusNode? focusNode;
   final bool autofocus;
 
+  /// How tall a row with a second line under its first is: the two, and a
+  /// little to the next.
+  static const double twoLines = 54;
+
   @override
   State<RowTile> createState() => _RowTileState();
 }
@@ -262,644 +245,117 @@ class _RowTileState extends State<RowTile> {
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
-    final selected = widget.selected;
     return Material(
-      color: selected ? tones.lift : Colors.transparent,
-      borderRadius: BorderRadius.zero,
+      color: widget.selected || _focused ? tones.lift : Colors.transparent,
       child: InkWell(
         onTap: widget.onTap,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
-        borderRadius: BorderRadius.zero,
         hoverColor: tones.veil,
         onFocusChange: (focused) => setState(() => _focused = focused),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            border: _focused ? Border.all(color: tones.emphasis) : null,
-            borderRadius: BorderRadius.zero,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: tones.touched ? Sizes.touch : Sizes.row,
           ),
-          child: Stack(
-            alignment: Alignment.centerLeft,
-            children: <Widget>[
-              Padding(
-                padding: widget.padding,
-                child: Row(
-                  children: <Widget>[
-                    if (widget.leading case final leading?) ...<Widget>[
-                      leading,
-                      const SizedBox(width: 8),
-                    ],
-                    Expanded(
-                      child: Flex(
-                        direction: Axis.vertical,
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        // A glyph from another font, taller than the
-                        // line — a circled figure — is cut, rather than
-                        // the row grown past its place in a list.
-                        clipBehavior: Clip.hardEdge,
-                        children: <Widget>[
-                          DefaultTextStyle.merge(
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: Lettering.body,
-                              height: Lettering.bodyHeight,
-                              color: selected ? tones.emphasis : tones.text,
-                            ).merge(widget.titleStyle),
-                            child: widget.title,
-                          ),
-                          if (widget.subtitle case final subtitle?)
-                            DefaultTextStyle.merge(
-                              maxLines: widget.subtitleLines,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: Lettering.small,
-                                height: Lettering.smallHeight,
-                                color: tones.muted,
-                              ),
-                              child: subtitle,
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (widget.trailing case final trailing?) ...<Widget>[
-                      const SizedBox(width: 6),
-                      trailing,
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One of a few choices, side by side, the one chosen filled in.
-class ChoiceRow<T> extends StatelessWidget {
-  const ChoiceRow({
-    required this.choices,
-    required this.selected,
-    required this.onSelected,
-    this.labelOf,
-    this.tooltipOf,
-    this.compact = false,
-    super.key,
-  });
-
-  final List<T> choices;
-  final T selected;
-  final ValueChanged<T> onSelected;
-
-  /// What [choice] is called; its string otherwise.
-  final String Function(T choice)? labelOf;
-
-  /// What [choice] means, shown while the pointer is on it.
-  final String Function(T choice)? tooltipOf;
-
-  /// Smaller, to fit a row.
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    // Given less room than its choices take — a narrow window, large
-    // words — it scrolls rather than spilling out of where it is.
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: _choices(tones),
-    );
-  }
-
-  Widget _choices(Tones tones) {
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: tones.text.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.zero,
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            for (final choice in choices)
-              _Choice(
-                label: labelOf?.call(choice) ?? '$choice',
-                tooltip: tooltipOf?.call(choice),
-                chosen: choice == selected,
-                compact: compact,
-                onTap: () => onSelected(choice),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Choice extends StatelessWidget {
-  /// The corners of a choice: square, as the row's.
-  static const BorderRadius _inner = BorderRadius.zero;
-
-  const _Choice({
-    required this.label,
-    required this.tooltip,
-    required this.chosen,
-    required this.compact,
-    required this.onTap,
-  });
-
-  final String label;
-  final String? tooltip;
-  final bool chosen;
-  final bool compact;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    final choice = Semantics(
-      selected: chosen,
-      button: true,
-      child: Material(
-        color: chosen ? tones.emphasis : Colors.transparent,
-        borderRadius: _inner,
-        child: InkWell(
-          onTap: chosen ? null : onTap,
-          borderRadius: _inner,
           child: Padding(
-            padding: compact
-                ? const EdgeInsets.symmetric(horizontal: 9, vertical: 3)
-                : const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: compact ? Lettering.small : Lettering.body,
-                // Choices are compared: their figures of one height.
-                fontFeatures: Lettering.lining,
-                color: chosen ? tones.onEmphasis : tones.text,
-              ),
+            padding: widget.padding,
+            child: Row(
+              children: <Widget>[
+                if (widget.leading case final leading?) ...<Widget>[
+                  leading,
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Flex(
+                    direction: Axis.vertical,
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    // A glyph from another font, taller than the line — a
+                    // circled figure — is cut, rather than the row grown
+                    // past its place in a list.
+                    clipBehavior: Clip.hardEdge,
+                    children: <Widget>[
+                      DefaultTextStyle.merge(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: Lettering.body,
+                          height: Lettering.bodyHeight,
+                          color: tones.text,
+                        ).merge(widget.titleStyle),
+                        child: widget.title,
+                      ),
+                      if (widget.subtitle case final subtitle?)
+                        DefaultTextStyle.merge(
+                          maxLines: widget.subtitleLines,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: Lettering.small,
+                            height: Lettering.smallHeight,
+                            color: tones.muted,
+                          ),
+                          child: subtitle,
+                        ),
+                    ],
+                  ),
+                ),
+                if (widget.trailing case final trailing?) ...<Widget>[
+                  const SizedBox(width: 8),
+                  trailing,
+                ],
+              ],
             ),
           ),
         ),
       ),
     );
-    return withTooltip(tooltip, choice);
   }
 }
 
-/// A level from 0 to 1, set by pressing or dragging along a line, or with
-/// the arrow keys.
-class LevelSlider extends StatefulWidget {
-  const LevelSlider({
-    required this.value,
-    required this.onChanged,
-    required this.label,
-    this.width = 180,
-    super.key,
-  });
+/// How far some work has got, from 0 to 1: a hairline, and over it a line of
+/// 2 as far as it is.
+class Progress extends StatelessWidget {
+  const Progress(this.value, {super.key});
 
   final double value;
-  final ValueChanged<double> onChanged;
-
-  /// What the level is of, for a screen reader.
-  final String label;
-  final double width;
 
   @override
-  State<LevelSlider> createState() => _LevelSliderState();
-}
-
-class _LevelSliderState extends State<LevelSlider> {
-  /// How far an arrow key moves it.
-  static const double _step = 0.05;
-
-  static const double _height = 24;
-
-  final FocusNode _focus = FocusNode(debugLabel: 'LevelSlider');
-  bool _focused = false;
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _set(double value) {
-    final level = value.clamp(0.0, 1.0);
-    if (level != widget.value) widget.onChanged(level);
-  }
-
-  /// Set where it is pressed, and from then on by the keys too.
-  void _setAt(Offset local) {
-    _focus.requestFocus();
-    // As wide as it is drawn: narrower than [LevelSlider.width] where there
-    // is less room.
-    _set(local.dx / (context.size?.width ?? widget.width));
-  }
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is KeyUpEvent) return KeyEventResult.ignored;
-    final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.arrowRight ||
-        key == LogicalKeyboardKey.arrowUp) {
-      _set(widget.value + _step);
-    } else if (key == LogicalKeyboardKey.arrowLeft ||
-        key == LogicalKeyboardKey.arrowDown) {
-      _set(widget.value - _step);
-    } else if (key == LogicalKeyboardKey.home) {
-      _set(0);
-    } else if (key == LogicalKeyboardKey.end) {
-      _set(1);
-    } else {
-      return KeyEventResult.ignored;
-    }
-    return KeyEventResult.handled;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    String percent(double level) => '${(level.clamp(0.0, 1.0) * 100).round()}%';
-    return Semantics(
-      slider: true,
-      label: widget.label,
-      value: percent(widget.value),
-      increasedValue: percent(widget.value + _step),
-      decreasedValue: percent(widget.value - _step),
-      onIncrease: () => _set(widget.value + _step),
-      onDecrease: () => _set(widget.value - _step),
-      child: Focus(
-        focusNode: _focus,
-        onKeyEvent: _onKey,
-        onFocusChange: (focused) => setState(() => _focused = focused),
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (details) => _setAt(details.localPosition),
-            onHorizontalDragStart: (details) => _setAt(details.localPosition),
-            onHorizontalDragUpdate: (details) => _setAt(details.localPosition),
-            child: CustomPaint(
-              size: Size(widget.width, _height),
-              painter: _LevelPainter(
-                level: widget.value,
-                line: tones.strongLine,
-                filled: tones.emphasis,
-                knob: tones.base,
-                focused: _focused,
-              ),
+  Widget build(BuildContext context) => Semantics(
+    label: 'Working',
+    value: '${(value.clamp(0.0, 1.0) * 100).round()} %',
+    child: SizedBox(
+      height: 2,
+      child: Stack(
+        alignment: Alignment.centerLeft,
+        children: <Widget>[
+          const Divider(height: 1),
+          FractionallySizedBox(
+            widthFactor: value.clamp(0.0, 1.0),
+            child: ColoredBox(
+              color: context.tones.text,
+              child: const SizedBox(height: 2, width: double.infinity),
             ),
           ),
-        ),
+        ],
       ),
-    );
-  }
-}
-
-class _LevelPainter extends CustomPainter {
-  const _LevelPainter({
-    required this.level,
-    required this.line,
-    required this.filled,
-    required this.knob,
-    required this.focused,
-  });
-
-  final double level;
-  final Color line;
-  final Color filled;
-  final Color knob;
-  final bool focused;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final middle = size.height / 2;
-    final x = level.clamp(0.0, 1.0) * size.width;
-    const round = Radius.circular(2);
-    canvas
-      ..drawRRect(
-        RRect.fromLTRBR(0, middle - 2, size.width, middle + 2, round),
-        Paint()..color = line,
-      )
-      ..drawRRect(
-        RRect.fromLTRBR(0, middle - 2, x, middle + 2, round),
-        Paint()..color = filled,
-      );
-    // A round knob, kept within the line's ends.
-    final knobAt = Offset(x.clamp(7.0, size.width - 7), middle);
-    canvas
-      ..drawCircle(knobAt, 7, Paint()..color = knob)
-      ..drawCircle(
-        knobAt,
-        7,
-        Paint()
-          ..color = filled
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = focused ? 3 : 2,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_LevelPainter old) =>
-      old.level != level ||
-      old.line != line ||
-      old.filled != filled ||
-      old.knob != knob ||
-      old.focused != focused;
-}
-
-/// A setting that is on or off: a box to tick, what it is, and what it
-/// does.
-class CheckRow extends StatelessWidget {
-  const CheckRow({
-    required this.title,
-    required this.value,
-    required this.onChanged,
-    this.description,
-    super.key,
-  });
-
-  final String title;
-  final String? description;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    final onChanged = this.onChanged;
-    return InkWell(
-      onTap: onChanged == null ? null : () => onChanged(!value),
-      borderRadius: BorderRadius.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            SizedBox(
-              width: 18,
-              height: 18,
-              child: Checkbox(
-                value: value,
-                onChanged: onChanged == null
-                    ? null
-                    : (value) => onChanged(value ?? false),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: Lettering.body,
-                      color: tones.text,
-                    ),
-                  ),
-                  if (description case final description?)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        description,
-                        style: TextStyle(
-                          fontSize: Lettering.small,
-                          height: 1.4,
-                          color: tones.muted,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A colour to pick: a dot of it, ringed when it is the one chosen.
-class Swatch extends StatelessWidget {
-  const Swatch({
-    required Color this.color,
-    required this.name,
-    required this.selected,
-    required this.onTap,
-    this.size = 20,
-    super.key,
-  });
-
-  /// The swatch of no colour but the inverse of what lies beneath: half
-  /// white, half black.
-  const Swatch.inverse({
-    required this.name,
-    required this.selected,
-    required this.onTap,
-    this.size = 20,
-    super.key,
-  }) : color = null;
-
-  /// The colour, or null for the inverse of what lies beneath.
-  final Color? color;
-  final String name;
-  final bool selected;
-  final VoidCallback? onTap;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: name,
-      child: PickRing(
-        selected: selected,
-        onTap: onTap,
-        child: Container(
-          width: size,
-          height: size,
-          foregroundDecoration: BoxDecoration(
-            border: Border.all(color: context.tones.line),
-          ),
-          child: switch (color) {
-            final color? => ColoredBox(color: color),
-            null => const CustomPaint(painter: InverseHalves()),
-          },
-        ),
-      ),
-    );
-  }
-}
-
-/// [child], to be picked with a click, in a ring of the emphasis while it
-/// is [selected], and on the selection's tint if [filled]: a swatch, or a
-/// tile drawn as what it picks.
-class PickRing extends StatelessWidget {
-  const PickRing({
-    required this.selected,
-    required this.onTap,
-    required this.child,
-    this.padding = const EdgeInsets.all(2),
-    this.filled = false,
-    super.key,
-  });
-
-  final bool selected;
-  final VoidCallback? onTap;
-  final Widget child;
-  final EdgeInsets padding;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    return InkWell(
-      onTap: onTap,
-      customBorder: const RoundedRectangleBorder(),
-      child: Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          color: filled && selected ? tones.lift : null,
-          border: Border.all(
-            color: selected ? tones.emphasis : Colors.transparent,
-            width: 2,
-          ),
-        ),
-        child: child,
-      ),
-    );
-  }
-}
-
-/// How the inverse of what lies beneath is shown: white and black, split
-/// from corner to corner, as it is black on white paper and white on
-/// black.
-class InverseHalves extends CustomPainter {
-  const InverseHalves();
-
-  @override
-  void paint(Canvas canvas, Size size) => canvas
-    ..drawRect(Offset.zero & size, Paint()..color = const Color(0xFFFFFFFF))
-    ..drawPath(
-      Path()..addPolygon(<Offset>[
-        size.bottomLeft(Offset.zero),
-        size.topRight(Offset.zero),
-        size.bottomRight(Offset.zero),
-      ], true),
-      Paint()..color = const Color(0xFF000000),
-    );
-
-  @override
-  bool shouldRepaint(InverseHalves old) => false;
-}
-
-/// That something is being worked on: a short bar running along a line —
-/// or, where how far it has got is known, the line filled that far.
-class Busy extends StatefulWidget {
-  const Busy({this.width = 16, this.value, super.key});
-
-  final double width;
-
-  /// How far the work has got, from 0 to 1, if that is known.
-  final double? value;
-
-  @override
-  State<Busy> createState() => _BusyState();
-}
-
-class _BusyState extends State<Busy> with SingleTickerProviderStateMixin {
-  late final AnimationController _run = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    ),
   );
-
-  @override
-  void initState() {
-    super.initState();
-    _runWhileUnknown();
-  }
-
-  @override
-  void didUpdateWidget(Busy old) {
-    super.didUpdateWidget(old);
-    _runWhileUnknown();
-  }
-
-  /// The bar runs only while how far the work has got is not known: a line
-  /// filled so far stays still, and asks for no frames.
-  void _runWhileUnknown() {
-    if (widget.value != null) {
-      _run.stop();
-    } else if (!_run.isAnimating) {
-      unawaited(_run.repeat());
-    }
-  }
-
-  @override
-  void dispose() {
-    _run.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    return Semantics(
-      label: 'Working',
-      child: SizedBox(
-        width: widget.width,
-        height: 2,
-        child: CustomPaint(
-          painter: _BusyPainter(_run, tones.emphasis, tones.line, widget.value),
-        ),
-      ),
-    );
-  }
 }
 
-class _BusyPainter extends CustomPainter {
-  _BusyPainter(this.run, this.color, this.track, this.value)
-    : super(repaint: value == null ? run : null);
+/// What is being worked on, in words — *moving the notes …* — where how far
+/// it has got is not known: nothing turns or runs meanwhile.
+class Working extends StatelessWidget {
+  const Working(this.what, {super.key});
 
-  final Animation<double> run;
-  final Color color;
-  final Color track;
-  final double? value;
+  final String what;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = track);
-    if (value case final done?) {
-      canvas.drawRect(
-        Rect.fromLTWH(0, 0, size.width * done.clamp(0, 1), size.height),
-        Paint()..color = color,
-      );
-      return;
-    }
-    final length = size.width * 0.4;
-    final start = Curves.easeInOut.transform(run.value) * (size.width + length);
-    canvas.drawRect(
-      Rect.fromLTRB(
-        (start - length).clamp(0, size.width),
-        0,
-        start.clamp(0, size.width),
-        size.height,
-      ),
-      Paint()..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_BusyPainter oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.track != track ||
-      oldDelegate.value != value;
+  Widget build(BuildContext context) => Text(
+    '$what …',
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: Lettering.aside,
+  );
 }
 
 /// A message filling a pane or a page: that it is empty, or what went
@@ -932,7 +388,11 @@ class EmptyMessage extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: Lettering.small, color: tones.muted),
+              style: TextStyle(
+                fontSize: Lettering.body,
+                fontStyle: FontStyle.italic,
+                color: tones.text,
+              ),
             ),
             if (detail case final detail?)
               Padding(
@@ -942,7 +402,8 @@ class EmptyMessage extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: Lettering.small,
-                    color: tones.faint,
+                    height: Lettering.smallHeight,
+                    color: tones.muted,
                   ),
                 ),
               ),
@@ -963,12 +424,40 @@ class EmptyMessage extends StatelessWidget {
   }
 }
 
-/// Where something is loading: [Busy], in the middle.
-class Loading extends StatelessWidget {
-  const Loading({super.key});
+/// Where something is being opened: nothing at first, and if it takes a
+/// while, that it does, in words. What is there at once is not announced.
+class Loading extends StatefulWidget {
+  const Loading({this.what = 'opening', super.key});
+
+  /// What is going on: *opening*, *reading the page*.
+  final String what;
 
   @override
-  Widget build(BuildContext context) => const Center(child: Busy(width: 48));
+  State<Loading> createState() => _LoadingState();
+}
+
+class _LoadingState extends State<Loading> {
+  /// How long before it is said.
+  static const Duration _patience = Duration(milliseconds: 300);
+
+  late final Timer _wait;
+  bool _long = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait = Timer(_patience, () => setState(() => _long = true));
+  }
+
+  @override
+  void dispose() {
+    _wait.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Center(child: _long ? Working(widget.what) : null);
 }
 
 /// A note set apart: [child] between hairline rules, on its [fill] if it
@@ -1008,84 +497,4 @@ class Callout extends StatelessWidget {
       child: child,
     ),
   );
-}
-
-/// A small square button: a way back, something quick to do — [lit],
-/// bright, where what it does stands out or is on.
-class PillButton extends StatelessWidget {
-  const PillButton(
-    this.label, {
-    required this.onPressed,
-    this.lit = false,
-    this.leading,
-    this.tooltip,
-    super.key,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final bool lit;
-
-  /// A mark before the label: an arrow back, say.
-  final Widget? leading;
-  final String? tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    final button = TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        shape: const RoundedRectangleBorder(),
-        minimumSize: const Size(0, 30),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        visualDensity: VisualDensity.compact,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        backgroundColor: lit ? tones.emphasis : tones.lift,
-        foregroundColor: lit ? tones.onEmphasis : tones.text,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (leading case final leading?) ...<Widget>[
-            leading,
-            const SizedBox(width: 6),
-          ],
-          Text(label, style: const TextStyle(fontSize: Lettering.small)),
-        ],
-      ),
-    );
-    return withTooltip(tooltip, button);
-  }
-}
-
-/// A tab to show a view by: its label, the one showing bright, the others
-/// dim, as the status line marks the tab showing.
-class ViewTab extends StatelessWidget {
-  const ViewTab(
-    this.label, {
-    required this.showing,
-    required this.onPressed,
-    super.key,
-  });
-
-  final String label;
-  final bool showing;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    return InkWell(
-      onTap: onPressed,
-      hoverColor: tones.veil,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Text(
-          label,
-          style: Lettering.label(color: showing ? Chalk.bright : Chalk.dim),
-        ),
-      ),
-    );
-  }
 }

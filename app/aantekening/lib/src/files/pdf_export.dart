@@ -20,6 +20,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../editor/page_title.dart';
 import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/dates.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
@@ -495,7 +496,7 @@ Future<void> exportPdf(BuildContext context, TreeNode node) async {
   final contents = await PdfContents.of(store, node);
   if (!window.mounted) return;
   if (contents.pages.isEmpty) {
-    window.say('There are no pages in ${contents.title} to save.');
+    window.say('There are no pages in ${contents.title} to save');
     return;
   }
   // A page shown as sheets is printed as it is: nothing to choose of how.
@@ -586,8 +587,12 @@ class _PdfChoicesDialogState extends State<_PdfChoicesDialog> {
     Widget row(String label, Widget choice) => Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          SizedBox(width: 96, child: SmallCaps(label)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: SizedBox(width: 132, child: Text(label)),
+          ),
           Flexible(child: choice),
         ],
       ),
@@ -625,7 +630,6 @@ class _PdfChoicesDialogState extends State<_PdfChoicesDialog> {
                   choices: CanvasPrint.values,
                   selected: _choices.print,
                   labelOf: (print) => print.label,
-                  compact: true,
                   onSelected: (print) => _set(_choices.copyWith(print: print)),
                 ),
               ),
@@ -638,7 +642,6 @@ class _PdfChoicesDialogState extends State<_PdfChoicesDialog> {
                 labelOf: (quality) => quality.label,
                 tooltipOf: (quality) =>
                     '${quality.dpi.round()} pixels to an inch',
-                compact: true,
                 onSelected: (quality) =>
                     _set(_choices.copyWith(quality: quality)),
               ),
@@ -664,7 +667,7 @@ class _PdfChoicesDialogState extends State<_PdfChoicesDialog> {
         FilledButton(
           autofocus: true,
           onPressed: () => Navigator.of(context).pop(_choices),
-          child: const Text('Save…'),
+          child: const Text('Save …'),
         ),
       ],
     );
@@ -697,15 +700,12 @@ class _PdfProgressDialogState extends State<_PdfProgressDialog> {
   @override
   void initState() {
     super.initState();
-    // Begun once the dialog is up, with the window's localisations to
-    // write the pages' dates in.
+    // Begun once the dialog is up.
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_write()));
   }
 
   Future<void> _write() async {
     if (!mounted) return;
-    final localizations = MaterialLocalizations.of(context);
-    final hours = MediaQuery.alwaysUse24HourFormatOf(context);
     Object result;
     try {
       result = await writePdf(
@@ -719,13 +719,7 @@ class _PdfProgressDialogState extends State<_PdfProgressDialog> {
             frame: PageTitle.frame,
             child: PrintedTitle(
               title: page.title,
-              date: <String>[
-                localizations.formatFullDate(made),
-                localizations.formatTimeOfDay(
-                  TimeOfDay.fromDateTime(made),
-                  alwaysUse24HourFormat: hours,
-                ),
-              ],
+              date: <String>[dayOf(made), timeOf(made)],
             ),
           );
         },
@@ -754,7 +748,7 @@ class _PdfProgressDialogState extends State<_PdfProgressDialog> {
           children: <Widget>[
             Text(
               progress == null
-                  ? 'Starting'
+                  ? 'starting …'
                   : progress.of == 1
                   ? progress.title
                   : 'Page ${progress.page + 1} of ${progress.of}: '
@@ -763,15 +757,11 @@ class _PdfProgressDialogState extends State<_PdfProgressDialog> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: Lettering.small, color: tones.muted),
             ),
-            const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, constraints) => Busy(
-                width: constraints.maxWidth,
-                value: progress == null || progress.of == 1
-                    ? null
-                    : progress.page / progress.of,
-              ),
-            ),
+            // How far it is, where that is known.
+            if (progress != null && progress.of > 1) ...<Widget>[
+              const SizedBox(height: 12),
+              Progress(progress.page / progress.of),
+            ],
           ],
         ),
       ),

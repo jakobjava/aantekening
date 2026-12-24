@@ -73,7 +73,7 @@ extension _Commands on _PageEditorState {
     final deleted = _controller.document;
     if (identical(deleted, before)) return;
     ScaffoldMessenger.maybeOf(context)
-        ?.showUndoable('Sheet ${sheet + 1} is deleted.', () {
+        ?.showUndoable('Sheet ${sheet + 1} is deleted', () {
           if (!_disposed && identical(_controller.document, deleted)) {
             _controller.undo();
           }

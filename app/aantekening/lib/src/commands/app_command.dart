@@ -30,13 +30,13 @@ enum CommandGroup {
 /// only where the mode the page is in leaves the letter free.
 enum AppCommand {
   goTo(
-    'Go to…',
+    'Go to …',
     CommandGroup.go,
     'Find a page, section or notebook by name and open it',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyP, control: true)],
   ),
   commands(
-    'Commands…',
+    'Commands …',
     CommandGroup.go,
     'Find any command by name and run it',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyP, control: true, shift: true)],
@@ -205,7 +205,7 @@ enum AppCommand {
     <KeyChord>[KeyChord(LogicalKeyboardKey.f2)],
   ),
   pageTags(
-    'Tags of the page…',
+    'Tags of the page …',
     CommandGroup.library,
     'Gives the page open tags, or takes them away',
     <KeyChord>[],
@@ -232,7 +232,7 @@ enum AppCommand {
   insertPicture('Insert picture', CommandGroup.page, null, <KeyChord>[]),
   insertPdf('Insert PDF printout', CommandGroup.page, null, <KeyChord>[]),
   insertLatex(
-    'Insert LaTeX…',
+    'Insert LaTeX …',
     CommandGroup.page,
     'Put LaTeX — a passage or a whole document — into the notes as text and '
         'formulas',
@@ -367,14 +367,14 @@ enum AppCommand {
     <KeyChord>[],
   ),
   savePdf(
-    'Save page as PDF…',
+    'Save page as PDF …',
     CommandGroup.page,
     'The page open, on paper as it looks: its sheets, or cut onto sheets '
         'between lines and drawings',
     <KeyChord>[],
   ),
   importNotes(
-    'Import notes…',
+    'Import notes …',
     CommandGroup.app,
     'From OneNote, Xournal++ or an export of this app',
     <KeyChord>[],

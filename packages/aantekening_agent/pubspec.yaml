@@ -8,6 +8,7 @@ environment:
   sdk: ^3.13.3
 
 dependencies:
+  # Paths, on every system.
   path: ^1.9.1
 
 dev_dependencies:

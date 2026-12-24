@@ -158,7 +158,7 @@ void main() {
     );
     expect(timeSaid(at(DateTime(2026, 9, 26, 23)), now: now), 'yesterday');
     expect(timeSaid(at(DateTime(2026, 9, 23)), now: now), '4 days ago');
-    expect(timeSaid(at(DateTime(2026, 1, 2)), now: now), '2.1.2026');
+    expect(timeSaid(at(DateTime(2026, 1, 2)), now: now), '2 January 2026');
   });
 
   group('folders chosen for notes', () {

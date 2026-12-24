@@ -37,8 +37,15 @@ extension _Keys on _PageEditorState {
       pressInKeyGuide(pressed);
       return KeyEventResult.handled;
     }
+    // In draw mode the digits are colours.
+    if (_mode != EditorMode.draw && _count.take(pressed)) {
+      return KeyEventResult.handled;
+    }
     final action = _modeKeys().actionFor(pressed);
-    if (action == null || !action.enabled) return KeyEventResult.ignored;
+    if (action == null || !action.enabled) {
+      _count.clear();
+      return KeyEventResult.ignored;
+    }
     _take(pressed, action);
     return KeyEventResult.handled;
   }
@@ -53,9 +60,10 @@ extension _Keys on _PageEditorState {
   void _take(String pressed, KeyAction action) {
     final layer = action.layer;
     if (layer == null) {
-      action.run!();
+      _count.run(action);
       return;
     }
+    _count.clear();
     openKeyGuide(
       context,
       pressed: pressed,
@@ -70,10 +78,10 @@ extension _Keys on _PageEditorState {
     return KeyLayer.of('No page open', <KeyAction>[
       KeyAction(ModeKey.space, 'Menu', layer: _menu),
       layers.command('p', AppCommand.notebooks, label: 'Pages'),
-      layers.command('P', AppCommand.goTo, label: 'A page by name…'),
+      layers.command('P', AppCommand.goTo, label: 'A page by name …'),
       layers.command('l', AppCommand.library),
       layers.command('/', AppCommand.search),
-      layers.command(':', AppCommand.commands, label: 'Commands…'),
+      layers.command(':', AppCommand.commands, label: 'Commands …'),
       KeyAction('?', 'These keys', layer: _emptyKeys),
     ]);
   }
@@ -167,13 +175,13 @@ extension _Keys on _PageEditorState {
         : null;
     final go = KeyGroup(title: 'Go', <KeyAction>[
       layers.command('p', AppCommand.notebooks, label: 'Pages'),
-      layers.command('P', AppCommand.goTo, label: 'A page by name…'),
+      layers.command('P', AppCommand.goTo, label: 'A page by name …'),
       layers.command('l', AppCommand.library),
       layers.command('/', AppCommand.search),
       layers.command('g', AppCommand.graph),
       layers.command('o', AppCommand.timeline),
       layers.command('c', AppCommand.chat),
-      layers.command(':', AppCommand.commands, label: 'Commands…'),
+      layers.command(':', AppCommand.commands, label: 'Commands …'),
       KeyAction('t', 'Tabs', layer: _tabKeys),
     ]);
     KeyGroup window({required bool page}) =>
@@ -207,12 +215,12 @@ extension _Keys on _PageEditorState {
         KeyAction('d', 'Draw', layer: layers.draw),
         KeyAction('m', 'Formulas', layer: layers.math),
         KeyAction('s', 'Sheets', layer: layers.sheets),
-        layers.command('#', AppCommand.pageTags, label: 'Tags…'),
+        layers.command('#', AppCommand.pageTags, label: 'Tags …'),
         if (_controller.document.agentChanges.isNotEmpty)
           layers.command(
             'a',
             AppCommand.agentChangeList,
-            label: 'Changes by agents…',
+            label: 'Changes by agents …',
           ),
       ]),
       KeyGroup(title: 'Edit', <KeyAction>[
@@ -280,9 +288,9 @@ extension _Keys on _PageEditorState {
       KeyAction('p', 'Picture', run: _commands.onInsertImage),
       KeyAction('d', 'PDF printout', run: _commands.onInsertPdf),
       KeyAction('f', 'Formula', run: _insertFormula),
-      KeyAction('l', 'LaTeX…', run: _commands.onInsertLatex),
+      KeyAction('l', 'LaTeX …', run: _commands.onInsertLatex),
       layers.command('s', AppCommand.addSheet),
-      layers.command('g', AppCommand.plotter, label: 'Plot…'),
+      layers.command('g', AppCommand.plotter, label: 'Plot …'),
     ]);
   }
 
@@ -362,8 +370,9 @@ extension _Keys on _PageEditorState {
             'To what is $label',
             run: () => _moveFocus(direction),
             also: <String>[arrow],
+            counted: true,
           ),
-        KeyAction('f', 'Jump to…', run: _startJump),
+        KeyAction('f', 'Jump to …', run: _startJump),
         KeyAction('m', 'Move what is picked', layer: _moveKeys, enabled: some),
       ]),
       KeyGroup(title: 'Edit', <KeyAction>[
@@ -397,7 +406,7 @@ extension _Keys on _PageEditorState {
         layers.command('K', AppCommand.previousPage),
         layers.command('H', AppCommand.back),
         layers.command('L', AppCommand.forward),
-        layers.command(':', AppCommand.commands, label: 'Commands…'),
+        layers.command(':', AppCommand.commands, label: 'Commands …'),
         layers.command('/', AppCommand.search),
         KeyAction('n', 'Next page found', run: () => _search.step(1)),
         KeyAction('N', 'Page found before', run: () => _search.step(-1)),
@@ -421,7 +430,7 @@ extension _Keys on _PageEditorState {
     final layers = _layers;
     return KeyLayer.of('Go', <KeyAction>[
       KeyAction('g', 'Top of the page', run: _toTop),
-      layers.command('p', AppCommand.goTo, label: 'A page by name…'),
+      layers.command('p', AppCommand.goTo, label: 'A page by name …'),
       layers.command('t', AppCommand.nextTab),
       layers.command('T', AppCommand.previousTab),
       layers.command('j', AppCommand.nextPage),
@@ -479,8 +488,9 @@ extension _Keys on _PageEditorState {
           'And what is $label',
           run: () => _moveFocus(direction, extend: true),
           also: <String>[arrow],
+          counted: true,
         ),
-      KeyAction('f', 'And jump to…', run: () => _startJump(additive: true)),
+      KeyAction('f', 'And jump to …', run: () => _startJump(additive: true)),
       KeyAction('m', 'Move what is picked', layer: _moveKeys, enabled: some),
       KeyAction('a', 'Everything', run: _selectEverything),
       KeyAction(

@@ -1,10 +1,10 @@
-/// What floats over the page — the status line, the guide, the picker, a
-/// dialog — is a panel: solid board within a hairline rule, square, with
-/// no shadow (ADR 61).
+/// What floats over the page — the guide, the picker, a dialog — is a
+/// panel: solid board in a frame of dim, square, with no shadow (ADR 66).
 library;
 
 import 'package:flutter/material.dart';
 
+import 'chalk.dart';
 import 'tones.dart';
 
 /// [child] on a panel of the board, within a rule.
@@ -22,7 +22,7 @@ class Panel extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tones.glass,
-        border: rule ? Border.all(color: tones.glassRim) : null,
+        border: rule ? Border.all(color: tones.frame) : null,
       ),
       // What is on it is pressed and set as on any surface.
       child: Material(type: MaterialType.transparency, child: child),
@@ -55,7 +55,7 @@ class PanelDialog extends StatelessWidget {
   final Widget? child;
 
   /// The narrowest a dialog is.
-  static const double minWidth = 320;
+  static const double minWidth = Sizes.panel;
 
   @override
   Widget build(BuildContext context) {
@@ -71,15 +71,21 @@ class PanelDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               if (title != null)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    24,
-                    24,
-                    24,
-                    content == null ? 20 : 16,
+                Container(
+                  margin: const EdgeInsets.fromLTRB(
+                    Sizes.panelPadding,
+                    Sizes.panelPadding,
+                    Sizes.panelPadding,
+                    Sizes.groupGap,
+                  ),
+                  padding: const EdgeInsets.only(bottom: 2),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: context.tones.line),
+                    ),
                   ),
                   child: DefaultTextStyle(
-                    style: dialog.titleTextStyle ?? theme.textTheme.titleLarge!,
+                    style: dialog.titleTextStyle ?? Lettering.heading,
                     child: Semantics(
                       namesRoute: true,
                       container: true,
@@ -91,10 +97,10 @@ class PanelDialog extends StatelessWidget {
                 Flexible(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
-                      24,
-                      title == null ? 20 : 0,
-                      24,
-                      24,
+                      Sizes.panelPadding,
+                      title == null ? Sizes.panelPadding : 0,
+                      Sizes.panelPadding,
+                      Sizes.panelPadding,
                     ),
                     child: DefaultTextStyle(
                       style:
@@ -108,7 +114,7 @@ class PanelDialog extends StatelessWidget {
                 Padding(
                   padding:
                       dialog.actionsPadding ??
-                      const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                      const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: OverflowBar(
                     alignment: actionsAlignment,
                     spacing: 8,

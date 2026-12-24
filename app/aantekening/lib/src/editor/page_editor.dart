@@ -297,6 +297,9 @@ class _PageEditorState extends ConsumerState<PageEditor> {
   /// Space while it is held, or null.
   _SpaceHeld? _space;
 
+  /// The number typed before a key: `3j`.
+  final KeyCount _count = KeyCount();
+
   /// The jump labels showing, or null while none are.
   Jump? _jump;
 

@@ -31,7 +31,7 @@ extension _Pointer on _InfiniteCanvasState {
     if (event.pointer == _claimedPointer) return;
     // Pressed to stop it coasting, a page only read is not tapped.
     final caught = widget.reading != null && _motion.isMoving;
-    _motion.brake();
+    _motion.stop();
     _placeNib(event);
     if (event.kind == PointerDeviceKind.mouse) {
       _mousePosition = event.localPosition;
@@ -185,7 +185,7 @@ extension _Pointer on _InfiniteCanvasState {
         );
       case _PointerAction.pan:
       case _PointerAction.panOrTap:
-        _controller.stretchBy(screenDelta);
+        _controller.panBy(screenDelta);
       case _PointerAction.move:
         if (screenDelta == Offset.zero) break;
         _inOneStep(
@@ -347,7 +347,6 @@ extension _Pointer on _InfiniteCanvasState {
     _longPress?.cancel();
     _longPress = null;
     _railed = null;
-    _motion.settle();
     _action = _PointerAction.none;
     _activePointer = null;
     _marquee.value = null;
@@ -363,7 +362,7 @@ extension _Pointer on _InfiniteCanvasState {
   void _syncZooming() => _zooming.value =
       _action == _PointerAction.pinch ||
       (_trackpad?.zoomed ?? false) ||
-      _motion.isZooming;
+      _wheelZooming != null;
 
   /// Makes [change] to the page, told whether to open a new undo step:
   /// only the first of a drag's changes that changes anything does, and

@@ -1,6 +1,8 @@
 # 27. The page glides, and zooms as a picture until it stops
 
-**Status:** accepted; revises how ADR 21's page follows a zoom; how its ink and PDF pages follow one revised by ADR 30; its text boxes kept built out of view, and its text a picture while it zooms, by ADR 42
+**Status:** accepted; revises how ADR 21's page follows a zoom; how its ink and PDF pages follow one revised by ADR 30; its text boxes kept built out of view, and its text a picture while it zooms, by ADR 42; the glide after the wheel
+and the stretch at the page's ends taken out by ADR 66, a flick still running
+out
 
 ## Context
 

@@ -143,11 +143,10 @@ class _Setter {
             children,
             base.copyWith(
               fontSize: switch (level) {
-                1 => 24,
-                2 => 20,
+                1 => Lettering.line,
                 _ => base.fontSize,
               },
-              fontWeight: level <= 2 ? FontWeight.w400 : FontWeight.w600,
+              fontWeight: level == 1 ? FontWeight.w400 : FontWeight.w600,
             ),
           ),
         );
@@ -157,7 +156,7 @@ class _Setter {
         return _code(element.textContent);
       case 'blockquote':
         return Callout(
-          colour: tones.strongLine,
+          colour: tones.muted,
           padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -190,10 +189,7 @@ class _Setter {
   );
 
   Widget _code(String code) => Container(
-    decoration: BoxDecoration(
-      color: tones.text.withValues(alpha: 0.05),
-      borderRadius: BorderRadius.zero,
-    ),
+    color: tones.lift,
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -201,8 +197,8 @@ class _Setter {
         code.endsWith('\n') ? code.substring(0, code.length - 1) : code,
         style: base.copyWith(
           fontFamily: Lettering.mono,
-          fontSize: (base.fontSize ?? Lettering.body) * 0.9,
-          height: 1.4,
+          fontSize: Lettering.code,
+          height: 21 / Lettering.code,
         ),
       ),
     ),
@@ -255,7 +251,7 @@ class _Setter {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 child: _rich(
                   cell.children ?? const <md.Node>[],
-                  head ? base.copyWith(fontWeight: FontWeight.w700) : base,
+                  head ? base.copyWith(fontSize: Lettering.small) : base,
                 ),
               ),
         ];
@@ -282,7 +278,8 @@ class _Setter {
       scrollDirection: Axis.horizontal,
       child: Table(
         defaultColumnWidth: const IntrinsicColumnWidth(),
-        border: TableBorder.all(color: tones.line),
+        // Only a hairline under the head (grondwet 6.9).
+        border: TableBorder(bottom: BorderSide(color: tones.line)),
         children: even,
       ),
     );
@@ -306,7 +303,7 @@ class _Setter {
     }
 
     return switch (node.tag) {
-      'strong' => styled(const TextStyle(fontWeight: FontWeight.w700)),
+      'strong' => styled(const TextStyle(fontWeight: FontWeight.w600)),
       'em' => styled(const TextStyle(fontStyle: FontStyle.italic)),
       'del' => styled(const TextStyle(decoration: TextDecoration.lineThrough)),
       'code' => TextSpan(
@@ -314,7 +311,7 @@ class _Setter {
         style: TextStyle(
           fontFamily: Lettering.mono,
           fontSize: (style.fontSize ?? Lettering.body) * 0.9,
-          backgroundColor: tones.text.withValues(alpha: 0.07),
+          backgroundColor: tones.lift,
         ),
       ),
       'a' => _link(node, style),
@@ -345,10 +342,10 @@ class _Setter {
             ))
         : null;
     if (follows != null) links.add(follows);
-    final more = TextStyle(
-      color: tones.emphasis,
+    const more = TextStyle(
+      color: Chalk.teal,
       decoration: TextDecoration.underline,
-      decorationColor: tones.emphasis.withValues(alpha: 0.5),
+      decorationColor: Chalk.teal,
     );
     return TextSpan(
       style: more,

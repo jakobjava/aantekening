@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/dates.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
@@ -38,12 +39,11 @@ String timeSaid(int time, {DateTime? now}) {
     today.month,
     today.day,
   ).difference(DateTime(at.year, at.month, at.day)).inDays;
-  String two(int n) => n.toString().padLeft(2, '0');
   return switch (days) {
-    0 => 'today at ${two(at.hour)}:${two(at.minute)}',
+    0 => 'today at ${timeOf(at)}',
     1 => 'yesterday',
     < 7 => '$days days ago',
-    _ => '${at.day}.${at.month}.${at.year}',
+    _ => dateOf(at),
   };
 }
 
@@ -126,11 +126,10 @@ class BinView extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 10, 10),
+                padding: const EdgeInsets.fromLTRB(Sizes.panelPadding, 6, 8, 6),
                 child: Row(
                   children: <Widget>[
-                    Text('Bin', style: Theme.of(context).textTheme.titleMedium),
-                    const Spacer(),
+                    const Expanded(child: SmallCaps('Bin')),
                     SmallButton(
                       'Empty the bin',
                       tooltip: 'Delete everything in it for good',
@@ -149,7 +148,7 @@ class BinView extends ConsumerWidget {
               ),
               const Divider(),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                 child: Text(
                   'What you delete stays here, with everything in it, until '
                   'you restore it or delete it for good.',
@@ -165,11 +164,11 @@ class BinView extends ConsumerWidget {
                     : entries.isEmpty
                     ? const SizedBox(
                         height: 120,
-                        child: EmptyMessage('The bin is empty.'),
+                        child: EmptyMessage('The bin is empty'),
                       )
                     : ListView(
                         shrinkWrap: true,
-                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
                         children: <Widget>[
                           for (final entry in entries)
                             RowTile(

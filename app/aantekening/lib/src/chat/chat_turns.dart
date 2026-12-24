@@ -311,7 +311,7 @@ class _WorkLineState extends ConsumerState<_WorkLine> {
       final since = at == null
           ? ''
           : '${tookSaid(DateTime.now().millisecondsSinceEpoch - at)} · ';
-      said = '$since${doingNow(round)}…';
+      said = '$since${doingNow(round)} …';
     } else {
       List<String> titles(List<String> ids) => <String>[
         if (ids.isNotEmpty)
@@ -345,18 +345,11 @@ class _WorkLineState extends ConsumerState<_WorkLine> {
           children: <Widget>[
             SizedBox(
               width: 18,
-              child: widget.working
-                  ? const Padding(
-                      padding: EdgeInsets.only(top: 5),
-                      child: Busy(width: 12),
-                    )
-                  : Mark(
-                      widget.open
-                          ? MarkShape.chevronDown
-                          : MarkShape.chevronRight,
-                      size: 11,
-                      color: tones.text,
-                    ),
+              child: Mark(
+                widget.open ? MarkShape.chevronDown : MarkShape.chevronRight,
+                size: 11,
+                color: tones.text,
+              ),
             ),
             Expanded(
               child: Text(
@@ -490,7 +483,7 @@ class _TurnActions extends StatelessWidget {
           tooltip: 'The answer, as Markdown with its formulas in LaTeX',
           onPressed: () {
             unawaited(Clipboard.setData(ClipboardData(text: answer)));
-            context.say('The answer is copied.');
+            context.say('The answer is copied');
           },
         ),
       SmallButton(
@@ -604,7 +597,7 @@ Future<void> choosePageFor(
   ValueChanged<String> onChosen,
 ) => showChooser(
   context,
-  hintFor: (_) => 'A page to ask about',
+  titleFor: (_) => 'Ask about a page',
   choicesFor: (ref, typed) {
     final graph = ref.watch(noteGraphProvider).value;
     if (graph == null) return const <Choice>[];

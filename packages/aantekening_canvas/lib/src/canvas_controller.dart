@@ -286,12 +286,11 @@ class CanvasController extends ChangeNotifier {
   // ---------------------------------------------------------------- viewport
 
   /// Moves the view, stopping it at the page's edges ([originRange]).
-  set viewport(CanvasViewport value) => stretchTo(_within(value));
+  set viewport(CanvasViewport value) => _show(_within(value));
 
-  /// Moves the view to [value] as it is, even past the page's edges: a
-  /// scroll stretched beyond them, on its way back. It is seen through the
-  /// page's own fold, whatever [value] was made with.
-  void stretchTo(CanvasViewport value) {
+  /// Moves the view to [value], seen through the page's own fold, whatever
+  /// [value] was made with.
+  void _show(CanvasViewport value) {
     final shown = value.withFold(_fold);
     if (viewport == shown) return;
     _view.value = shown;
@@ -314,7 +313,7 @@ class CanvasController extends ChangeNotifier {
     _obscured = value;
     // A view at the page's start stays at its start: out from under it.
     if (atStart) {
-      stretchTo(viewport.copyWith(origin: originRange(viewport.zoom).min));
+      _show(viewport.copyWith(origin: originRange(viewport.zoom).min));
     } else {
       settleView();
     }

@@ -77,7 +77,7 @@ class CheatSheet extends ConsumerWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
               child: Row(
                 children: <Widget>[
                   const MathSyntaxToggle(),
@@ -148,7 +148,7 @@ class _CentringNote extends StatelessWidget {
         ),
         style: TextStyle(
           fontSize: Lettering.small,
-          height: 1.4,
+          height: Lettering.smallHeight,
           color: tones.muted,
         ),
       ),
@@ -163,8 +163,8 @@ class _TopicHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 14, 8, 4),
-    child: SmallCaps(title),
+    padding: const EdgeInsets.fromLTRB(8, 14, 8, 0),
+    child: Heading(title),
   );
 }
 

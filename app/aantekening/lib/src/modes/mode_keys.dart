@@ -76,9 +76,28 @@ class KeyAction {
     this.preview,
     this.stays = false,
     this.waits = false,
+    this.written,
+    this.counted = false,
   }) : assert(
          (run == null) != (layer == null),
          'A key runs something or opens a layer, not both',
+       );
+
+  /// [key] pressed twice: `dd` deletes, `yy` copies, as in vim and in every
+  /// app (grondwet 9.1).
+  KeyAction.twice(
+    String key,
+    String label, {
+    required VoidCallback run,
+    bool enabled = true,
+  }) : this(
+         key,
+         label,
+         layer: () =>
+             KeyLayer.of(label, <KeyAction>[KeyAction(key, label, run: run)]),
+         enabled: enabled,
+         waits: true,
+         written: '$key$key',
        );
 
   /// The key, as [ModeKey.of] names it.
@@ -110,6 +129,13 @@ class KeyAction {
   /// start of a sequence the hand mostly knows, as vim's `g` is — rather
   /// than at once.
   final bool waits;
+
+  /// Whether a number typed before it says how many times: `3j` is three
+  /// down.
+  final bool counted;
+
+  /// The keys as they are written, where they are more than [key].
+  final String? written;
 
   bool answers(String pressed) => key == pressed || also.contains(pressed);
 }
@@ -167,4 +193,30 @@ List<String> galleryKeys(int count, {Set<String> taken = const <String>{}}) {
         key.toUpperCase(),
   ]);
   return keys.take(count).toList();
+}
+
+/// The number typed before a key, as vim counts: `3j` goes three down.
+class KeyCount {
+  int _typed = 0;
+
+  /// Takes [pressed] where it is a digit of the number, saying whether it
+  /// was. A 0 that begins none is a key like any other.
+  bool take(String pressed) {
+    final digit = pressed.length == 1 ? int.tryParse(pressed) : null;
+    if (digit == null || digit == 0 && _typed == 0) return false;
+    _typed = (_typed * 10 + digit).clamp(0, 999);
+    return true;
+  }
+
+  /// Runs [action] as many times as was typed, if it counts — once, if
+  /// nothing was.
+  void run(KeyAction action) {
+    final times = action.counted && _typed > 0 ? _typed : 1;
+    clear();
+    for (var i = 0; i < times; i++) {
+      action.run!();
+    }
+  }
+
+  void clear() => _typed = 0;
 }

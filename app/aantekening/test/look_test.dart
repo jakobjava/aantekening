@@ -257,7 +257,7 @@ void main() {
       expect(decoration.color, Chalk.board);
       expect(decoration.borderRadius, isNull);
       expect(decoration.boxShadow, isNull);
-      expect((decoration.border! as Border).top.color, Chalk.rule);
+      expect((decoration.border! as Border).top.color, Chalk.dim);
       expect(
         find.descendant(
           of: find.byType(Panel),
@@ -290,7 +290,7 @@ void main() {
                         if (title.startsWith(typed))
                           Choice(title: title, run: () => taken.add(title)),
                     ],
-                    hintFor: (_) => '',
+                    titleFor: (_) => '',
                   ),
                 ),
                 child: const Text('open'),
@@ -335,7 +335,7 @@ void main() {
                             Choice(title: title, run: () => taken.add(title)),
                       ];
                     },
-                    hintFor: (_) => '',
+                    titleFor: (_) => '',
                   ),
                 ),
                 child: const Text('open'),
@@ -362,8 +362,9 @@ void main() {
 
   group('The chalk palette', () {
     test('sets text on the board as it reads', () {
+      // Dim is for what nobody has to read: a little less.
+      expect(contrastBetween(Chalk.dim, Chalk.board), greaterThanOrEqualTo(4));
       for (final colour in <Color>[
-        Chalk.dim,
         Chalk.chalk,
         Chalk.bright,
         Chalk.red,
@@ -384,10 +385,10 @@ void main() {
     test('makes its colours dark enough for the white paper', () {
       for (final colour in <Color>[
         PaperChalk.ink,
-        PaperChalk.said,
+        PaperChalk.grey,
         PaperChalk.blue,
-        PaperChalk.added,
-        PaperChalk.removed,
+        PaperChalk.green,
+        PaperChalk.red,
         PaperChalk.yellow,
         PaperChalk.pink,
       ]) {
@@ -411,7 +412,7 @@ void main() {
       expect(EditorMode.insert.colour, Chalk.green);
       expect(EditorMode.select.colour, Chalk.yellow);
       expect(EditorMode.draw.colour, Chalk.pink);
-      expect(EditorMode.normal.colour, Chalk.chalk);
+      expect(EditorMode.normal.colour, Chalk.bright);
       for (final mode in EditorMode.values) {
         expect(
           contrastBetween(mode.paperColour, PaperChalk.paper),
@@ -421,11 +422,11 @@ void main() {
       }
     });
 
-    test('sets a heading as basis sets one: all in small caps, spaced', () {
-      final heading = Lettering.heading();
+    test('sets a heading all in small caps, spaced', () {
+      const heading = Lettering.heading;
       expect(heading.fontFamily, Lettering.serif);
       expect(heading.fontSize, 18);
-      expect(heading.color, Chalk.dim);
+      expect(heading.color, Chalk.bright);
       expect(heading.fontFeatures, Lettering.smallCaps);
       expect(heading.letterSpacing, closeTo(1.8, 1e-9));
     });

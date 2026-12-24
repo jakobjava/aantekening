@@ -22,7 +22,9 @@ import '../editor/text/text_styles.dart';
 import '../files/attached_files.dart';
 import '../files/notes_location.dart';
 import '../links/note_links.dart';
+import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/dates.dart';
 import '../look/motion.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
@@ -61,9 +63,8 @@ class PageReader extends ConsumerStatefulWidget {
   /// The room left round what is on the page.
   static const double margin = 16;
 
-  /// How far in a page, and a thing on it, are fitted at most.
+  /// How far in a page is fitted at most.
   static const double _largestPage = 1.5;
-  static const double _largestThing = 3;
 
   @override
   ConsumerState<PageReader> createState() => PageReaderState();
@@ -287,10 +288,7 @@ class PageReaderState extends ConsumerState<PageReader> {
     if (!_ready) return;
     _keeping?.cancel();
     _keeping = Timer(const Duration(seconds: 2), _keepPlace);
-    // Stretched past its top or its end, and springing back, the page is
-    // scrolled no further than to there.
-    final range = _controller.originRange(view.zoom);
-    final at = view.origin.dy.clamp(range.min.dy, range.max.dy);
+    final at = view.origin.dy;
     // Zoomed about the fingers it moves too, but is not scrolled.
     if (_zooming || view.zoom != before.zoom) {
       _scrolledFrom = at;
@@ -300,11 +298,6 @@ class PageReaderState extends ConsumerState<PageReader> {
     if (gone.abs() >= _told) {
       _scrolledFrom = at;
       widget.onScrolled?.call(gone > 0);
-    } else if (view.origin.dy < before.origin.dy &&
-        (range.min.dy - view.origin.dy) * view.zoom >= _told) {
-      // Pulled down at its top: back up it as far as can be, and all there
-      // is to scroll on a page shorter than the screen.
-      widget.onScrolled?.call(false);
     }
   }
 
@@ -458,7 +451,7 @@ class PageReaderState extends ConsumerState<PageReader> {
 
   Future<void> _follow(String link) async {
     final opened = await ref.read(noteLinksProvider).open(link);
-    if (!opened && mounted) context.say('The link leads nowhere here.');
+    if (!opened && mounted) context.say('The link leads nowhere here');
   }
 
   Future<void> _openFile(BlockEmbed file) async {
@@ -469,58 +462,60 @@ class PageReaderState extends ConsumerState<PageReader> {
       case OpenedFile.opened:
         break;
       case OpenedFile.runsCode:
-        context.say('The file would run as a program, so it is not opened.');
+        context.say('The file would run as a program, so it is not opened');
       case OpenedFile.failed:
-        context.say('The file could not be opened.');
+        context.say('The file could not be opened');
     }
   }
 
-  /// Fits what is at [page] to the screen's width; if it is, the page; and
-  /// if that is all the same, shows twice as much detail.
-  void _doubleTapped(Offset page) {
+  /// Shows the page as wide as the screen, from where it is read.
+  void fitWidth() {
     final view = _controller.viewport;
-    bool near(double zoom) => (view.zoom / zoom - 1).abs() < 0.04;
-    final thing = _thingAt(page);
-    final bounds = thing == null ? null : view.inView(thing.bounds);
-    final fitted = bounds == null
-        ? _fit
-        : _zoomFor(bounds.width + PageReader.margin)
-              .clamp(_least, PageReader._largestThing);
-    final double zoom;
-    double? left;
-    if (bounds != null && !near(fitted)) {
-      zoom = fitted;
-      left = bounds.left - PageReader.margin / 2;
-    } else if (!near(_fit)) {
-      zoom = _fit;
-    } else {
-      zoom = _fit * 2;
-    }
-    // What was tapped stays under the finger, up and down.
-    final at = view.inView(Aabb(page.dx, page.dy, page.dx, page.dy));
-    final finger = (Offset(at.left, at.top) - view.origin) * view.zoom;
     _controller.viewport = view.copyWith(
-      zoom: zoom,
-      origin: Offset(
-        left ?? at.left - finger.dx / zoom,
-        at.top - finger.dy / zoom,
-      ),
+      zoom: _fit,
+      origin: Offset(_controller.confinedTo?.left ?? 0, view.origin.dy),
     );
+  }
+
+  /// The words of all that is in view, reading down it, to pick from and
+  /// copy: what a long press does for one thing.
+  Future<void> copyInView() async {
+    final view = _controller.viewport;
+    final size = _controller.viewSize / view.zoom;
+    final seen = Aabb(
+      view.origin.dx,
+      view.origin.dy,
+      view.origin.dx + size.width,
+      view.origin.dy + size.height,
+    );
+    final things = <NoteElement>[
+      for (final element in _controller.document.elements)
+        if (view.inView(element.bounds).intersects(seen)) element,
+    ]..sort((a, b) => a.bounds.top.compareTo(b.bounds.top));
+    final words = <String>[
+      for (final thing in things)
+        if (await _wordsOf(thing) case final words? when words.isNotEmpty)
+          words,
+    ];
+    if (mounted) await _offer(words.join('\n\n'));
   }
 
   Future<void> _held(Offset page) async {
     final thing = _thingAt(page);
-    final String words;
-    if (thing is TextElement) {
-      words = wordsOf(thing.blocks);
-    } else if (thing is PdfElement) {
-      words = await _readWords(thing);
-      if (!mounted) return;
-    } else {
-      return;
-    }
+    final words = thing == null ? null : await _wordsOf(thing);
+    if (words != null && mounted) await _offer(words);
+  }
+
+  /// The words of [thing]; null if it is nothing that has any.
+  Future<String?> _wordsOf(NoteElement thing) async => switch (thing) {
+    TextElement(:final blocks) => wordsOf(blocks),
+    PdfElement() => await _readWords(thing),
+    _ => null,
+  };
+
+  Future<void> _offer(String words) async {
     if (words.isEmpty) {
-      context.say('There are no words here to copy.');
+      context.say('There are no words here to copy');
       return;
     }
     await showWords(context, words);
@@ -623,9 +618,9 @@ class PageReaderState extends ConsumerState<PageReader> {
         }
       });
     final terms = ref.watch(searchHighlightProvider);
-    if (_gone) return const EmptyMessage('This page is no longer there.');
+    if (_gone) return const EmptyMessage('This page is no longer there');
     if (_error case final error?) {
-      return EmptyMessage('This page could not be opened.', detail: '$error');
+      return EmptyMessage('This page could not be opened', detail: '$error');
     }
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -641,7 +636,6 @@ class PageReaderState extends ConsumerState<PageReader> {
           deskColor: context.tones.desk,
           reading: CanvasReading(
             onTap: (page, global) => unawaited(_tapped(page, global)),
-            onDoubleTap: _doubleTapped,
             onLongPress: (page) => unawaited(_held(page)),
             onZooming: (zooming) => _zooming = zooming,
             minZoom: _least,
@@ -699,7 +693,6 @@ class _ReadTitle extends ConsumerWidget {
                 pageTitleOrPlaceholder(page.title),
                 style: RichTextStyles.paperType.copyWith(
                   fontSize: PageTitle.titleSize,
-                  fontWeight: FontWeight.w300,
                   color: RichTextStyles.ink,
                   height: 1.3,
                 ),
@@ -707,14 +700,11 @@ class _ReadTitle extends ConsumerWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              <String>[
-                MaterialLocalizations.of(context).formatFullDate(date),
-                ...tags,
-              ].join('  ·  '),
+              <String>[dayOf(date), ...tags].join('  ·  '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: RichTextStyles.paperType.copyWith(
-                fontSize: 12.5,
+                fontSize: Lettering.small,
                 color: RichTextStyles.inkMuted,
               ),
             ),

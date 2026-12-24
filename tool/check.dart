@@ -1,7 +1,8 @@
 // Everything that must hold before a change lands, in one command, on every
 // platform the app is built on:
 //
-//   dart tool/check.dart            format, analysis, every package's tests
+//   dart tool/check.dart            format, analysis, the licences of what the
+//                                   app is built from, every package's tests
 //   dart tool/check.dart --deep     and the fuzzers and the simulation of two
 //                                   computers sharing a folder, run long
 //   dart tool/check.dart --coverage and how much of each package the tests
@@ -97,6 +98,7 @@ Future<void> main(List<String> arguments) async {
       '--fatal-infos',
       '--fatal-warnings',
     ]);
+    await step('licences', 'dart', <String>['tool/licences.dart']);
     _nameLongFiles(root);
   }
 

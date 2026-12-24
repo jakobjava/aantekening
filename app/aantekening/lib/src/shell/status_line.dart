@@ -1,6 +1,5 @@
-/// The status line: one thin line of the board along the top or the foot
-/// of the window, as vim's is, saying what mode the keys are in, which tabs are
-/// open, and what the page has in hand.
+/// The bar: one line along the foot of the window, saying what mode the keys
+/// are in, which tabs are open, and what the page has in hand.
 library;
 
 import 'dart:async';
@@ -10,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../chat/chat.dart';
 import '../command_menu.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
@@ -21,61 +19,25 @@ import '../look/marks.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
 import '../modes/editor_mode.dart';
-import '../preferences.dart';
-import '../providers.dart';
-import 'library_menu.dart';
+import 'tab_titles.dart';
 import 'tabs.dart';
 
-/// Where the status line lies.
-enum StatusLinePlace {
-  top('At the top'),
-  bottom('At the foot');
-
-  const StatusLinePlace(this.label);
-
-  final String label;
-}
-
-/// Where the status line lies, as chosen in the settings.
-class StatusLinePlacement extends EnumPreference<StatusLinePlace> {
-  @override
-  String get key => 'statusLine.place';
-
-  @override
-  List<StatusLinePlace> get values => StatusLinePlace.values;
-
-  @override
-  StatusLinePlace get initial => StatusLinePlace.top;
-
-  void place(StatusLinePlace place) => save(place);
-}
-
-final statusLinePlaceProvider =
-    NotifierProvider<StatusLinePlacement, StatusLinePlace>(
-      StatusLinePlacement.new,
-    );
-
 /// The mode, the tabs, and what the page with the keys has in hand — the
-/// pen, the zoom, a save under way — on a bar of the board along the
-/// window's [top] or foot, the whole width of it, as basis's bar lies
-/// along the screen: the page beside it, never under it, a hairline rule
-/// between the two.
+/// pen, the zoom, a save under way — on a bar along the foot of the window,
+/// the whole width of it (grondwet 6.8): the page above it, never under it,
+/// a hairline between the two.
 class StatusLine extends StatelessWidget {
-  const StatusLine({this.top = true, super.key});
-
-  /// Whether it lies along the top of the window, rather than the foot.
-  final bool top;
+  const StatusLine({super.key});
 
   /// How tall it is, its rule included.
-  static const double height = 32;
+  static const double height = Sizes.bar;
 
   @override
   Widget build(BuildContext context) {
-    final rule = BorderSide(color: context.tones.line);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: context.tones.base,
-        border: top ? Border(bottom: rule) : Border(top: rule),
+        border: Border(top: BorderSide(color: context.tones.line)),
       ),
       child: const Material(
         type: MaterialType.transparency,
@@ -85,11 +47,11 @@ class StatusLine extends StatelessWidget {
             children: <Widget>[
               SizedBox(width: 12),
               _Mode(),
-              SizedBox(width: 12),
+              SizedBox(width: Sizes.barGap - 10),
               Expanded(child: _Tabs()),
               SizedBox(width: 8),
               PageStatus(),
-              SizedBox(width: 14),
+              SizedBox(width: 12),
             ],
           ),
         ),
@@ -98,7 +60,7 @@ class StatusLine extends StatelessWidget {
   }
 }
 
-/// The mode: its name, in its colour, as basis names a mode that is on.
+/// The mode: its name in small capitals, in its colour.
 class _Mode extends ConsumerWidget {
   const _Mode();
 
@@ -285,7 +247,6 @@ class _Tab extends ConsumerStatefulWidget {
 
 class _TabState extends ConsumerState<_Tab> {
   /// How large the cross that closes it is.
-  static const double _closeSize = 18;
 
   bool _hovering = false;
 
@@ -344,7 +305,6 @@ class _TabState extends ConsumerState<_Tab> {
         onSecondaryTap: _showMenu,
         child: Container(
           height: StatusLine.height,
-          margin: const EdgeInsets.symmetric(horizontal: 1),
           color: _hovering ? tones.veil : null,
           child: Stack(
             alignment: Alignment.centerLeft,
@@ -360,7 +320,6 @@ class _TabState extends ConsumerState<_Tab> {
                       child: MarkButton(
                         MarkShape.close,
                         tooltip: closeTooltip,
-                        size: _closeSize,
                         markSize: 9,
                         onPressed: () => _tabs.close(widget.index),
                       ),
@@ -425,36 +384,10 @@ class _TabTitle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pageId = tab.pageId;
-    final sectionId = tab.sectionId;
-    final notebookId = tab.notebookId;
-    final String title;
-    if (tab.library) {
-      title = 'Library';
-    } else if (tab.chat) {
-      // Named as the chat is, once it has been asked something.
-      final chat = ref.watch(chatProvider.select((chat) => chat.title));
-      title = chat == null || chat.isEmpty ? 'Chat' : 'Chat: $chat';
-    } else if (pageId != null) {
-      final page = ref.watch(pageProvider(pageId)).value;
-      title = page == null ? '' : pageTitleOrPlaceholder(page.title);
-    } else if (sectionId != null) {
-      title = ref.watch(sectionProvider(sectionId)).value?.title ?? '';
-    } else if (notebookId != null) {
-      title =
-          ref
-              .watch(notebooksProvider)
-              .value
-              ?.where((notebook) => notebook.id == notebookId)
-              .firstOrNull
-              ?.title ??
-          '';
-    } else {
-      title = 'New tab';
-    }
+    final title = ref.watch(tabTitleProvider(tab));
 
-    // As basis marks the workspaces: the one showing bright and semibold,
-    // the one beside it in chalk, the rest dim.
+    // The one showing in the text's colour, with a line under it, the one
+    // beside it in chalk, the rest dim.
     final colour = showing
         ? Chalk.bright
         : beside
@@ -462,7 +395,7 @@ class _TabTitle extends ConsumerWidget {
         : Chalk.dim;
     // One line, cut short where there is not room for it all: the
     // numeral first, then as much of the title as fits.
-    return Text.rich(
+    final words = Text.rich(
       TextSpan(
         children: <InlineSpan>[
           TextSpan(text: romanNumeral(number)),
@@ -470,7 +403,7 @@ class _TabTitle extends ConsumerWidget {
           TextSpan(
             text: title,
             style: TextStyle(
-              fontStyle: pageId == null && !tab.chat
+              fontStyle: tab.pageId == null && !tab.chat
                   ? FontStyle.italic
                   : FontStyle.normal,
             ),
@@ -481,15 +414,27 @@ class _TabTitle extends ConsumerWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: Lettering.small,
+        height: Lettering.smallHeight,
         fontWeight: showing ? FontWeight.w600 : FontWeight.w400,
         color: colour,
       ),
     );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: showing ? Chalk.bright : Colors.transparent,
+            width: 2,
+          ),
+        ),
+      ),
+      child: words,
+    );
   }
 }
 
-/// [number] as a small roman numeral — i, ii, iii, iv — as basis numbers
-/// workspaces and the chapters of a table of contents are numbered.
+/// [number] as a small roman numeral — i, ii, iii, iv — as workspaces and
+/// tabs are numbered, and the chapters of a table of contents.
 String romanNumeral(int number) {
   if (number <= 0) return '$number';
   const values = <(int, String)>[

@@ -134,7 +134,7 @@ extension _Menu on TextBoxEditorState {
             widget.onOpenFile == null ? null : () => widget.onOpenFile!(file),
           ),
           MenuCommand(
-            'Save a copy…',
+            'Save a copy …',
             widget.onSaveFile == null ? null : () => widget.onSaveFile!(file),
           ),
         ]

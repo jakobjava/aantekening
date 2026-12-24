@@ -392,7 +392,6 @@ extension _View on TextBoxEditorState {
                     caret.block == index
                 ? caret.offset
                 : null,
-            caretVisible: _blink.visible,
             caretColor: paint.caretColor,
             caretWidth: paint.caretWidth,
             caretHeight:
@@ -410,7 +409,6 @@ extension _View on TextBoxEditorState {
       view: view,
       decoration: _decorationFor(index, view, focused),
       paint: paint,
-      caretVisible: _blink.visible,
       child: RichText(
         text: view.span(
           base: base,

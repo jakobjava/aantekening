@@ -8,14 +8,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../look/chalk.dart';
 
-/// What the keys do just now, and the colour each is named in (ADR 61):
-/// normal in the chalk, insert green, select yellow, draw pink.
+/// What the keys do just now, and the colour each is named in: normal in
+/// the text's, insert green, select yellow, draw pink.
 enum EditorMode {
   /// Moving about the page and from page to page, every letter a command.
-  normal('Normal', Chalk.chalk, PaperChalk.ink),
+  normal('Normal', Chalk.bright, PaperChalk.ink),
 
   /// Typing in a text box: the keys type.
-  insert('Insert', Chalk.green, PaperChalk.added),
+  insert('Insert', Chalk.green, PaperChalk.green),
 
   /// Drawing with the pen, the highlighter, shapes or the eraser.
   draw('Draw', Chalk.pink, PaperChalk.pink),

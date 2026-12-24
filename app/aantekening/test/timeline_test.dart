@@ -48,9 +48,9 @@ void main() {
 
     test('a row says the time under a day, the day under a month', () {
       final date = DateTime(2026, 11, 3, 9, 5);
-      expect(timelineWhen(date, 'Today', hours24: true), '09:05');
-      expect(timelineWhen(date, 'Monday', hours24: false), '9:05 AM');
-      expect(timelineWhen(date, 'November 2026', hours24: true), 'Tue 3');
+      expect(timelineWhen(date, 'Today'), '09:05');
+      expect(timelineWhen(date, 'Monday'), '09:05');
+      expect(timelineWhen(date, 'November 2026'), 'Tue 3');
     });
   });
 
@@ -208,7 +208,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(GraphPanel), findsNothing);
       expect(find.byType(RecentList), findsOneWidget, reason: 'beside it');
-      expect(find.widgetWithText(SmallCaps, 'contents'), findsOneWidget);
+      expect(find.widgetWithText(SmallCaps, 'Contents'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();

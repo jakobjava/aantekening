@@ -1,7 +1,9 @@
 # 61. The chalk look
 
 **Status:** accepted; supersedes ADR 40's glass, accent and motion, and
-ADR 24's icons; the layout of ADR 40 is left to a later ADR
+ADR 24's icons; the layout of ADR 40 is left to a later ADR. Its colours and
+measures, and where the status line lies, revised by ADR 66: what they are is
+now written down for every app at once
 
 ## Context
 

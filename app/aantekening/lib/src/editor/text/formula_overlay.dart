@@ -289,9 +289,9 @@ class RenderFormulaLayer extends RenderProxyBox {
     );
   }
 
-  /// Draws the field the source is typed in, with the caret in it if
-  /// [caretShows], onto [canvas] in this layer's units.
-  void paintField(Canvas canvas, {required bool caretShows}) {
+  /// Draws the field the source is typed in, with the caret in it, onto
+  /// [canvas] in this layer's units.
+  void paintField(Canvas canvas) {
     final formula = _formula;
     if (formula == null || !attached) return;
     final outline = _blockPaint.formulaOutline;
@@ -356,7 +356,7 @@ class RenderFormulaLayer extends RenderProxyBox {
     if (stroke != null) canvas.drawRRect(field, stroke);
 
     final caret = formula.caret;
-    if (caret != null && caretShows) {
+    if (caret != null) {
       final rect = sourceCaretRect(caret);
       if (rect != null) {
         canvas.drawRect(rect, Paint()..color = _blockPaint.caretColor);
@@ -370,16 +370,10 @@ class RenderFormulaLayer extends RenderProxyBox {
 /// everything else on the page, the frame and handles round the box
 /// included. It takes the presses that land on it.
 class FormulaFieldPainter extends CustomPainter {
-  FormulaFieldPainter({
-    required this.layer,
-    required this.caretVisible,
-    required Listenable changes,
-  }) : super(repaint: Listenable.merge(<Listenable>[changes, caretVisible]));
+  FormulaFieldPainter({required this.layer, required Listenable changes})
+    : super(repaint: changes);
 
   final GlobalKey layer;
-
-  /// Toggled by the editor to blink the caret without rebuilding anything.
-  final ValueListenable<bool> caretVisible;
 
   RenderFormulaLayer? get _layer {
     final object = layer.currentContext?.findRenderObject();
@@ -387,8 +381,7 @@ class FormulaFieldPainter extends CustomPainter {
   }
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      _layer?.paintField(canvas, caretShows: caretVisible.value);
+  void paint(Canvas canvas, Size size) => _layer?.paintField(canvas);
 
   @override
   bool hitTest(Offset position) =>
@@ -396,5 +389,5 @@ class FormulaFieldPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(FormulaFieldPainter oldDelegate) =>
-      oldDelegate.layer != layer || oldDelegate.caretVisible != caretVisible;
+      oldDelegate.layer != layer;
 }

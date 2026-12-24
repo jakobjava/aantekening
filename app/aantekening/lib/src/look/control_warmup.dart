@@ -61,7 +61,7 @@ class _Controls extends StatelessWidget {
             'it holds, or what to do when it holds nothing yet, and why.',
             textAlign: TextAlign.center,
           ),
-          const TextField(decoration: InputDecoration(hintText: 'Ask…')),
+          const TextField(decoration: InputDecoration(hintText: 'Ask …')),
           FilledButton(onPressed: () {}, child: const Text('Choose')),
           TextButton(onPressed: () {}, child: const Text('Cancel')),
           PillButton('Overview', onPressed: () {}),

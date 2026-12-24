@@ -1,4 +1,4 @@
-/// How the window is laid out: the status line and the page.
+/// How the window is laid out: the page, and what floats over it.
 library;
 
 import 'package:flutter/material.dart';
@@ -9,7 +9,6 @@ import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
 import '../look/tones.dart';
-import '../shell/status_line.dart';
 import 'settings_view.dart';
 
 /// The layout page of the settings.
@@ -23,23 +22,6 @@ class LayoutSettings extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SettingsSection(
-          title: 'Status line',
-          description:
-              'The mode the keys are in, the tabs, and what the page has in '
-              'hand, on one line.',
-          children: <Widget>[
-            SettingRow(
-              label: 'Where it lies',
-              child: ChoiceRow<StatusLinePlace>(
-                choices: StatusLinePlace.values,
-                selected: ref.watch(statusLinePlaceProvider),
-                labelOf: (place) => place.label,
-                onSelected: ref.read(statusLinePlaceProvider.notifier).place,
-              ),
-            ),
-          ],
-        ),
         SettingsSection(
           title: 'Page',
           children: <Widget>[

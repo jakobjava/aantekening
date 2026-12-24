@@ -2,13 +2,13 @@
 
 ## Finding your way
 
-The window is the page, and a bar of the board along its top — or its
-foot, as **Settings → Layout** chooses — the whole width of the window, the
-page beside it: the **status line**. It names
-the mode the keys are in, in small capitals of its colour, and the tabs,
-numbered i, ii, iii as the desktop numbers its workspaces, the one showing
-bright, the one beside it in a split window in chalk, the others dim; then
-the pen in hand, a save under way and the zoom. Nothing else is shown until
+The window is the page, and a bar along its foot, the whole width of the
+window: the **status line**. It names the mode the keys are in, in small
+capitals of its colour, and the tabs, numbered i, ii, iii as the desktop
+numbers its workspaces, the one showing with a line under it, the others
+dim; then the pen in hand, a save under way and the zoom. The desktop lists
+the window by what is open in it, *Golven – aantekening*, and marks it when
+an agent has finished, or asks something, while you are elsewhere. Nothing else is shown until
 it is asked for.
 
 **Space** — Ctrl+Space while typing, or a right-click — opens the **menu**
@@ -32,8 +32,11 @@ As in vim, what a key does depends on the mode:
 | --- | --- | --- |
 | **Normal** | Esc | h j k l, or the arrows, go from thing to thing on the page, keeping to a line or a column; f puts a label on everything in view, to jump to by typing it; i or Enter types in the box picked, or a new one; o in a new box below; `$` a formula; x deletes, y copies, p pastes, u undoes, U redoes; s draws the ink picked another way; m moves what is picked (h j k l or the arrows a step, H J K L ten); gg the top, G the foot; J K the next and previous page; H L back and forward; / search; : commands; Esc lets go of what is picked and what is searched for |
 | **Insert** | i, or a click in text | Typing, as anywhere; Esc goes back to normal |
-| **Draw** | d | p pen, h highlighter, e eraser, s shapes, l lasso; 1–9 the palette's colours; [ and ] thinner and thicker; c any colour; - the line whole, dashed or dotted; f what shapes are filled with, o how strongly |
+| **Draw** | d | p pen, h highlighter, e eraser, s shapes, l lasso; 1–9 the palette's colours; `,` and `.` (or [ and ]) thinner and thicker; c any colour; - the line whole, dashed or dotted; f what shapes are filled with, o how strongly |
 | **Select** | v | The lasso; h j k l (or the arrows), and f, pick what is that way, or labelled, as well; d deletes, y copies, c cuts, m moves, a picks everything; s draws the ink picked another way |
+
+A number before a key that moves says how many times: **3j** goes three
+things down, on the page and in every list.
 
 **?** shows the keys of the mode the page is in. A pause in the middle of
 keys — after g, say — shows what can follow; typed on, nothing is shown.
@@ -70,18 +73,18 @@ all of it — pages, files and chats.
 notebooks, the sections of the one the cursor is on and the pages of the
 section, in three columns, as a file manager has them. It opens on the page
 open; j and k (or the arrows) move up and down a column, h and l go between
-columns, g and G to the first and the last, z folds away the subsections or
+columns, gg and G to the first and the last, z folds away the subsections or
 subpages beneath a row or unfolds them, and Enter opens a page — or goes into
 a notebook or a section. t opens the page in a new tab, v in the split
 beside the page showing and s beneath it, as the library's do. In a column, n makes a
-new notebook, section or page, N a subsection or a subpage, r renames, d
-deletes, x, y and p cut, copy and paste, and Space (or a right-click) shows
+new notebook, section or page, N a subsection or a subpage, r renames, dd
+deletes, u puts back what was deleted last, x, yy and p cut, copy and paste, and Space (or a right-click) shows
 everything else that can be done to the row. J and K move a notebook,
 section or page down and up, as dragging it above or below another with the
 mouse or a pen does. A page dragged onto a section moves there, with its
 subpages, and a tab that has it open finds it there; held a moment over
 another notebook, the page shows that notebook's sections to be dropped into,
-and over a folded section, its subsections. **o** orders the notebooks, the sections or the pages:
+and over a folded section, its subsections. **O** orders the notebooks, the sections or the pages:
 by when they were made, when they last changed or by name, either way round
 — or as you arranged them; moving one in a list ordered otherwise keeps the list as it
 is shown, as arranged from then on. b opens the bin, Tab gives way to
@@ -101,8 +104,8 @@ opened from it.
 On the left are the **contents**: the notebook, then its sections
 numbered i, ii, iii as a book's chapters, each with how many pages, files
 and chats it holds. **l** unfolds a section, **h** folds it, **j** and **k**
-go down and up, **g** and **G** to the first and the last. **[** and **]**
-go to the notebook before and after, as does a click in the line of
+go down and up, **gg** and **G** to the first and the last. **H** and **L**
+(or [ and ]) go to the notebook before and after, as does a click in the line of
 notebooks above the contents; **-** goes up to all of them, where Enter
 goes into one. An unfolded section lists
 its **pages**, its **files**, and the **chats that worked here** — those
@@ -111,7 +114,7 @@ that read, made or changed something in it — with what each did: *read 2
 come last; above the notebooks, the chats that touched none. **c** on a
 page shows the chats about it beneath it.
 
-**Enter** opens what the cursor is on in the tab, which shows it from then
+**Enter**, or **o**, opens what the cursor is on in the tab, which shows it from then
 on — a page; a file in the program for it; a chat in the chat, beside the
 page. **v** opens a page in the split beside, the library staying, **s**
 beneath it, and **t** in a new tab; **a** goes on with a chat in its
@@ -120,18 +123,19 @@ agent's own app. **Esc** (or Ctrl+O) gives the tab its page back.
 What the cursor is on is changed with the picker's keys. **n** makes
 another of its kind — a notebook among the notebooks, a section beside
 the section, a page in the section of the page, file or chat — and **N**
-one beneath it, a subsection or a subpage. **r** renames, **d** deletes, **x**,
-**y** and **p** cut, copy and paste, **J** and **K** move it down and up
-among its own, **o** chooses how its list is ordered, and **z** folds or
+one beneath it, a subsection or a subpage. **r** renames, **dd** deletes and **u**
+puts back what was deleted last, **x**, **yy** and **p** cut, copy and paste, **J** and **K** move it down and up
+among its own, **O** chooses how its list is ordered, and **z** folds or
 unfolds it, as **h** and **l** do. Space, or a right-click, shows the rest
 that can be done to it; b opens the bin.
 
 **/** narrows the contents and the recent list to what has the words
 typed, in its name or, for pages, files and chats, its text — the
-sections holding it unfold; Enter keeps the words, Esc lets them go.
-**1** to **4**, or a click along the top, narrows them to all, pages,
-files or chats. **Tab** goes from the contents to the recent list, to
-the **graph** of everything and back; Ctrl+Shift+G opens the library on
+sections holding it unfold; Enter or Esc goes back to the list, the words
+kept, and Esc once more lets them go.
+**f**, or a click along the top, narrows them to pages, files or chats, or
+shows everything. **Tab** (or `}`) goes from the contents to the recent list, to
+the **graph** of everything and round again, Shift+Tab (or `{`) back; Ctrl+Shift+G opens the library on
 the graph. A line along the foot says what the cursor is on and its keys,
 and ? shows them all.
 
@@ -139,7 +143,7 @@ and ? shows them all.
 
 A page can be given **tags** — *exam*, *lab*, *homework* — a word or a few
 each, beside its date rather than in its text. Click **+ Tag** after the
-date and time beneath the title, or **Space #**, or **Tags…** in a page's
+date and time beneath the title, or **Space #**, or **Tags …** in a page's
 right-click menu: type a tag and Enter (or a comma), and Tab takes the tag
 offered first of those there are as you type; what is still typed when
 the dialog closes is added too. Backspace on an empty line takes the
@@ -200,20 +204,28 @@ a double-click on its top edge puts it back, and **Settings → Layout → Panes
 puts back any or all of them. A menu made narrower sets its keys out in fewer
 columns.
 
-### The chalk look
+### Typing in a field
 
-The app is set as the sway desktop is (ADR 61): the board `#1d1f1e` around
-the page, the chalk on it, and a few colours each with one job — green for
-insert mode and what an agent added, yellow for select mode and what is to
-be looked at, pink for draw mode, red for what went wrong or an agent
-removed, blue for places, teal for links and tags. Every word is set in
-Libertinus Serif, headings in spaced small capitals over a hairline rule,
-figures old-style in running text and lining where they are compared. What
-floats over the page — the status line, the menu, the picker, the search
-line — is solid board within a hairline rule: square, casting no shadow.
-Nothing settles, fades or glides: things are there at once, and gone at
-once. What is picked or showing is raised and bright. Pages stay white
-paper; on them the same colours are made dark enough to read.
+In every field — the search line, Go to, a name — **Ctrl+W** takes back a
+word and **Ctrl+U** everything before the caret, **Ctrl+A** goes to the start
+and **Ctrl+E** to the end, and **Ctrl+N** and **Ctrl+P**, or the arrows, go
+down and up what is listed beneath it. In a text box on the page Ctrl+W does
+the same, and the others keep to what a word processor does: Ctrl+A selects
+everything, Ctrl+U underlines, Ctrl+E is code.
+
+### The look
+
+The app looks as every app of its maker does, and as their desktop does: what
+that is, and why, is written down once for all of them, in
+[grondwet](https://github.com/jakobjava/grondwet) (ADR 66). A dark board lies
+round the page, with bright text on it, and a few colours each with one job —
+green for insert mode and what an agent added, yellow for select mode and
+what is to be looked at, pink for draw mode, red for what went wrong or an
+agent removed, blue for places, teal for links and tags. Headings are small
+capitals over a line; what opens something more is in italics and ends in
+"…"; what is picked lies on a raised band. Nothing fades or moves by itself.
+Pages stay white paper; on them the same colours are made dark enough to
+read.
 
 The menu and the picker still open in the same place each time, and grow
 to fit more without shrinking back as they show less. **Settings →
@@ -540,7 +552,7 @@ bold, italic and links as text, `$…$` as formulas in the line, and `\[…\]`,
 `$$…$$` and the display environments as formulas on lines of their own,
 centred, and TikZ pictures, with the styles the document sets for them.
 Commands the LaTeX defines are written out where they are used.
-**Settings → Files → Import → LaTeX** (or **Import notes…** in the command
+**Settings → Files → Import → LaTeX** (or **Import notes …** in the command
 palette) does the same with `.tex` files, each a page of the section open.
 
 A formula brought in this way stays LaTeX: it opens as LaTeX whichever
@@ -726,12 +738,12 @@ Lernskript as a page of HTML. They follow the pages in the picker, after
 a thin line, each with its kind — and who made it, if an agent did — and
 are ordered as pages are, in an order of their own (**o** with the cursor
 on one). Drop files from the file manager onto the pages column, or
-choose **Add files…** on a section's menu; each is copied into the
+choose **Add files …** on a section's menu; each is copied into the
 notes, so it syncs, and is there on every computer.
 Enter, or a click, opens one with the program your computer opens its
 kind with — a page of HTML in your browser; nothing that would run as a
 program is opened. Its menu saves a copy elsewhere, replaces it — what it
-held is kept, with **What it held before…** to take it back — opens **The
+held is kept, with **What it held before …** to take it back — opens **The
 chat that made it**, and cuts, copies, renames and deletes it as a page.
 The last five things a file held are kept, and the last that was yours
 however often an agent replaced it since. Search finds files by their
@@ -823,16 +835,17 @@ computer set to send only and the phone (as BasicSync, from F-Droid) to receive
 only. The first time, the app asks to be allowed to read the phone's files,
 and finds the notes by itself.
 
-* One finger scrolls the page, two zoom it. A double tap on a text box, a
-  picture or a PDF page makes it as wide as the screen, and another goes back
-  to the whole page. Each page opens again where you left it.
+* One finger scrolls the page, two zoom it. Each page opens again where you
+  left it.
 * A tap opens a link or an attached file. A long press on a text box or a PDF
   page shows its words, to pick from and copy.
-* The line at the foot goes away as you scroll down, and comes back as you
-  scroll up or tap the paper. **library** is the notebooks and what is in
-  them, chats and files among it, with what happened lately under **recent**;
-  **search** looks in all of it; **contents** lists the page's headings and
-  PDF pages, to go to.
+* The words along the foot go to each part. **library** is the notebooks and
+  what is in them, chats and files among it; **recent** is what happened
+  lately; **search** looks in all of it; **contents** lists the page's
+  headings and PDF pages, to go to, and beneath them **Fit it to the width**
+  and **Copy the words in view …**. Elsewhere the last word is **page**, back
+  to the page read last. Android's back goes back a step at a time.
+* On a tablet the library stands beside the page.
 * Chats kept with the notes can be read. Going on with one is for the
   computer.
 
@@ -841,7 +854,7 @@ To see it on a computer, start the app with `AANTEKENING_READING=1`, and
 
 ## Saving as a PDF
 
-**Save as PDF…**, in the menu of a notebook, section or page, saves it as
+**Save as PDF …**, in the menu of a notebook, section or page, saves it as
 one PDF, to read, print or hand in. It is also in **Settings → Files**, and
 in the command palette for the page that is open. Its pages come in the order
 the panes list them, each with its title and date at the top, and a

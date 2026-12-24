@@ -11,10 +11,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../commands/typing_keys.dart';
 import '../files/section_files.dart';
 import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
+import '../look/fields.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
 import '../modes/key_catch.dart';
@@ -79,12 +81,12 @@ class SearchLine extends ConsumerStatefulWidget {
     return BoxConstraints(
       minWidth: width,
       maxWidth: width,
-      maxHeight: height + 1 + _listed * _HitRow.height + 10,
+      maxHeight: height + 1 + _listed * _HitRow.height + 16,
     );
   }
 
-  /// How tall the line typed in is: the least the search line is.
-  static const double height = 44;
+  /// How tall it is with nothing found: the heading, and the line typed in.
+  static const double height = 12 + 36 + TypeLine.height + 8;
 
   @override
   ConsumerState<SearchLine> createState() => _SearchLineState();
@@ -172,7 +174,7 @@ class _SearchLineState extends ConsumerState<SearchLine> {
     final count = !searching || results == null
         ? ''
         : switch (results.length) {
-            0 => 'No matches',
+            0 => 'nothing found',
             1 => '1 page',
             final pages => '${showing + 1} of $pages',
           };
@@ -181,66 +183,48 @@ class _SearchLineState extends ConsumerState<SearchLine> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          SizedBox(
-            height: SearchLine.height,
-            child: Row(
-              children: <Widget>[
-                const SizedBox(width: 16),
-                Text(
-                  '/',
-                  style: TextStyle(
-                    fontSize: Lettering.body,
-                    fontWeight: FontWeight.w700,
-                    color: tones.emphasis,
-                  ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Heading('Search', aside: count),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: CallbackShortcuts(
+              bindings: <ShortcutActivator, VoidCallback>{
+                const SingleActivator(LogicalKeyboardKey.enter): () =>
+                    _close(keep: true),
+                const SingleActivator(LogicalKeyboardKey.escape): () =>
+                    _close(keep: false),
+                const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                    _session.step(1),
+                const SingleActivator(LogicalKeyboardKey.tab): () =>
+                    _session.step(1),
+                const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                    _session.step(-1),
+                const SingleActivator(
+                  LogicalKeyboardKey.tab,
+                  shift: true,
+                ): () =>
+                    _session.step(-1),
+              },
+              child: RowsBeneath(
+                onStep: _session.step,
+                child: TypeLine(
+                  label: 'Search all notes',
+                  controller: _query,
+                  focusNode: _field,
+                  onChanged: _changed,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: CallbackShortcuts(
-                    bindings: <ShortcutActivator, VoidCallback>{
-                      const SingleActivator(LogicalKeyboardKey.enter): () =>
-                          _close(keep: true),
-                      const SingleActivator(LogicalKeyboardKey.escape): () =>
-                          _close(keep: false),
-                      const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-                          _session.step(1),
-                      const SingleActivator(LogicalKeyboardKey.tab): () =>
-                          _session.step(1),
-                      const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-                          _session.step(-1),
-                      const SingleActivator(
-                        LogicalKeyboardKey.tab,
-                        shift: true,
-                      ): () =>
-                          _session.step(-1),
-                    },
-                    child: TextField(
-                      controller: _query,
-                      focusNode: _field,
-                      style: const TextStyle(fontSize: Lettering.body),
-                      decoration: const InputDecoration(
-                        hintText: 'Search all notes',
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      onChanged: _changed,
-                    ),
-                  ),
-                ),
-                KeyHint(count),
-                const SizedBox(width: 16),
-              ],
+              ),
             ),
           ),
           if (hits.isNotEmpty) ...<Widget>[
-            Divider(height: 1, color: tones.glassRim),
+            Divider(height: 1, color: tones.line),
             Flexible(
               child: CursorList(
                 cursor: showing,
                 shrinkWrap: true,
-                padding: const EdgeInsets.all(5),
+                padding: const EdgeInsets.all(8),
                 itemCount: hits.length,
                 itemExtent: _HitRow.height,
                 itemBuilder: (context, index) => _HitRow(
@@ -254,7 +238,7 @@ class _SearchLineState extends ConsumerState<SearchLine> {
           // The files found, each opened with a click: not stepped
           // through, as opening one opens another program.
           if (files.isNotEmpty) ...<Widget>[
-            Divider(height: 1, color: tones.glassRim),
+            Divider(height: 1, color: tones.line),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 12, 6),
               child: Wrap(
@@ -301,20 +285,20 @@ class _HitRow extends StatelessWidget {
   final bool current;
   final VoidCallback onTap;
 
-  static const double height = 54;
+  static const double height = RowTile.twoLines;
 
   @override
   Widget build(BuildContext context) => RowTile(
     selected: current,
     onTap: onTap,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     title: Text(pageTitleOrPlaceholder(hit.title)),
     subtitle: Text.rich(highlightedSnippet(hit.snippet, context.tones)),
   );
 }
 
-/// Converts a snippet's marker characters into spans, the words found in
-/// the accent.
+/// Converts a snippet's marker characters into spans, the words found as
+/// board on yellow.
 ///
 /// SQLite marks the matched terms with two control characters chosen because
 /// they cannot occur in a note, so a page containing markup cannot fake a
@@ -341,7 +325,10 @@ TextSpan highlightedSnippet(String snippet, Tones tones) {
     children.add(
       TextSpan(
         text: snippet.substring(start + 1, end),
-        style: TextStyle(color: tones.emphasis, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          color: Chalk.board,
+          backgroundColor: Chalk.yellow,
+        ),
       ),
     );
     index = end + 1;

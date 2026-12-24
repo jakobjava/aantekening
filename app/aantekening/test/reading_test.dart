@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
 import 'package:aantekening/src/files/notes_location.dart';
+import 'package:aantekening/src/look/motion.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
@@ -183,7 +184,7 @@ void main() {
           ),
           preferencesProvider.overrideWith((ref) async => preferences),
         ],
-        child: MaterialApp(theme: AppTheme.chalk(), home: const ReadingShell()),
+        child: MaterialApp(theme: AppTheme.phone(), home: const ReadingShell()),
       ),
     );
     // The looking is done on an isolate of its own, in real time.
@@ -314,7 +315,7 @@ void main() {
                   ? const SizedBox()
                   : MaterialApp(
                       debugShowCheckedModeBanner: false,
-                      theme: AppTheme.chalk(),
+                      theme: AppTheme.phone(),
                       home: const ReadingShell(),
                     ),
             ),
@@ -452,33 +453,64 @@ void main() {
       await tester.dragFrom(const Offset(200, 300), const Offset(0, 300));
       await tester.pumpAndSettle();
       expect(find.text('contents'), findsOneWidget);
-      // Put away by a tap on a page too short to scroll, it is pulled back.
+      // Put away by a tap on a page too short to scroll, it comes back by
+      // another.
       await tester.tapAt(const Offset(300, 600));
       await tester.pumpAndSettle();
       expect(find.text('contents'), findsNothing);
-      await tester.dragFrom(const Offset(200, 300), const Offset(0, 300));
+      await tester.tapAt(const Offset(300, 600));
       await tester.pumpAndSettle();
       expect(find.text('contents'), findsOneWidget);
     });
 
-    testWidgets('a double tap fits a box to the screen, another goes back', (
+    testWidgets('zoomed in, a tap fits the page to the width again', (
       tester,
     ) async {
       await open(tester, page: forces);
       final view = reader(tester).controller;
       final before = view.viewport.zoom;
-      Future<void> twice() async {
-        final at = view.viewport.toScreen(const Offset(300, 135));
-        await tester.tapAt(at);
-        await tester.pump(const Duration(milliseconds: 80));
-        await tester.tapAt(at);
-        await tester.pump(const Duration(seconds: 1));
-      }
-
-      await twice();
-      expect(view.viewport.zoom, closeTo(412 / 516, 0.02));
-      await twice();
+      view.zoomBy(2, const Offset(200, 300));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('contents'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fit it to the width'));
+      await tester.pumpAndSettle();
       expect(view.viewport.zoom, closeTo(before, 0.001));
+    });
+
+    testWidgets('what a long press copies can be reached by tapping', (
+      tester,
+    ) async {
+      await open(tester, page: forces);
+      await tester.tap(find.text('contents'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy the words in view …'));
+      await tester.pumpAndSettle();
+      expect(find.text('Newton and his apple'), findsOneWidget);
+      expect(find.text('Copy it all'), findsOneWidget);
+    });
+
+    testWidgets('what is said stays until something else is done', (
+      tester,
+    ) async {
+      await open(tester, page: forces);
+      tester.element(find.byType(PageReader)).say('The link leads nowhere');
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 1));
+      expect(find.text('The link leads nowhere'), findsOneWidget);
+      await tester.tapAt(const Offset(300, 600));
+      await tester.pumpAndSettle();
+      expect(find.text('The link leads nowhere'), findsNothing);
+    });
+
+    testWidgets('a tablet shows the library beside the page', (tester) async {
+      await open(tester, page: waves, size: const Size(1000, 800));
+      expect(find.byType(ReadingNotebookView), findsOneWidget);
+      expect(tester.getSize(find.byType(PageReader)).width, 1000 - 361);
+      await tester.tap(find.text('recent'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReadingRecentView), findsOneWidget);
+      expect(find.byType(PageReader), findsOneWidget);
     });
 
     testWidgets('a page is found again where it was left, however wide the '
@@ -492,7 +524,7 @@ void main() {
       await tester.tap(find.text('library'));
       await tester.pumpAndSettle();
       expect(find.byType(PageReader), findsNothing);
-      await tester.tap(find.text('Waves').last);
+      await tester.tap(find.text('page'));
       await tester.pumpAndSettle();
       final again = reader(tester).controller.viewport;
       expect(again.origin.dy, closeTo(left.origin.dy, 1));

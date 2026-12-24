@@ -97,7 +97,6 @@ extension _Gestures on _InfiniteCanvasState {
     // finger started is abandoned rather than finished.
     if (_action == _PointerAction.draw) _controller.cancelStroke();
     _longPress?.cancel();
-    _readTap = null;
     _action = _PointerAction.pinch;
     _activePointer = null;
     _marquee.value = null;
@@ -121,7 +120,7 @@ extension _Gestures on _InfiniteCanvasState {
     final beforeSpan = (before[0] - before[1]).distance;
     final afterSpan = (after[0] - after[1]).distance;
 
-    _controller.stretchBy(afterCenter - beforeCenter);
+    _controller.panBy(afterCenter - beforeCenter);
     if (beforeSpan > 0 && afterSpan > 0) {
       var factor = afterSpan / beforeSpan;
       if (widget.reading?.minZoom case final least?) {
@@ -130,12 +129,12 @@ extension _Gestures on _InfiniteCanvasState {
           math.min(1, least / _controller.viewport.zoom),
         );
       }
-      _controller.stretchZoomBy(factor, afterCenter);
+      _controller.zoomBy(factor, afterCenter);
     }
   }
 
   void _onPointerSignal(PointerSignalEvent event) {
-    _motion.brake();
+    _motion.stop();
     switch (event) {
       // Turned over something on the page that scrolls, or over what lies
       // over it, the wheel is that one's, which asks for it first.
@@ -154,23 +153,25 @@ extension _Gestures on _InfiniteCanvasState {
   /// The wheel turned, or two fingers moved on a touchpad, over the page.
   void _onScroll(PointerScrollEvent event) {
     if (_isZoomModifierPressed) {
-      // Glided through, notch or not: a zoom at every event would lay the
-      // page out again at every one.
-      _motion.glideZoom(
+      // At once, the page scaled as it is laid out: laid out again at every
+      // notch, it could not keep up with a wheel turned quickly.
+      _wheelZooming?.cancel();
+      _wheelZooming = Timer(_InfiniteCanvasState._wheelRest, () {
+        _wheelZooming = null;
+        _syncZooming();
+      });
+      _syncZooming();
+      _controller.zoomBy(
         TrackpadGesture.scrollZoom(event.scrollDelta.dy),
         event.localPosition,
       );
-      _syncZooming();
       return;
     }
-    final pan = -(HardwareKeyboard.instance.isShiftPressed
-        ? Offset(event.scrollDelta.dy, 0)
-        : event.scrollDelta);
-    if (pan.distance >= TrackpadGesture.notch) {
-      _motion.glide(pan);
-    } else {
-      _controller.panBy(pan);
-    }
+    _controller.panBy(
+      -(HardwareKeyboard.instance.isShiftPressed
+          ? Offset(event.scrollDelta.dy, 0)
+          : event.scrollDelta),
+    );
   }
 
   /// Fingers put down on the touchpad, before they move: they catch the
@@ -183,7 +184,6 @@ extension _Gestures on _InfiniteCanvasState {
         _motion.stop();
       case TouchpadFingers.lifted:
         _caught = Offset.zero;
-        _motion.settle();
       case TouchpadFingers.moving:
         break;
     }
@@ -244,10 +244,10 @@ extension _Gestures on _InfiniteCanvasState {
     if (scale != 1) {
       gesture.zoomed = true;
       _syncZooming();
-      _controller.stretchZoomBy(scale, focus);
+      _controller.zoomBy(scale, focus);
     }
     if (pan != Offset.zero && !zooming) {
-      _controller.stretchBy(pan);
+      _controller.panBy(pan);
       gesture.record(event.timeStamp, pan);
     }
   }

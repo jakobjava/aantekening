@@ -28,9 +28,9 @@ extension _Actions on _LibraryPaneState {
       showCommandMenu(context, <List<MenuCommand>>[
         <MenuCommand>[
           MenuCommand('Show its pages', () => _showTag(tag)),
-          MenuCommand('Rename the tag…', () => unawaited(_renameTag(tag))),
+          MenuCommand('Rename the tag …', () => unawaited(_renameTag(tag))),
           MenuCommand(
-            'Take the tag off every page…',
+            'Take the tag off every page …',
             () => unawaited(_removeTag(tag)),
           ),
         ],

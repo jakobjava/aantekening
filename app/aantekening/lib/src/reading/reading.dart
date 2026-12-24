@@ -23,11 +23,19 @@ final readingProvider = Provider<bool>(
 @immutable
 sealed class ReadingPlace {
   const ReadingPlace();
+
+  /// Whether it is something read, rather than a way to it.
+  bool get isRead => this is ReadingPage || this is ReadingChat;
 }
 
-/// Every notebook, and what happened lately in them.
+/// Every notebook.
 final class ReadingShelf extends ReadingPlace {
   const ReadingShelf();
+}
+
+/// What happened lately in the notebooks.
+final class ReadingRecent extends ReadingPlace {
+  const ReadingRecent();
 }
 
 /// The contents of notebook [id].

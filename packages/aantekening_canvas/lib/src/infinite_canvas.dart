@@ -66,25 +66,18 @@ class CanvasHeader {
 ///
 /// One finger — or a mouse or a pen held down — scrolls it wherever it
 /// lands, keeping to up and down, or across, unless it goes plainly aslant;
-/// two zoom it. A tap, a double tap and a long press are the host's.
+/// two zoom it. A tap and a long press are the host's.
 @immutable
 class CanvasReading {
   const CanvasReading({
     this.onTap,
-    this.onDoubleTap,
     this.onLongPress,
     this.onZooming,
     this.minZoom = CanvasViewport.minZoom,
   });
 
-  /// A tap, with where it was on the page and on the screen. The first tap
-  /// of a double tap is told as one too: it is not waited to see whether
-  /// another follows.
+  /// A tap, with where it was on the page and on the screen.
   final void Function(Offset page, Offset global)? onTap;
-
-  /// A second tap where the first was, soon after it: with where it was on
-  /// the page.
-  final ValueChanged<Offset>? onDoubleTap;
 
   /// A press held still, with where it is on the page.
   final ValueChanged<Offset>? onLongPress;
@@ -331,24 +324,22 @@ class _InfiniteCanvasState extends State<InfiniteCanvas>
   /// The wait for a press on a page only read to be a long one.
   Timer? _longPress;
 
-  /// When and where a page only read was last tapped, for a double tap.
-  ({Duration at, Offset position})? _readTap;
-
   /// Touch pointers currently down, by pointer id, at their latest position.
   final Map<int, Offset> _touches = <int, Offset>{};
   VelocityTracker? _touchVelocity;
 
   TrackpadGesture? _trackpad;
 
-  late final CanvasMotion _motion = CanvasMotion(
-    () => _controller,
-    this,
-    onZoomed: _syncZooming,
-  );
+  late final CanvasMotion _motion = CanvasMotion(() => _controller, this);
 
-  /// Whether the view is being zoomed — by fingers, or gliding through a
-  /// wheel's zoom — for the page to be scaled as it is laid out meanwhile,
-  /// and laid out for the zoom it comes to once it is done.
+  /// Running while the wheel zooms, and [_wheelRest] on: the wheel does not
+  /// say when it is let go of.
+  Timer? _wheelZooming;
+  static const Duration _wheelRest = Duration(milliseconds: 120);
+
+  /// Whether the view is being zoomed — by fingers, or by the wheel — for
+  /// the page to be scaled as it is laid out meanwhile, and laid out for the
+  /// zoom it comes to once it is done.
   final ValueNotifier<bool> _zooming = ValueNotifier<bool>(false);
 
   /// How fast the view was coasting when a touchpad gesture caught it: a
@@ -415,6 +406,7 @@ class _InfiniteCanvasState extends State<InfiniteCanvas>
     _hoverCursor.dispose();
     _hold?.cancel();
     _longPress?.cancel();
+    _wheelZooming?.cancel();
     _motion.dispose();
     _stopListening(_controller);
     _inkAhead.dispose();

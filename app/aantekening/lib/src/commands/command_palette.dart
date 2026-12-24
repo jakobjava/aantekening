@@ -33,13 +33,14 @@ Future<void> showCommandPalette(
   choicesFor: (ref, typed) => _isCommands(typed)
       ? _commandChoices(ref, _stripped(typed))
       : _placeChoices(ref, typed.trim()),
-  hintFor: (typed) => _isCommands(typed)
-      ? 'Type a command'
-      : 'Type a page, section or notebook — or > for commands',
+  titleFor: (typed) => _isCommands(typed) ? 'Run a command' : 'Go to',
   keysFor: (typed) => <String>[
     'Up Down  choose',
     if (_isCommands(typed)) 'Enter  run' else 'Enter  open',
-    if (!_isCommands(typed)) 'Ctrl+Enter  open in a new tab',
+    if (!_isCommands(typed)) ...<String>[
+      'Ctrl+Enter  open in a new tab',
+      '>  commands',
+    ],
     'Esc  close',
   ],
 );

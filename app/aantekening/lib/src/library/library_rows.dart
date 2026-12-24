@@ -6,6 +6,7 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../files/section_files.dart';
+import '../look/dates.dart';
 import '../shell/status_line.dart';
 import 'library_contents.dart';
 
@@ -28,10 +29,10 @@ enum LibraryRowKind {
 
 /// What the contents are narrowed to: one kind of thing, or all.
 enum LibraryKinds {
-  all('all'),
-  pages('pages'),
-  files('files'),
-  chats('chats');
+  all('All'),
+  pages('Pages'),
+  files('Files'),
+  chats('Chats');
 
   const LibraryKinds(this.label);
 
@@ -124,11 +125,7 @@ String shortDay(DateTime date, {required DateTime now}) {
   final ago = today.difference(day).inDays;
   if (ago == 0) return 'today';
   if (ago == 1) return 'yesterday';
-  const months = <String>[
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  final dayMonth = '${date.day} ${months[date.month - 1]}';
+  final dayMonth = '${date.day} ${months[date.month - 1].substring(0, 3)}';
   return date.year == now.year ? dayMonth : '$dayMonth ${date.year}';
 }
 
@@ -237,7 +234,7 @@ List<LibraryRow> notebookRows(
     if (!open) continue;
     final inner = each.depth + 1;
     if (pages.isNotEmpty) {
-      rows.add(_heading(section.id, 'pages', inner));
+      rows.add(_heading(section.id, 'Pages', inner));
       for (final (:page, :depth) in pages) {
         final about = <ChatWork>[
           for (final work in each.chats)
@@ -276,7 +273,7 @@ List<LibraryRow> notebookRows(
       }
     }
     if (files.isNotEmpty) {
-      rows.add(_heading(section.id, 'files', inner));
+      rows.add(_heading(section.id, 'Files', inner));
       for (final file in files) {
         rows.add(
           LibraryRow(

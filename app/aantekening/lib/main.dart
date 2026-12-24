@@ -18,6 +18,9 @@ void main() {
       onError: (Object _) {},
     ),
   );
+  // The caret of a field stands still (grondwet 6.4): the framework's one
+  // switch for it.
+  EditableText.debugDeterministicCursor = true;
   installInputTrace();
   listenToTouchpadFingers();
   registerFontLicence();

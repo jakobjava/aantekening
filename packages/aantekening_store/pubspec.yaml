@@ -9,10 +9,15 @@ environment:
 
 dependencies:
   aantekening_core: ^0.1.0
+  # Names a picture or PDF by its contents' sum.
   crypto: ^3.0.7
+  # Marks what never changes, and what only tests may use.
   meta: ^1.16.0
+  # Paths, on every system.
   path: ^1.9.1
+  # The search index.
   sqlite3: ^3.6.0
+  # Packs backups and exports as zip files.
   archive: ^4.3.0
 
 dev_dependencies:

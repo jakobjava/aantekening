@@ -121,7 +121,7 @@ bool get _canChooseFolders =>
 
 TextStyle _note(BuildContext context) => TextStyle(
   fontSize: Lettering.small,
-  height: 1.45,
+  height: Lettering.smallHeight,
   color: context.tones.muted,
 );
 
@@ -244,7 +244,7 @@ class _NotesFolderSectionState extends ConsumerState<_NotesFolderSection> {
         problem ??
         (status == null || status.pending == 0
             ? 'Everything is saved in it.'
-            : 'Saving ${status.pending} changes…');
+            : 'Saving ${status.pending} changes …');
     return SettingsSection(
       title: 'Where your notes are',
       description:
@@ -262,8 +262,7 @@ class _NotesFolderSectionState extends ConsumerState<_NotesFolderSection> {
             state,
             style: TextStyle(
               fontSize: Lettering.small,
-              color: problem == null ? tones.muted : tones.text,
-              fontWeight: problem == null ? null : FontWeight.w600,
+              color: problem == null ? tones.muted : Chalk.red,
             ),
           ),
         ),
@@ -275,9 +274,9 @@ class _NotesFolderSectionState extends ConsumerState<_NotesFolderSection> {
             children: <Widget>[
               OutlinedButton(
                 onPressed: _moving ? null : _choose,
-                child: const Text('Keep notes in another folder…'),
+                child: const Text('Keep notes in another folder …'),
               ),
-              if (_moving) const Busy(width: 48),
+              if (_moving) const Working('moving the notes'),
             ],
           ),
       ],
@@ -347,7 +346,7 @@ class _BackupsSection extends ConsumerWidget {
                     : 'Last backed up ${timeSaid(last.millisecondsSinceEpoch)}.'),
             style: TextStyle(
               fontSize: Lettering.small,
-              color: settings.problem == null ? tones.muted : tones.text,
+              color: settings.problem == null ? tones.muted : Chalk.red,
             ),
           ),
         ),
@@ -363,7 +362,7 @@ class _BackupsSection extends ConsumerWidget {
             if (_canChooseFolders)
               OutlinedButton(
                 onPressed: () => unawaited(chooseFolder()),
-                child: const Text('Back up to another folder…'),
+                child: const Text('Back up to another folder …'),
               ),
             if (settings.folder != null)
               SmallButton(
@@ -374,9 +373,9 @@ class _BackupsSection extends ConsumerWidget {
             if (_canChooseFolders)
               OutlinedButton(
                 onPressed: () => unawaited(_restore(context, ref)),
-                child: const Text('Restore a backup…'),
+                child: const Text('Restore a backup …'),
               ),
-            if (settings.running) const Busy(width: 48),
+            if (settings.running) const Working('backing up'),
           ],
         ),
       ],
@@ -481,7 +480,7 @@ class _ImportSection extends ConsumerWidget {
               const SizedBox(width: 12),
               OutlinedButton(
                 onPressed: () => unawaited(importNotes(context, importer)),
-                child: const Text('Import…'),
+                child: const Text('Import …'),
               ),
             ],
           ),
@@ -516,16 +515,16 @@ class _ExportSection extends ConsumerWidget {
           '.$exportExtension file: to keep, or to import on another computer '
           'exactly as it is — or as a PDF, to read, print or hand in, each '
           'page on paper as it looks. A notebook, section or page’s own menu '
-          'has Export… and Save as PDF… too.',
+          'has Export … and Save as PDF … too.',
       children: <Widget>[
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: <Widget>[
             for (final (label, node) in <(String, TreeNode?)>[
-              ('Export this notebook…', notebook),
-              ('Export this section…', section),
-              ('Export this page…', page),
+              ('Export this notebook …', notebook),
+              ('Export this section …', section),
+              ('Export this page …', page),
             ])
               OutlinedButton(
                 onPressed: node == null
@@ -541,9 +540,9 @@ class _ExportSection extends ConsumerWidget {
           runSpacing: 8,
           children: <Widget>[
             for (final (label, node) in <(String, TreeNode?)>[
-              ('Notebook as a PDF…', notebook),
-              ('Section as a PDF…', section),
-              ('Page as a PDF…', page),
+              ('Notebook as a PDF …', notebook),
+              ('Section as a PDF …', section),
+              ('Page as a PDF …', page),
             ])
               OutlinedButton(
                 onPressed: node == null

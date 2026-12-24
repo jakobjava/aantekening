@@ -90,7 +90,7 @@ void main() {
     await openEditor(tester, store, pageId);
     await rightClick(tester, const Offset(600, 500));
 
-    expect(menuItem('Text'), findsOneWidget);
+    expect(menuItem('Text …'), findsOneWidget);
     expect(enabled(tester, 'Cut'), isFalse);
     expect(enabled(tester, 'Copy'), isFalse);
     expect(enabled(tester, 'Paste'), isTrue);
@@ -553,7 +553,7 @@ void main() {
       tester,
       Offset(box.center.dx, box.top + TextBoxEditor.grabBand / 2),
     );
-    await tester.tap(menuItem('Text'));
+    await tester.tap(menuItem('Text …'));
     await tester.pumpAndSettle();
     await tester.tap(menuItem('Bold'));
     await tester.pumpAndSettle();

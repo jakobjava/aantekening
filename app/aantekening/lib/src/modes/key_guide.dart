@@ -349,21 +349,15 @@ class _GuidePane extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         PaneDragArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 0, 2, 6),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: tones.line)),
+            ),
             child: Row(
               children: <Widget>[
-                Semantics(
-                  header: true,
-                  child: Text(
-                    layer.title,
-                    style: TextStyle(
-                      fontSize: Lettering.body,
-                      fontWeight: FontWeight.w700,
-                      color: tones.text,
-                    ),
-                  ),
-                ),
+                SmallCaps(layer.title),
                 const Spacer(),
                 const SizedBox(width: 16),
                 for (final (index, key) in trail.indexed) ...<Widget>[
@@ -373,7 +367,7 @@ class _GuidePane extends StatelessWidget {
                       child: Mark(
                         MarkShape.chevronRight,
                         size: 8,
-                        color: tones.faint,
+                        color: tones.muted,
                       ),
                     ),
                   KeyCap(key, accented: true),
@@ -389,7 +383,7 @@ class _GuidePane extends StatelessWidget {
       ],
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+      padding: const EdgeInsets.all(8),
       child: sized ? pane : IntrinsicWidth(child: pane),
     );
   }
@@ -399,7 +393,7 @@ class _GuidePane extends StatelessWidget {
 
   /// How much of the window's width is not the guide's columns: its
   /// margin from the window's edges, and its own padding.
-  static const double _margins = 2 * 10 + 2 * 6 + 2;
+  static const double _margins = 2 * 10 + 2 * 8 + 2;
 
   /// How wide a column is, at least, in a guide sized by hand.
   static const double _fitted = 170;
@@ -420,7 +414,7 @@ class _GuidePane extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           for (final (index, column) in columns.indexed) ...<Widget>[
-            if (index > 0) VerticalDivider(width: _gap, color: tones.glassRim),
+            if (index > 0) VerticalDivider(width: _gap, color: tones.line),
             if (fill)
               Expanded(child: _groupsDown(column))
             else
@@ -441,11 +435,21 @@ class _GuidePane extends StatelessWidget {
       for (final (at, group) in groups.indexed) ...<Widget>[
         if (group.title case final title?)
           Padding(
-            padding: EdgeInsets.fromLTRB(6, at == 0 ? 0 : 6, 6, 2),
-            child: SmallCaps(title),
+            padding: EdgeInsets.fromLTRB(8, at == 0 ? 0 : 12, 8, 2),
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              // The groups of a panel, under its one heading.
+              style: const TextStyle(
+                fontSize: Lettering.small,
+                height: Lettering.smallHeight,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           )
         else if (at > 0)
-          const SizedBox(height: 6),
+          const SizedBox(height: Sizes.groupGap),
         for (final action in group.actions)
           KeyGuideRow(action: action, onTap: () => onTake(action)),
       ],
@@ -539,17 +543,17 @@ class KeyGuideRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tones = context.tones;
     final enabled = action.enabled;
-    final opens = action.layer != null;
-    return Opacity(
-      opacity: enabled ? 1 : 0.4,
+    // One pressed twice does what it says: it opens nothing.
+    final opens = action.layer != null && action.written == null;
+    return Semantics(
+      enabled: enabled,
       child: InkWell(
         onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.zero,
         hoverColor: tones.veil,
         child: SizedBox(
-          height: 26,
+          height: Sizes.row,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
               children: <Widget>[
                 // The labels lined up, past caps with longer names.
@@ -557,7 +561,11 @@ class KeyGuideRow extends StatelessWidget {
                   constraints: const BoxConstraints(minWidth: 30),
                   child: Padding(
                     padding: const EdgeInsets.only(right: 6),
-                    child: KeyCap(action.key, accented: opens),
+                    child: KeyCap(
+                      action.written ?? action.key,
+                      enabled: enabled,
+                      accented: opens,
+                    ),
                   ),
                 ),
                 if (action.preview case final preview?) ...<Widget>[
@@ -570,22 +578,24 @@ class KeyGuideRow extends StatelessWidget {
                 ],
                 Expanded(
                   child: Text(
-                    action.label,
+                    // What opens something further says so.
+                    opens && !opensMore(action.label)
+                        ? '${action.label} …'
+                        : action.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: Lettering.small,
-                      fontWeight: opens ? FontWeight.w600 : FontWeight.w400,
-                      color: tones.text,
+                      fontStyle: opens || opensMore(action.label)
+                          ? FontStyle.italic
+                          : FontStyle.normal,
+                      color: enabled ? tones.text : tones.faint,
                     ),
                   ),
                 ),
                 if (action.checked ?? false) ...<Widget>[
                   const SizedBox(width: 6),
-                  Mark(MarkShape.check, size: 11, color: tones.emphasis),
-                ] else if (opens) ...<Widget>[
-                  const SizedBox(width: 6),
-                  Mark(MarkShape.chevronRight, size: 9, color: tones.emphasis),
+                  Mark(MarkShape.check, size: 11, color: tones.text),
                 ],
               ],
             ),
@@ -610,24 +620,16 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tones = context.tones;
     final checked = action.checked ?? false;
-    return Tooltip(
-      message: action.label,
-      waitDuration: const Duration(milliseconds: 600),
-      child: InkWell(
+    return withTooltip(
+      action.label,
+      InkWell(
         onTap: action.enabled ? onTap : null,
-        borderRadius: BorderRadius.zero,
         hoverColor: tones.veil,
         child: Container(
           width: width,
           height: height,
           margin: const EdgeInsets.all(1),
-          decoration: BoxDecoration(
-            color: checked ? tones.lift : null,
-            border: checked
-                ? Border.all(color: tones.emphasis, width: 1.5)
-                : null,
-            borderRadius: BorderRadius.zero,
-          ),
+          decoration: BoxDecoration(color: checked ? tones.lift : null),
           child: Stack(
             children: <Widget>[
               Positioned.fill(
@@ -646,7 +648,7 @@ class _Tile extends StatelessWidget {
                     fontSize: Lettering.small,
                     height: 1,
                     fontFeatures: Lettering.lining,
-                    color: checked ? tones.emphasis : tones.muted,
+                    color: tones.muted,
                   ),
                 ),
               ),

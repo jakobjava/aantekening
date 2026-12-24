@@ -1,6 +1,7 @@
 /// The window for reading the notes, as on a phone (ADR 65): the library, a
-/// page or a chat filling it, and a line along its foot leading to the
-/// others.
+/// page or a chat filling it, and a bar along its foot leading to the others.
+/// Where there is room for two columns, the way to things stands beside what
+/// is read.
 library;
 
 import 'dart:async';
@@ -17,12 +18,11 @@ import '../files/notes_location.dart';
 import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
 import '../look/tones.dart';
 import '../providers.dart';
-import '../shell/library_menu.dart';
 import '../shell/tabs.dart';
 import 'find_notes.dart';
+import 'foot_panel.dart';
 import 'page_outline.dart';
 import 'page_reader.dart';
 import 'reading.dart';
@@ -39,9 +39,18 @@ class _ReadingShellState extends ConsumerState<ReadingShell> {
   final GlobalKey<PageReaderState> _reader = GlobalKey<PageReaderState>();
   late final AppLifecycleListener _lifecycle;
 
-  /// Whether the foot line shows over a page: it goes as the page is
-  /// scrolled down, and comes back as it is scrolled up or tapped.
+  /// Whether the bar shows over a page: it goes as the page is scrolled
+  /// down, and comes back as it is scrolled up or tapped.
   bool _foot = true;
+
+  /// What is said over the bar, until something else is done.
+  final ValueNotifier<String?> _said = ValueNotifier<String?>(null);
+
+  /// From how wide there are two columns, how tall it is then at least — a
+  /// phone on its side has one, to read larger — and how wide the first is.
+  static const double _twoColumns = 840;
+  static const double _tallEnough = 480;
+  static const double _firstColumn = 360;
 
   @override
   void initState() {
@@ -53,6 +62,7 @@ class _ReadingShellState extends ConsumerState<ReadingShell> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _said.dispose();
     super.dispose();
   }
 
@@ -68,19 +78,40 @@ class _ReadingShellState extends ConsumerState<ReadingShell> {
     if (foot != _foot) setState(() => _foot = foot);
   }
 
-  Future<void> _contents(String pageId) async {
+  /// What the page holds, to go to, and what can be done with it.
+  Future<void> _contents() async {
     final reader = _reader.currentState;
     if (reader == null) return;
     final entries = outlineOf(reader.document);
-    if (entries.isEmpty) {
-      context.say('This page has no headings, nor pages of a PDF.');
-      return;
-    }
-    final chosen = await showAppDialog<OutlineEntry>(
+    final chosen = await showFootPanel<void Function(PageReaderState)>(
       context: context,
-      builder: (context) => PanelDialog.bare(child: _Contents(entries)),
+      title: 'Contents',
+      aside: entries.isEmpty ? 'no headings' : '',
+      builder: (context) => <Widget>[
+        SliverList.builder(
+          itemCount: entries.length,
+          itemBuilder: (context, index) => _ContentsRow(entries[index]),
+        ),
+        SliverList.list(
+          children: <Widget>[
+            const ReadingHeading('This page'),
+            for (final (words, act)
+                in <(String, void Function(PageReaderState))>[
+                  ('Fit it to the width', (page) => page.fitWidth()),
+                  (
+                    'Copy the words in view …',
+                    (page) => unawaited(page.copyInView()),
+                  ),
+                ])
+              ReadingRow(
+                title: words,
+                onTap: () => Navigator.of(context).pop(act),
+              ),
+          ],
+        ),
+      ],
     );
-    if (chosen != null) _reader.currentState?.goTo(chosen);
+    if (_reader.currentState case final page?) chosen?.call(page);
   }
 
   @override
@@ -107,83 +138,169 @@ class _ReadingShellState extends ConsumerState<ReadingShell> {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) ref.read(readingPlacesProvider.notifier).back();
       },
-      child: Scaffold(
-        body: SafeArea(
-          child: store.when(
-            loading: () => const Loading(),
-            error: (error, _) => switch (error) {
-              NotesFolderMissing() => const FindNotes(),
-              _ => EmptyMessage(
-                error is NotesInUse
-                    ? 'The notes are being read in another window already.'
-                    : 'The notes could not be opened.',
-                detail: '$error',
-                actions: <Widget>[
-                  PillButton(
-                    'Try again',
-                    lit: true,
-                    onPressed: () => ref.invalidate(storeProvider),
+      child: SaidInPlace(
+        say: (message) => _said.value = message,
+        child: Scaffold(
+          body: SafeArea(
+            child: Listener(
+              onPointerDown: (_) => _said.value = null,
+              child: store.when(
+                loading: () => const Loading(),
+                error: (error, _) => switch (error) {
+                  NotesFolderMissing() => const FindNotes(),
+                  _ => EmptyMessage(
+                    error is NotesInUse
+                        ? 'The notes are being read in another window already'
+                        : 'The notes could not be opened',
+                    detail: '$error',
+                    actions: <Widget>[
+                      PillButton(
+                        'Try again',
+                        lit: true,
+                        onPressed: () => ref.invalidate(storeProvider),
+                      ),
+                    ],
                   ),
-                ],
+                },
+                data: (_) => LayoutBuilder(
+                  builder: (context, room) =>
+                      room.maxWidth >= _twoColumns &&
+                          room.maxHeight >= _tallEnough
+                      ? _both(places)
+                      : _one(places.last),
+                ),
               ),
-            },
-            data: (_) => _place(places.last),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _place(ReadingPlace place) {
+  /// The bar, and over it what is said.
+  Widget _bar(ReadingPlace place) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      _Said(_said),
+      _Bar(
+        place: place,
+        onContents: place is ReadingPage ? () => unawaited(_contents()) : null,
+      ),
+    ],
+  );
+
+  /// [place], filling the screen.
+  Widget _one(ReadingPlace place) {
     if (place is ReadingPage) {
       return Stack(
         children: <Widget>[
           Positioned.fill(
-            child: PageReader(
-              key: _reader,
-              pageId: place.id,
-              underFoot: ReadingRow.height,
+            child: _page(
+              place,
+              underFoot: Sizes.touch,
               onScrolled: (down) => _show(foot: !down),
               onTappedPaper: () => _show(foot: !_foot),
             ),
           ),
-          if (_foot)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _FootLine(
-                place: place,
-                onContents: () => unawaited(_contents(place.id)),
-              ),
-            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _foot ? _bar(place) : _Said(_said),
+          ),
         ],
       );
     }
     return Column(
       children: <Widget>[
-        Expanded(
-          child: switch (place) {
-            ReadingShelf() => const ReadingShelfView(),
-            ReadingNotebook(:final id) => ReadingNotebookView(
-              id,
-              key: ValueKey<String>(id),
-            ),
-            ReadingChat(:final id) => _Chat(id, key: ValueKey<String>(id)),
-            ReadingSearch() => const ReadingSearchView(),
-            ReadingPage() => const SizedBox.shrink(),
-          },
-        ),
-        _FootLine(place: place),
+        Expanded(child: _place(place)),
+        _bar(place),
       ],
     );
   }
+
+  /// The way to things, and beside it what was opened last.
+  Widget _both(List<ReadingPlace> places) {
+    final way = places.lastWhere((place) => !place.isRead);
+    final read = places.where((place) => place.isRead).lastOrNull;
+    return Column(
+      children: <Widget>[
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SizedBox(width: _firstColumn, child: _place(way)),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: switch (read) {
+                  null => const EmptyMessage('No page is open'),
+                  final ReadingPage page => _page(page),
+                  _ => _place(read),
+                },
+              ),
+            ],
+          ),
+        ),
+        _bar(places.last),
+      ],
+    );
+  }
+
+  Widget _page(
+    ReadingPage page, {
+    double underFoot = 0,
+    ValueChanged<bool>? onScrolled,
+    VoidCallback? onTappedPaper,
+  }) => PageReader(
+    key: _reader,
+    pageId: page.id,
+    underFoot: underFoot,
+    onScrolled: onScrolled,
+    onTappedPaper: onTappedPaper,
+  );
+
+  Widget _place(ReadingPlace place) => switch (place) {
+    ReadingShelf() => const ReadingShelfView(),
+    ReadingRecent() => const ReadingRecentView(),
+    ReadingNotebook(:final id) => ReadingNotebookView(
+      id,
+      key: ValueKey<String>(id),
+    ),
+    ReadingChat(:final id) => _Chat(id, key: ValueKey<String>(id)),
+    ReadingSearch() => const ReadingSearchView(),
+    ReadingPage() => const SizedBox.shrink(),
+  };
 }
 
-/// The line along the foot: where else to go, as words, and the page open
-/// or read last.
-class _FootLine extends ConsumerWidget {
-  const _FootLine({required this.place, this.onContents});
+/// What [said] last, over the bar.
+class _Said extends StatelessWidget {
+  const _Said(this.said);
+
+  final ValueNotifier<String?> said;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<String?>(
+    valueListenable: said,
+    builder: (context, words, _) => words == null
+        ? const SizedBox.shrink()
+        : Container(
+            constraints: const BoxConstraints(minHeight: Sizes.touch),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: context.tones.base,
+              border: Border(top: BorderSide(color: context.tones.line)),
+            ),
+            child: Semantics(liveRegion: true, child: Text(words)),
+          ),
+  );
+}
+
+/// The bar along the foot: the places there are, as words, the one that is
+/// open in the full colour of the text (grondwet A6).
+class _Bar extends ConsumerWidget {
+  const _Bar({required this.place, this.onContents});
 
   final ReadingPlace place;
 
@@ -192,117 +309,119 @@ class _FootLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tones = context.tones;
     final places = ref.read(readingPlacesProvider.notifier);
     final tab = ref.watch(tabsProvider.select((tabs) => tabs.notes));
     final pageId = tab.pageId;
     final page = pageId == null ? null : ref.watch(pageProvider(pageId)).value;
     final here = place;
     return Container(
-      height: ReadingRow.height,
+      constraints: const BoxConstraints(minHeight: Sizes.touch),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: Chalk.board,
-        border: Border(top: BorderSide(color: tones.line)),
+        border: Border(top: BorderSide(color: context.tones.line)),
       ),
       child: Material(
         type: MaterialType.transparency,
-        child: LayoutBuilder(
-          builder: (context, constraints) => Row(
-            children: <Widget>[
-              // Made smaller, rather than cut off, where large words leave
-              // them no room.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: constraints.maxWidth * 0.8,
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    children: <Widget>[
-                      ReadingWord(
-                        'library',
-                        lit: here is ReadingShelf || here is ReadingNotebook,
-                        onPressed: () => places.toLibrary(
-                          here is ReadingPage ? here.notebookId : null,
-                        ),
-                      ),
-                      ReadingWord(
-                        'search',
-                        lit: here is ReadingSearch,
-                        onPressed: () => places.go(const ReadingSearch()),
-                      ),
-                      if (onContents != null)
-                        ReadingWord('contents', onPressed: onContents),
-                    ],
+        // Words so large that they don't fit go on beneath.
+        child: Wrap(
+          children: <Widget>[
+            _BarWord(
+              'library',
+              lit: here is ReadingShelf || here is ReadingNotebook,
+              onPressed: () => places.toLibrary(
+                here is ReadingPage ? here.notebookId : null,
+              ),
+            ),
+            _BarWord(
+              'recent',
+              lit: here is ReadingRecent,
+              onPressed: () => places.go(const ReadingRecent()),
+            ),
+            _BarWord(
+              'search',
+              lit: here is ReadingSearch,
+              onPressed: () => places.go(const ReadingSearch()),
+            ),
+            if (onContents != null)
+              _BarWord('contents', onPressed: onContents)
+            else if (page != null && !page.isDeleted)
+              // Back to the page read last.
+              _BarWord(
+                'page',
+                onPressed: () => places.go(
+                  ReadingPage(
+                    page.id,
+                    notebookId: tab.notebookId,
+                    sectionId: tab.sectionId,
                   ),
                 ),
               ),
-              // The page: where it is, or the way back to it.
-              Expanded(
-                child: page == null || page.isDeleted
-                    ? const SizedBox.shrink()
-                    : InkWell(
-                        onTap: here is ReadingPage
-                            ? null
-                            : () => places.go(
-                                ReadingPage(
-                                  page.id,
-                                  notebookId: tab.notebookId,
-                                  sectionId: tab.sectionId,
-                                ),
-                              ),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Text(
-                              pageTitleOrPlaceholder(page.title),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: Lettering.small,
-                                color: tones.muted,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-              ),
-            ],
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// What a page holds, to go to.
-class _Contents extends ConsumerWidget {
-  const _Contents(this.entries);
+/// A word of the bar: a place to go to, [lit] if it is where one is.
+class _BarWord extends StatelessWidget {
+  const _BarWord(this.word, {required this.onPressed, this.lit = false});
 
-  final List<OutlineEntry> entries;
+  final String word;
+  final VoidCallback? onPressed;
+  final bool lit;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ListView.builder(
-    shrinkWrap: true,
-    itemCount: entries.length,
-    itemBuilder: (context, index) {
-      final entry = entries[index];
-      final asset = entry.assetId;
-      final number = entry.pdfPage;
-      final name = asset == null
-          ? null
-          : ref.watch(assetRefProvider(asset)).value?.originalName ?? 'PDF';
-      return ReadingRow(
-        title: name ?? entry.title,
-        detail: number == null ? '' : 'p. ${number + 1}',
-        inset: entry.level * 16,
-        bright: entry.level == 0,
-        onTap: () => Navigator.of(context).pop(entry),
-      );
-    },
+  Widget build(BuildContext context) => Semantics(
+    selected: lit,
+    button: true,
+    child: InkWell(
+      onTap: onPressed,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: Sizes.touch,
+          minWidth: Sizes.touch,
+        ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              word,
+              style: Lettering.heading.copyWith(
+                color: lit ? Chalk.bright : Chalk.dim,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
+}
+
+/// A heading of the page, or a page of a PDF on it, to go to.
+class _ContentsRow extends ConsumerWidget {
+  const _ContentsRow(this.entry);
+
+  final OutlineEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asset = entry.assetId;
+    final number = entry.pdfPage;
+    final name = asset == null
+        ? null
+        : ref.watch(assetRefProvider(asset)).value?.originalName ?? 'PDF';
+    return ReadingRow(
+      title: name ?? entry.title,
+      detail: number == null ? '' : 'p. ${number + 1}',
+      inset: entry.level * 16,
+      onTap: () =>
+          Navigator.of(context).pop((PageReaderState page) => page.goTo(entry)),
+    );
+  }
 }
 
 /// A chat as it is kept, and what was said in it; null if it is gone.
@@ -331,41 +450,20 @@ class _Chat extends ConsumerWidget {
     if (shown == null) {
       if (kept.hasError) {
         return EmptyMessage(
-          'This chat could not be opened.',
+          'This chat could not be opened',
           detail: '${kept.error}',
         );
       }
       return kept.isLoading
           ? const Loading()
-          : const EmptyMessage('This chat is no longer there.');
+          : const EmptyMessage('This chat is no longer there');
     }
     final agent =
         AgentKind.values.asNameMap()[shown.chat.agent]?.label ??
         shown.chat.agent;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        ReadingHead(
-          children: <Widget>[
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                shown.chat.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: Lettering.body,
-                  color: Chalk.bright,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(agent, style: Lettering.label()),
-            const SizedBox(width: 8),
-          ],
-        ),
-        Expanded(child: ChatReading(shown.transcript)),
-      ],
+    return ChatReading(
+      shown.transcript,
+      heading: Heading(shown.chat.title, aside: agent),
     );
   }
 }

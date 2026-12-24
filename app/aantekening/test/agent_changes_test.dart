@@ -101,7 +101,7 @@ void main() {
     await tester.tap(find.text('Keep'));
     await tester.pumpAndSettle();
     expect(canvasOf(tester).document.agentChanges, isEmpty);
-    expect(find.text('No agent has changed this page.'), findsOneWidget);
+    expect(find.text('No agent has changed this page'), findsOneWidget);
 
     await press(tester, LogicalKeyboardKey.escape);
     canvasOf(tester).undo();

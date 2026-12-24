@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   late CanvasController controller;
   late List<Offset> taps;
-  late List<Offset> doubles;
   late List<Offset> held;
   late List<bool> zooming;
 
@@ -23,7 +22,6 @@ void main() {
 
   setUp(() {
     taps = <Offset>[];
-    doubles = <Offset>[];
     held = <Offset>[];
     zooming = <bool>[];
     controller = CanvasController()
@@ -45,7 +43,6 @@ void main() {
               elementBuilder: (_, _) => const ColoredBox(color: Colors.blue),
               reading: CanvasReading(
                 onTap: (page, _) => taps.add(page),
-                onDoubleTap: doubles.add,
                 onLongPress: held.add,
                 onZooming: zooming.add,
                 minZoom: minZoom,
@@ -87,9 +84,7 @@ void main() {
     expect(controller.viewport.origin.dx, greaterThan(100));
   });
 
-  testWidgets('taps, double taps and long presses are told apart', (
-    tester,
-  ) async {
+  testWidgets('taps and long presses are told apart', (tester) async {
     await show(tester);
     await tester.tapAt(const Offset(600, 520));
     expect(taps, <Offset>[const Offset(600, 520)]);
@@ -98,7 +93,6 @@ void main() {
     await tester.tapAt(const Offset(200, 120));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tapAt(const Offset(203, 121));
-    expect(doubles, <Offset>[const Offset(203, 121)]);
     expect(held, isEmpty);
     await tester.pump(const Duration(seconds: 1));
 

@@ -7,11 +7,10 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:aantekening_canvas/aantekening_canvas.dart'
-    show TouchpadFingers, TrackpadGesture;
+    show Coasting, TouchpadFingers, TrackpadGesture;
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -68,7 +67,7 @@ final class PlotColors {
 /// With [interactive] it is moved as the page is: the wheel or two fingers
 /// on a touchpad scroll it, Shift and the wheel sideways; Ctrl and the
 /// wheel, or a pinch, zoom it about the pointer; it is dragged by the
-/// pointer or a finger; a wheel's notch glides, and a flick coasts on. It
+/// pointer or a finger, at once, and a flick coasts on. It
 /// keeps where it is while it moves, and says so through [onWindow] once it
 /// rests, so nothing else is built again at each frame of it.
 ///
@@ -198,11 +197,11 @@ class _PlotPictureState extends State<PlotPicture> {
 class PlotViewController {
   _PlotViewState? _view;
 
-  /// Zooms in [factor] times about the middle, gliding; less than 1, out.
+  /// Zooms in [factor] times about the middle; less than 1, out.
   void zoom(double factor) {
     final view = _view;
     if (view == null) return;
-    view._glideZoom(factor, view._size.center(Offset.zero));
+    view._zoomBy(factor, view._size.center(Offset.zero));
   }
 
   /// Shows [window], at once.
@@ -256,7 +255,13 @@ class _PlotViewState extends State<PlotView>
     with SingleTickerProviderStateMixin {
   final PlotSampler _sampler = PlotSampler();
   final _Labels _labels = _Labels();
-  late final Ticker _ticker = createTicker(_tick);
+  late final Coasting _coasting = Coasting(
+    this,
+    pan: (delta) {
+      _panBy(delta);
+      return true;
+    },
+  );
   late final PlotTracer _tracer = PlotTracer(_sampler);
   late final PlotInterest _interest = PlotInterest(_sampler);
   final PlotDrawn _drawn = PlotDrawn();
@@ -287,22 +292,6 @@ class _PlotViewState extends State<PlotView>
   double _lastScale = 1;
   PointerDeviceKind? _dragKind;
 
-  /// What it still has to glide through — screen pixels of pan, and the
-  /// logarithm of a zoom about [_zoomFocus] — and how fast it coasts, in
-  /// pixels a second.
-  Offset _panning = Offset.zero;
-  double _zooming = 0;
-  Offset _zoomFocus = Offset.zero;
-  Offset _velocity = Offset.zero;
-  Duration _last = Duration.zero;
-
-  /// How quickly a glide closes on where it is going, and a flick slows:
-  /// as the page's.
-  static const double _glideTime = 0.035;
-  static const double _coast = 0.45;
-  static const double _minSpeed = 150;
-  static const double _maxSpeed = 9000;
-
   /// How long it rests before it says where it is.
   static const Duration _rest = Duration(milliseconds: 250);
 
@@ -323,7 +312,7 @@ class _PlotViewState extends State<PlotView>
   }
 
   void _show(PlotWindow window) {
-    _halt();
+    _coasting.stop();
     _set(window);
   }
 
@@ -349,7 +338,7 @@ class _PlotViewState extends State<PlotView>
     // Put elsewhere from outside — its whole view again — it goes there.
     final window = widget.data.window;
     if (window != old.data.window && window != _told) {
-      _halt();
+      _coasting.stop();
       _own = null;
     }
   }
@@ -362,7 +351,7 @@ class _PlotViewState extends State<PlotView>
     _trace.dispose();
     _hover.dispose();
     _telling?.cancel();
-    _ticker.dispose();
+    _coasting.dispose();
     _labels.dispose();
     super.dispose();
   }
@@ -406,77 +395,9 @@ class _PlotViewState extends State<PlotView>
     _set(next);
   }
 
-  // ------------------------------------------------------------ by itself
-
-  void _glide(Offset delta) {
-    _panning += delta;
-    _run();
-  }
-
-  void _glideZoom(double factor, Offset at) {
-    _zooming += math.log(factor);
-    _zoomFocus = at;
-    _run();
-  }
-
-  void _fling(Offset velocity) {
-    final speed = velocity.distance;
-    _velocity = speed < _minSpeed
-        ? Offset.zero
-        : velocity * (math.min(speed, _maxSpeed) / speed);
-    _run();
-  }
-
-  void _run() {
-    if (_ticker.isActive) return;
-    if (_velocity == Offset.zero && _panning == Offset.zero && _zooming == 0) {
-      return;
-    }
-    _last = Duration.zero;
-    _ticker.start();
-  }
-
-  /// Stops at once, where a glide was going: taken hold of again.
-  void _halt() {
-    _velocity = Offset.zero;
-    if (_ticker.isActive) _ticker.stop();
-    _step(1);
-  }
-
-  void _step(double share) {
-    if (_panning != Offset.zero) {
-      var pan = _panning * share;
-      if ((_panning - pan).distance < 0.5) pan = _panning;
-      _panning -= pan;
-      _panBy(pan);
-    }
-    if (_zooming != 0) {
-      var zoom = _zooming * share;
-      if ((_zooming - zoom).abs() < 1e-3) zoom = _zooming;
-      _zooming -= zoom;
-      _zoomBy(math.exp(zoom), _zoomFocus);
-    }
-  }
-
-  void _tick(Duration elapsed) {
-    final seconds = (elapsed - _last).inMicroseconds / 1e6;
-    _last = elapsed;
-    if (seconds <= 0) return;
-    _step(1 - math.exp(-seconds / _glideTime));
-    // The exact distance an exponentially slowing flick covers in this
-    // time, so it goes as far at 30 frames a second as at 120.
-    final decay = math.exp(-seconds / _coast);
-    _panBy(_velocity * (_coast * (1 - decay)));
-    _velocity *= decay;
-    if (_velocity.distance < 20) _velocity = Offset.zero;
-    if (_velocity == Offset.zero && _panning == Offset.zero && _zooming == 0) {
-      _ticker.stop();
-    }
-  }
-
   void _onFingers() {
     if (widget.touchpadFingers?.value == TouchpadFingers.resting) {
-      _velocity = Offset.zero;
+      _coasting.stop();
     }
   }
 
@@ -501,26 +422,23 @@ class _PlotViewState extends State<PlotView>
   }
 
   void _onScroll(PointerScrollEvent event) {
-    _velocity = Offset.zero;
+    _coasting.stop();
     if (_zoomKey) {
-      _glideZoom(
+      _zoomBy(
         TrackpadGesture.scrollZoom(event.scrollDelta.dy),
         event.localPosition,
       );
       return;
     }
-    final pan = -(HardwareKeyboard.instance.isShiftPressed
-        ? Offset(event.scrollDelta.dy, 0)
-        : event.scrollDelta);
-    if (pan.distance >= TrackpadGesture.notch) {
-      _glide(pan);
-    } else {
-      _panBy(pan);
-    }
+    _panBy(
+      -(HardwareKeyboard.instance.isShiftPressed
+          ? Offset(event.scrollDelta.dy, 0)
+          : event.scrollDelta),
+    );
   }
 
   void _onPanZoomStart(PointerPanZoomStartEvent event) {
-    _halt();
+    _coasting.stop();
     // A start while a gesture is under way is the other stream beginning;
     // the scroll's running total is kept.
     _trackpad = TrackpadGesture(lastPan: _trackpad?.lastPan ?? Offset.zero);
@@ -560,7 +478,7 @@ class _PlotViewState extends State<PlotView>
   void _onPanZoomEnd(PointerPanZoomEndEvent event) {
     final gesture = _trackpad;
     _trackpad = null;
-    if (gesture != null) _fling(gesture.flick(event.timeStamp));
+    if (gesture != null) _coasting.fling(gesture.flick(event.timeStamp));
   }
 
   // ---------------------------------------------------------------- trace
@@ -612,7 +530,7 @@ class _PlotViewState extends State<PlotView>
       final item = point.items.contains(selected)
           ? selected!
           : point.items.first;
-      _halt();
+      _coasting.stop();
       _tracing = true;
       _trace.value = PlotTrace(
         item: item,
@@ -627,7 +545,7 @@ class _PlotViewState extends State<PlotView>
     if (frame == null || hit == null || !_shown(hit.$1)) return;
     final trace = _tracer.at(widget.graph, hit.$1, hit.$2, frame);
     if (trace == null) return;
-    _halt();
+    _coasting.stop();
     _tracing = true;
     _trace.value = trace;
   }
@@ -725,7 +643,7 @@ class _PlotViewState extends State<PlotView>
               _DragOrPinch.new,
               (recognizer) => recognizer
                 ..onStart = (details) {
-                  _halt();
+                  _coasting.stop();
                   _lastScale = 1;
                   _dragKind = details.kind;
                 }
@@ -748,7 +666,7 @@ class _PlotViewState extends State<PlotView>
                   // Fingers flick it on; a mouse puts it where it is
                   // let go.
                   if (_dragKind == PointerDeviceKind.touch) {
-                    _fling(details.velocity.pixelsPerSecond);
+                    _coasting.fling(details.velocity.pixelsPerSecond);
                   }
                 },
             ),

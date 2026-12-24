@@ -13,6 +13,8 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../commands/app_command.dart';
+import '../commands/shortcuts.dart';
 import '../files/bin_view.dart';
 import '../files/section_files.dart';
 import '../look/chalk.dart';
@@ -140,6 +142,9 @@ class _PickerState extends ConsumerState<Picker> {
 
   bool _attached = false;
 
+  /// The number typed before a key: `3j`.
+  final KeyCount _count = KeyCount();
+
   /// The tallest its rows have been, which they stay.
   double _tallest = 0;
 
@@ -215,7 +220,7 @@ class _PickerState extends ConsumerState<Picker> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 const PaneDragArea(child: _Head()),
-                Divider(height: 1, color: tones.glassRim),
+                Divider(height: 1, color: tones.line),
                 // Sized by hand, its rows fill it.
                 if (FloatingPane.sizedByHand(context))
                   Expanded(child: shown)

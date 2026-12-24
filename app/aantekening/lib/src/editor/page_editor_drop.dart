@@ -48,7 +48,7 @@ extension _Drop on _PageEditorState {
     required Offset at,
   }) async {
     if (paths.isEmpty && (text == null || text.trim().isEmpty)) {
-      _showMessage('What was dropped could not be read.');
+      _showMessage('What was dropped could not be read');
       return;
     }
     final point = _controller.viewport.toPage(at);
@@ -104,7 +104,7 @@ extension _Drop on _PageEditorState {
     );
     if (!mounted) return;
     if (failures.isNotEmpty) {
-      _showMessage('Could not bring in ${failures.join('; ')}.');
+      _showMessage('Could not bring in ${failures.join('; ')}');
     }
     if (dropped.isEmpty) return;
     if (!_stillOn(pageId)) {

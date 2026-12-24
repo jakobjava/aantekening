@@ -38,7 +38,7 @@ class AssetImageView extends ConsumerWidget {
     final bytes = ref.watch(assetBytesProvider(assetId));
 
     return bytes.when(
-      loading: () => const MediaPlaceholder(label: 'Loading image…'),
+      loading: () => const MediaPlaceholder(label: 'loading the picture …'),
       error: (error, _) => MediaPlaceholder(label: 'Image failed: $error'),
       data: (data) => data == null
           ? const MediaPlaceholder(label: 'Image is missing')
@@ -774,7 +774,6 @@ class AttachedFileView extends ConsumerWidget {
                 kind,
                 style: type.copyWith(
                   fontSize: 10,
-                  fontWeight: FontWeight.w600,
                   color: RichTextStyles.inkMuted,
                 ),
               ),

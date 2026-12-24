@@ -152,17 +152,19 @@ class PageLayers {
           enabled: can,
         ),
         KeyAction(
-          ']',
+          '.',
           'Larger: ${_points(state.fontSize)} pt',
           run: () => _stepFontSize(1),
           enabled: can,
+          also: const <String>[']'],
           stays: true,
         ),
         KeyAction(
-          '[',
+          ',',
           'Smaller',
           run: () => _stepFontSize(-1),
           enabled: can,
+          also: const <String>['['],
           stays: true,
         ),
       ]),
@@ -186,7 +188,7 @@ class PageLayers {
   /// those the app brings and those on this computer, each named in itself.
   Future<void> _chooseFont(String? current) => showChooser(
     context,
-    hintFor: (_) => 'Type a typeface',
+    titleFor: (_) => 'Typeface',
     choicesFor: (ref, typed) {
       final installed = ref.watch(installedTypefacesProvider).value;
       final families = <String?>[
@@ -267,7 +269,7 @@ class PageLayers {
         ),
       KeyAction(
         more,
-        'More colours…',
+        'More colours …',
         run: () => unawaited(_pickColour(current, onPicked)),
         preview: Mark(MarkShape.add, color: context.tones.muted),
       ),
@@ -328,15 +330,17 @@ class PageLayers {
             preview: _Dot(ink.color),
           ),
           KeyAction(
-            ']',
+            '.',
             'Thicker: ${_points(ink.width)} pt',
             run: () => commands.stepInkWidth(1),
+            also: const <String>[']'],
             stays: true,
           ),
           KeyAction(
-            '[',
+            ',',
             'Thinner',
             run: () => commands.stepInkWidth(-1),
+            also: const <String>['['],
             stays: true,
           ),
         ],
@@ -398,15 +402,17 @@ class PageLayers {
         preview: _Dot(stroke?.color),
       ),
       KeyAction(
-        ']',
+        '.',
         stroke == null ? 'Thicker' : 'Thicker: ${_points(stroke.width)} pt',
         run: () => commands.stepPickedWidth(1),
+        also: const <String>[']'],
         stays: true,
       ),
       KeyAction(
-        '[',
+        ',',
         'Thinner',
         run: () => commands.stepPickedWidth(-1),
+        also: const <String>['['],
         stays: true,
       ),
       KeyAction(
@@ -643,7 +649,7 @@ class PageLayers {
           run: () => ref.read(commandHandlersProvider).run(AppCommand.spelling),
           checked: state.enabled,
         ),
-        command('d', AppCommand.dictionaries, label: 'Dictionaries…'),
+        command('d', AppCommand.dictionaries, label: 'Dictionaries …'),
       ]),
       KeyGroup(title: 'Languages', <KeyAction>[
         for (final (index, dictionary) in installed.indexed)

@@ -14,8 +14,11 @@ dependencies:
   aantekening_core: ^0.1.0
   aantekening_interchange: ^0.1.0
   aantekening_store: ^0.1.0
+  # Makes the pictures of pages agents look at.
   image: ^4.8.0
+  # Paths, on every system.
   path: ^1.9.1
+  # Reads PDFs without a window, with PDFium.
   pdfrx_engine: ^0.6.0
 
 dev_dependencies:

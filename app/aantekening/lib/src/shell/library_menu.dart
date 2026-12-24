@@ -12,6 +12,7 @@ import '../command_menu.dart';
 import '../files/export_flow.dart';
 import '../files/pdf_export.dart';
 import '../files/section_files.dart';
+import '../look/fields.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
 import '../reported.dart';
@@ -61,7 +62,7 @@ Future<void> showLibraryMenu(
         () => createChosenPage(context, ref, sectionId: id),
       ),
       MenuCommand(
-        'Add files…',
+        'Add files …',
         () => unawaited(chooseFilesFor(context, ref, id)),
       ),
       MenuCommand(
@@ -132,13 +133,13 @@ Future<void> showLibraryMenu(
       paste,
     ],
     <MenuCommand>[
-      MenuCommand('Export…', () => unawaited(exportNotes(context, ref, node))),
-      MenuCommand('Save as PDF…', () => unawaited(exportPdf(context, node))),
+      MenuCommand('Export …', () => unawaited(exportNotes(context, ref, node))),
+      MenuCommand('Save as PDF …', () => unawaited(exportPdf(context, node))),
     ],
     <MenuCommand>[
       if (node is PageRef)
         MenuCommand(
-          'Tags…',
+          'Tags …',
           () => unawaited(
             editPageTags(context, ref, pageId: node.id, title: node.title),
           ),
@@ -292,7 +293,7 @@ Future<void> deleteToBin(BuildContext context, WidgetRef ref, TreeNode node) {
       await actions.delete(node);
       if (messenger == null || !messenger.mounted) return;
       messenger.showUndoable(
-        '“${displayTitle(node)}” is in the bin.',
+        '“${displayTitle(node)}” is in the bin',
         reportedly(
           messenger.context,
           'The $kind could not be put back',
@@ -344,10 +345,10 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) => PanelDialog(
     title: Text(widget.title),
-    content: TextField(
+    content: TypeLine(
+      label: widget.hint,
       controller: _controller,
       autofocus: true,
-      decoration: InputDecoration(hintText: widget.hint),
       onSubmitted: (value) => Navigator.of(context).pop(value),
     ),
     actions: <Widget>[

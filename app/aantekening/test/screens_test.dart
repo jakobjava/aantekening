@@ -102,8 +102,8 @@ void main() {
     ('a-page', <String>[]),
     ('contents', <String>['contents']),
     ('notebook', <String>['library']),
-    ('shelf', <String>['library', 'notebooks']),
-    ('recent', <String>['library', 'notebooks', 'recent']),
+    ('shelf', <String>['library', 'library']),
+    ('recent', <String>['recent']),
     ('search', <String>['search']),
   ]) {
     final whole = 'reading $name';
@@ -120,8 +120,9 @@ void main() {
         await tester.tap(find.text(word).first);
         await tester.pumpAndSettle();
         // Its section unfolded.
-        if (word == 'library') {
-          await tester.tap(find.textContaining('Klassieke').first);
+        final section = find.textContaining('Klassieke');
+        if (word == 'library' && section.evaluate().isNotEmpty) {
+          await tester.tap(section.first);
           await tester.pumpAndSettle();
         }
       }

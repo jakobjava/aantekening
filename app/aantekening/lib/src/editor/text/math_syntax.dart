@@ -45,10 +45,9 @@ class MathSyntaxToggle extends ConsumerWidget {
   final bool latexOnly;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ChoiceRow<MathMode>(
+  Widget build(BuildContext context, WidgetRef ref) => TabRow<MathMode>(
     choices: const <MathMode>[MathMode.linear, MathMode.latex],
     selected: latexOnly ? MathMode.latex : ref.watch(mathSyntaxProvider),
-    compact: true,
     labelOf: (mode) => switch (mode) {
       MathMode.linear => 'Simple',
       MathMode.latex => 'LaTeX',

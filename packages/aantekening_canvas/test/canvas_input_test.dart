@@ -428,7 +428,7 @@ void main() {
   });
 
   group('InfiniteCanvas wheel', () {
-    testWidgets('a notch glides the page on, and there exactly', (
+    testWidgets('a notch moves the page at once, and each adds up', (
       tester,
     ) async {
       final controller = _farReaching();
@@ -437,26 +437,11 @@ void main() {
       await tester.sendEventToBinding(mouse.hover(const Offset(400, 300)));
 
       await tester.sendEventToBinding(mouse.scroll(const Offset(0, 60)));
-      expect(controller.viewport.origin.dy, 0);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(controller.viewport.origin.dy, inExclusiveRange(0, 60));
-      await tester.pumpAndSettle();
       expect(controller.viewport.origin.dy, 60);
-    });
-
-    testWidgets('notches in quick succession add up', (tester) async {
-      final controller = _farReaching();
-      await tester.pumpWidget(_host(controller));
-      final mouse = TestPointer(1, PointerDeviceKind.mouse);
-      await tester.sendEventToBinding(mouse.hover(const Offset(400, 300)));
-
       await tester.sendEventToBinding(mouse.scroll(const Offset(0, 60)));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 60)));
-      await tester.pumpAndSettle();
       expect(controller.viewport.origin.dy, 120);
+      await tester.pumpAndSettle();
+      expect(controller.viewport.origin.dy, 120, reason: 'and no further');
     });
 
     testWidgets('a smooth wheel or a touchpad is followed at once', (
@@ -955,11 +940,12 @@ void main() {
       await tester.sendEventToBinding(mouse.hover(const Offset(400, 300)));
       await tester.sendEventToBinding(mouse.scroll(const Offset(0, -53)));
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      // It glides there over the next frames.
-      await tester.pumpAndSettle();
 
-      expect(controller.viewport.zoom, greaterThan(1.05));
-      expect(controller.viewport.zoom, lessThan(1.2));
+      final zoom = controller.viewport.zoom;
+      expect(zoom, greaterThan(1.05), reason: 'at once');
+      expect(zoom, lessThan(1.2));
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller.viewport.zoom, zoom);
     });
 
     testWidgets('spreading two fingers zooms about their midpoint', (
@@ -2034,58 +2020,12 @@ void main() {
       expect(quickInAll, greaterThan(400));
     });
 
-    testWidgets('scrolled past the top, the page gives a little and springs '
-        'back', (tester) async {
-      final controller = CanvasController();
-      await tester.pumpWidget(_host(controller));
-      final trackpad = TestPointer(1, PointerDeviceKind.trackpad);
-      const at = Offset(400, 300);
-
-      await tester.sendEventToBinding(trackpad.panZoomStart(at));
-      for (var i = 1; i <= 10; i++) {
-        await tester.sendEventToBinding(
-          trackpad.panZoomUpdate(
-            at,
-            pan: Offset(0, 20.0 * i),
-            timeStamp: Duration(milliseconds: 100 * i),
-          ),
-        );
-      }
-      final stretched = controller.viewport.origin.dy;
-      expect(stretched, lessThan(-40), reason: 'it gives');
-      expect(stretched, greaterThan(-100), reason: 'less than the fingers');
-
-      // Pulled on and on, it goes hardly any further.
-      for (var i = 11; i <= 60; i++) {
-        await tester.sendEventToBinding(
-          trackpad.panZoomUpdate(
-            at,
-            pan: Offset(0, 20.0 * i),
-            timeStamp: Duration(milliseconds: 100 * i),
-          ),
-        );
-      }
-      final furthest = controller.viewport.origin.dy;
-      expect(furthest, lessThan(stretched));
-      expect(furthest, greaterThan(-100), reason: 'however hard it is pulled');
-
-      await tester.sendEventToBinding(
-        trackpad.panZoomEnd(timeStamp: const Duration(seconds: 7)),
-      );
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pump(const Duration(milliseconds: 50));
-      final returning = controller.viewport.origin.dy;
-      expect(returning, greaterThan(stretched));
-      await tester.pumpAndSettle();
-      expect(controller.viewport.origin, Offset.zero);
-    });
-
-    testWidgets('a flick up the page stops at the top and springs back', (
+    testWidgets('the page stops dead at its edges, scrolled or flicked', (
       tester,
     ) async {
-      final controller = CanvasController()
-        ..viewport = const CanvasViewport(origin: Offset(0, 300));
+      final controller = _farReaching();
       await tester.pumpWidget(_host(controller));
+      controller.viewport = const CanvasViewport(origin: Offset(0, 300));
       final trackpad = TestPointer(1, PointerDeviceKind.trackpad);
       const at = Offset(400, 300);
 
@@ -2099,17 +2039,25 @@ void main() {
           ),
         );
       }
+      expect(controller.viewport.origin.dy, 60);
       await tester.sendEventToBinding(
         trackpad.panZoomEnd(timeStamp: const Duration(milliseconds: 70)),
       );
-      var furthest = 0.0;
+      var furthest = 60.0;
       for (var i = 0; i < 60; i++) {
         await tester.pump(const Duration(milliseconds: 16));
         furthest = math.min(furthest, controller.viewport.origin.dy);
       }
-      expect(furthest, lessThan(0), reason: 'it went past the top');
+      expect(furthest, 0, reason: 'at the top, and never past it');
+      expect(tester.hasRunningAnimations, isFalse);
+
+      await tester.sendEventToBinding(trackpad.panZoomStart(at));
+      await tester.sendEventToBinding(
+        trackpad.panZoomUpdate(at, pan: const Offset(0, 80)),
+      );
+      expect(controller.viewport.origin, Offset.zero, reason: 'nor pulled');
+      await tester.sendEventToBinding(trackpad.panZoomEnd());
       await tester.pumpAndSettle();
-      expect(controller.viewport.origin, Offset.zero);
     });
 
     testWidgets('a hard flick coasts far, but a bounded distance', (
@@ -2229,7 +2177,7 @@ void main() {
 
       testWidgets('a flick the same way sends it faster still', (tester) async {
         Future<double> coasted({required bool again}) async {
-          final controller = CanvasController();
+          final controller = _farReaching();
           await tester.pumpWidget(_host(controller));
           final trackpad = TestPointer(1, PointerDeviceKind.trackpad);
           await scroll(

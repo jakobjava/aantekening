@@ -12,10 +12,13 @@ add_executable(${BINARY_NAME}
   "my_application.cc"
   "opaque_underlay.cc"
   "touchpad_hold.cc"
+  "window_channel.cc"
   "xwayland_fallback.cc"
-  # Made by wayland-scanner from wayland-protocols' pointer-gestures
-  # protocol: `wayland-scanner client-header` and `private-code`.
+  # Made by wayland-scanner from wayland-protocols' pointer-gestures and
+  # xdg-activation protocols: `wayland-scanner client-header` and
+  # `private-code`.
   "protocols/pointer-gestures-unstable-v1-protocol.c"
+  "protocols/xdg-activation-v1-protocol.c"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 

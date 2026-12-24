@@ -8,7 +8,6 @@ import 'dart:math' as math;
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_math/aantekening_math.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -331,7 +330,6 @@ class EmbedBlock extends StatelessWidget {
     required this.style,
     required this.selected,
     required this.caretSide,
-    required this.caretVisible,
     required this.caretColor,
     required this.caretWidth,
     required this.caretHeight,
@@ -359,7 +357,6 @@ class EmbedBlock extends StatelessWidget {
 
   /// 0 or 1 when the caret sits before or after the object.
   final int? caretSide;
-  final ValueListenable<bool> caretVisible;
   final Color caretColor;
   final double caretWidth;
 
@@ -458,13 +455,7 @@ class EmbedBlock extends StatelessWidget {
             right: side == 1 ? -caretWidth - 1 : null,
             height: math.min(caretHeight, size.height),
             bottom: 0,
-            child: ValueListenableBuilder<bool>(
-              valueListenable: caretVisible,
-              builder: (context, visible, _) => Container(
-                width: caretWidth,
-                color: visible ? caretColor : Colors.transparent,
-              ),
-            ),
+            child: Container(width: caretWidth, color: caretColor),
           ),
       ],
     );

@@ -49,7 +49,7 @@ Future<void> importNotes(
   if (paths.isEmpty || !window.mounted) return;
   final tab = container.read(tabsProvider).notes;
   if (importer.target == ImportTarget.section && tab.sectionId == null) {
-    window.say('Open the section the pages should go into first.');
+    window.say('Open the section the pages should go into first');
     return;
   }
 
@@ -69,7 +69,7 @@ Future<void> importNotes(
     }
     if (draft.sections.isNotEmpty && tab.notebookId == null ||
         draft.pages.isNotEmpty && tab.sectionId == null) {
-      window.say('Open the notebook or section they should go into first.');
+      window.say('Open the notebook or section they should go into first');
       return;
     }
     final store = await container.read(storeProvider.future);
@@ -275,10 +275,7 @@ class _ImportProgressState extends State<_ImportProgress> {
                 style: TextStyle(fontSize: Lettering.small, color: tones.muted),
               ),
               const SizedBox(height: 12),
-              LayoutBuilder(
-                builder: (context, constraints) =>
-                    Busy(width: constraints.maxWidth, value: _progress.$2),
-              ),
+              if (_progress.$2 case final done?) Progress(done),
             ],
           ],
         ),

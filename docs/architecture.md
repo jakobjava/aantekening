@@ -69,11 +69,12 @@ three of them. Dependencies point in one direction only.
   ported, and a checker that runs it in an isolate of its own (ADR 12). It
   depends on nothing else here.
 * **`app/aantekening`** — the window, navigation, and the wiring between them:
-  `look/` the visual language (the chalk look of ADR 61: the sway config's
-  palette, each colour with one job, Libertinus set as basis sets it,
-  square, flat and still; the theme, the marks set as characters and the
-  controls every part shares), `commands/` every command with a shortcut, the
-  palette that finds them and the keys that run them, `modes/` the modes,
+  `look/` the visual language (that of grondwet, ADR 66: `chalk.dart` has
+  every colour, size and style of type, `tones.dart` the job each does,
+  and the rest what every part is made of: headings, rows, fields, tabs,
+  buttons, panels), `commands/` every command with a shortcut, the
+  palette that finds them, the keys that run them and those of typing in a
+  field, `modes/` the modes,
   their layers of keys, the guide that shows them and the catching of keys
 ahead of the focus, so none typed fast is lost (ADR 40), `shell/` the
   status line, the picker and the split window, `library/` the library of
@@ -184,7 +185,9 @@ platform as the app is built — SQLite with FTS5. Nothing in the codebase
 branches on platform, except the window Android opens (below), the trackpad scaling Linux needs (see
 `trackpadPanScale`), the aiming of scrolling and trackpad gestures at the
 pointer that GTK's reporting needs (see `TrackpadAim`, applied by the app's
-binding before an event is routed) and the Linux window's title bar.
+binding before an event is routed) and what the Linux window is asked: its
+name, and to be marked when an agent is done (`DesktopWindow`,
+`window_channel.cc`).
 
 On Android the app opens a window for reading (ADR 65), `ReadingShell` in
 `lib/src/reading/`, in place of `HomeShell`; `AANTEKENING_READING=1` opens it
@@ -221,13 +224,14 @@ Beyond the examples, the tests try many ways things go:
   and soon: never a hang, never memory without end.
 * **A layout sweep** (`app/test/layout_sweep_test`) opens everything that
   floats in windows from a wide screen to a small phone, words at their size
-  and larger, light and dark, as Linux and as Android; nothing may overflow.
+  and larger, as Linux and as Android; nothing may overflow.
 * **Pictures** of each pane, and of a page of everything, are drawn in the
   app's typefaces with `AANTEKENING_SCREENS=1 flutter test
   test/screens_test.dart`, into `build/screens`, to be looked at.
 
 `dart tool/check.dart` runs it all as CI does — format, analysis with infos
-fatal, every package's tests — `--coverage` saying how much of each package
+fatal, the licences of what the app is built from (`tool/licences.dart`),
+every package's tests — `--coverage` saying how much of each package
 the tests reach, and `--deep` running the fuzzers and the simulation tens of
 thousands of times, as CI does nightly. `store/benchmark/store_benchmark.dart`
 times the store over thousands of pages, and how long the window waits on it;

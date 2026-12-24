@@ -26,7 +26,6 @@ extension _Reading on _InfiniteCanvasState {
     _touchVelocity ??= VelocityTracker.withKind(event.kind)
       ..addPosition(event.timeStamp, event.localPosition);
     if (caught) {
-      _readTap = null;
       _action = _PointerAction.pan;
       return;
     }
@@ -34,7 +33,6 @@ extension _Reading on _InfiniteCanvasState {
       _longPress = Timer(kLongPressTimeout, () {
         if (!mounted || _action != _PointerAction.read || _dragged) return;
         _longPress = null;
-        _readTap = null;
         // The rest of the press does nothing more.
         _action = _PointerAction.none;
         unawaited(HapticFeedback.selectionClick());
@@ -48,7 +46,6 @@ extension _Reading on _InfiniteCanvasState {
     if (!_dragged) return;
     _longPress?.cancel();
     _longPress = null;
-    _readTap = null;
     if (_railed == null) {
       final way = event.localPosition - _pressPosition;
       _railed = way.dy.abs() >= way.dx.abs() * _aslant
@@ -57,7 +54,7 @@ extension _Reading on _InfiniteCanvasState {
           ? const Offset(1, 0)
           : const Offset(1, 1);
     }
-    _controller.stretchBy(_onRails(delta));
+    _controller.panBy(_onRails(delta));
   }
 
   Offset _onRails(Offset way) {
@@ -73,15 +70,6 @@ extension _Reading on _InfiniteCanvasState {
       if (velocity != null) _motion.fling(_onRails(velocity));
       return;
     }
-    final tapped = _readTap;
-    if (tapped != null &&
-        event.timeStamp - tapped.at <= kDoubleTapTimeout &&
-        (event.localPosition - tapped.position).distance <= kDoubleTapSlop) {
-      _readTap = null;
-      reading.onDoubleTap?.call(page);
-      return;
-    }
-    _readTap = (at: event.timeStamp, position: event.localPosition);
     reading.onTap?.call(page, event.position);
   }
 }

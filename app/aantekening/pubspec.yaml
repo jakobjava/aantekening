@@ -19,20 +19,31 @@ dependencies:
   aantekening_spell: ^0.1.0
   aantekening_interchange: ^0.1.0
   aantekening_plot: ^0.1.0
+  # Checks a spelling dictionary downloaded against its known sum.
   crypto: ^3.0.7
+  # Downloads spelling dictionaries.
   http: ^1.6.0
+  # Reads the Markdown agents answer in, in the chat.
   markdown: ^7.3.0
+  # Holds the state, one owner to each part of it.
   flutter_riverpod: ^3.4.3
+  # Finds the system's folders for settings and the index.
   path_provider: ^2.1.6
+  # Paths, on every system.
   path: ^1.9.1
+  # Draws PDFs, with PDFium.
   pdfrx: ^2.6.1
+  # The system's own dialogs for choosing files and folders.
   file_selector: ^1.1.0
+  # Opens links and files in other apps.
   url_launcher: ^6.3.2
+  # Takes files dropped on the window; patched, see third_party/.
   desktop_drop: ^0.8.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  # The typesetter's fonts, looked into by the tests.
   flutter_math_fork: ^0.7.4
 
 flutter:

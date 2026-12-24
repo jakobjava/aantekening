@@ -14,14 +14,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/chat.dart';
 import '../command_menu.dart';
+import '../commands/app_command.dart';
+import '../commands/shortcuts.dart';
 import '../files/bin_view.dart';
 import '../files/section_files.dart';
 import '../graph/graph_panel.dart';
 import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/fields.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
-import '../look/tones.dart';
 import '../modes/key_guide.dart';
 import '../modes/mode_keys.dart';
 import '../providers.dart';
@@ -89,6 +91,9 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
   final FocusNode _focus = FocusNode(debugLabel: 'library');
   final FocusNode _field = FocusNode(debugLabel: 'library filter');
   final TextEditingController _typed = TextEditingController();
+
+  /// The number typed before a key: `3j`.
+  final KeyCount _count = KeyCount();
 
   /// The notebook open, or null for all of them.
   String? _notebook;
@@ -230,43 +235,38 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             _wide = constraints.maxWidth >= LibraryPane.sideBySide;
+            // The margins of a page that fills the screen, less where there
+            // is less room.
+            final side = _wide ? 72.0 : 16.0;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 _TopLine(
+                  margin: side,
                   wide: constraints.maxWidth >= 520,
                   typed: _typed,
                   field: _field,
                   kinds: _kinds,
                   onKinds: (kinds) => setState(() => _kinds = kinds),
                   onChanged: () => setState(() {}),
-                  onDone: ({required bool keep}) {
-                    if (!keep) _typed.clear();
-                    setState(() {});
-                    _focus.requestFocus();
-                  },
+                  onDone: _focus.requestFocus,
                 ),
                 Expanded(
                   child: _on == LibraryFocus.graph
                       ? const GraphPanel()
                       : Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            _wide ? 48 : 12,
-                            20,
-                            _wide ? 48 : 12,
-                            0,
-                          ),
+                          padding: EdgeInsets.fromLTRB(side, 20, side, 0),
                           child: _wide
                               ? Row(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: <Widget>[
                                     Expanded(
-                                      flex: 3,
+                                      flex: 54,
                                       child: _contents(cursor, counts),
                                     ),
-                                    const SizedBox(width: 56),
-                                    Expanded(flex: 2, child: _recent(tag)),
+                                    const SizedBox(width: 72),
+                                    Expanded(flex: 46, child: _recent(tag)),
                                   ],
                                 )
                               : _on == LibraryFocus.recent
@@ -276,6 +276,7 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
                 ),
                 // Narrow, the keys are said, and not what they act on.
                 _FootLine(
+                  margin: side,
                   about: constraints.maxWidth >= 700 ? _about() : '',
                   keys: _footKeys(),
                 ),
@@ -290,10 +291,7 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
   Widget _contents(int? cursor, String counts) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
-      LibraryHead(
-        _notebook == null ? 'notebooks' : 'contents',
-        trailing: counts,
-      ),
+      Heading(_notebook == null ? 'Notebooks' : 'Contents', aside: counts),
       // The other notebooks, a click — or [ and ] — away.
       if (_notebook != null &&
           (ref.watch(notebooksProvider).value?.length ?? 0) > 1)
@@ -330,7 +328,7 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
   Widget _recent(String? tag) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
-      const LibraryHead('recent', trailing: 'in all notebooks'),
+      const Heading('Recent', aside: 'in all notebooks'),
       TagBar(
         tags: ref.watch(tagsProvider).value ?? const <TagCount>[],
         tag: tag,
@@ -528,12 +526,30 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
       LibraryFocus.graph => LibraryFocus.contents,
     };
   });
+
+  /// Whether it shows less than everything: only what has the words typed,
+  /// or only one kind of thing.
+  bool get _narrowed => _typed.text.isNotEmpty || _kinds != LibraryKinds.all;
+
+  void _widen() => setState(() {
+    _typed.clear();
+    _kinds = LibraryKinds.all;
+  });
+
+  void _previousFocus() => setState(() {
+    _on = switch (_on) {
+      LibraryFocus.contents => LibraryFocus.graph,
+      LibraryFocus.graph => LibraryFocus.recent,
+      LibraryFocus.recent => LibraryFocus.contents,
+    };
+  });
 }
 
 /// The line along the top: the words the library is narrowed by, and the
 /// kinds of thing it shows.
 class _TopLine extends StatelessWidget {
   const _TopLine({
+    required this.margin,
     required this.wide,
     required this.typed,
     required this.field,
@@ -543,6 +559,9 @@ class _TopLine extends StatelessWidget {
     required this.onDone,
   });
 
+  /// How far it is from the pane's sides.
+  final double margin;
+
   /// Whether the pane is wide enough for the kinds to be named in it.
   final bool wide;
   final TextEditingController typed;
@@ -551,69 +570,55 @@ class _TopLine extends StatelessWidget {
   final ValueChanged<LibraryKinds> onKinds;
   final VoidCallback onChanged;
 
-  /// The field left: [keep]ing what was typed, by Enter, or not, by Esc.
-  final void Function({required bool keep}) onDone;
+  /// The field left, by Enter or Esc: what was typed stays, until Esc
+  /// again.
+  final VoidCallback onDone;
 
   @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: tones.line)),
-      ),
-      child: Row(
-        children: <Widget>[
-          Text(
-            '/',
-            style: TextStyle(color: tones.muted, fontFamily: Lettering.mono),
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(margin, margin >= 72 ? 28 : 12, margin, 0),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Heading(
+          'Search the library',
+          // Too narrow a pane for them, they are a key away: f.
+          trailing: wide
+              ? TabRow<LibraryKinds>(
+                  choices: LibraryKinds.values,
+                  selected: kinds,
+                  labelOf: (kinds) => kinds.label,
+                  onSelected: onKinds,
+                )
+              : null,
+        ),
+        CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.escape): onDone,
+          },
+          child: TypeLine(
+            label: 'Search the library',
+            controller: typed,
+            focusNode: field,
+            onChanged: (_) => onChanged(),
+            onSubmitted: (_) => onDone(),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: CallbackShortcuts(
-              bindings: <ShortcutActivator, VoidCallback>{
-                const SingleActivator(LogicalKeyboardKey.escape): () =>
-                    onDone(keep: false),
-              },
-              child: TextField(
-                controller: typed,
-                focusNode: field,
-                onChanged: (_) => onChanged(),
-                onSubmitted: (_) => onDone(keep: true),
-                style: const TextStyle(
-                  fontSize: Lettering.body,
-                  color: Chalk.bright,
-                ),
-                decoration: InputDecoration(
-                  isDense: true,
-                  border: InputBorder.none,
-                  hintText: 'narrow by words',
-                  hintStyle: TextStyle(color: tones.faint),
-                ),
-              ),
-            ),
-          ),
-          // Too narrow a pane for them, they are a key away: 1 to 4.
-          if (wide)
-            for (final each in LibraryKinds.values)
-              Padding(
-                padding: const EdgeInsets.only(left: 18),
-                child: ViewTab(
-                  each.label,
-                  showing: each == kinds,
-                  onPressed: () => onKinds(each),
-                ),
-              ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
 
 /// The line along the foot: what the cursor is on, and its keys.
 class _FootLine extends StatelessWidget {
-  const _FootLine({required this.about, required this.keys});
+  const _FootLine({
+    required this.margin,
+    required this.about,
+    required this.keys,
+  });
+
+  final double margin;
 
   final String about;
   final List<(String, String)> keys;
@@ -621,7 +626,7 @@ class _FootLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 36,
-    padding: const EdgeInsets.symmetric(horizontal: 20),
+    padding: EdgeInsets.symmetric(horizontal: margin),
     alignment: Alignment.centerLeft,
     child: Text.rich(
       TextSpan(
@@ -653,7 +658,7 @@ class _FootLine extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
         fontSize: Lettering.small,
-        color: Chalk.dim,
+        color: Chalk.chalk,
         fontFeatures: Lettering.lining,
       ),
     ),

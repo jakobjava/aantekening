@@ -7,7 +7,9 @@ import 'package:aantekening/src/editor/text/block_paragraph.dart';
 import 'package:aantekening/src/files/bin_view.dart';
 import 'package:aantekening/src/graph/graph_panel.dart';
 import 'package:aantekening/src/graph/note_graph.dart';
+import 'package:aantekening/src/look/chalk.dart';
 import 'package:aantekening/src/look/controls.dart';
+import 'package:aantekening/src/look/dates.dart';
 import 'package:aantekening/src/look/marks.dart';
 import 'package:aantekening/src/look/panel.dart';
 import 'package:aantekening/src/look/theme.dart';
@@ -248,7 +250,7 @@ void main() {
       await press(notebooks);
       opening.completeError(const NotesInUse());
       await tester.pumpAndSettle();
-      expect(find.text('aantekening is open already.'), findsOneWidget);
+      expect(find.text('aantekening is open already'), findsOneWidget);
       expect(find.byType(Picker), findsOneWidget);
       await press(escape);
       await tester.pumpAndSettle();
@@ -269,7 +271,7 @@ void main() {
       await press(search);
       opening.completeError(const NotesInUse());
       await tester.pumpAndSettle();
-      expect(find.text('aantekening is open already.'), findsOneWidget);
+      expect(find.text('aantekening is open already'), findsOneWidget);
       expect(KeyCatch.active, isFalse);
     });
 
@@ -311,7 +313,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('aantekening is open already.'), findsOneWidget);
+      expect(find.text('aantekening is open already'), findsOneWidget);
 
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
@@ -350,30 +352,12 @@ void main() {
       await openPage(tester);
 
       final line = tester.getRect(find.byType(StatusLine));
-      expect(line.top, 0, reason: 'along the edge of the window');
+      expect(line.bottom, wideWindow.height, reason: 'along its foot');
       expect(line.width, wideWindow.width, reason: 'the whole width of it');
       final page = tester.getRect(find.byType(InfiniteCanvas));
-      expect(page.top, line.bottom, reason: 'beside the bar, not under it');
+      expect(page.bottom, line.top, reason: 'above the bar, not under it');
       expect(page.left, 0);
       expect(find.byType(Picker), findsNothing, reason: 'put away');
-      // The title is out from under it.
-      expect(tester.getTopLeft(titleField).dy, greaterThan(line.bottom));
-    });
-
-    testWidgets('has the status line at its foot, if chosen', (tester) async {
-      await openPage(
-        tester,
-        preferences: Preferences.inMemory(<String, Object?>{
-          'statusLine.place': 'bottom',
-        }),
-      );
-      final line = tester.getRect(find.byType(StatusLine));
-      expect(line.bottom, wideWindow.height);
-      expect(
-        tester.getRect(find.byType(InfiniteCanvas)).bottom,
-        line.top,
-        reason: 'the page above it, not under it',
-      );
     });
 
     testWidgets('opens the editor when a page is selected', (tester) async {
@@ -655,11 +639,8 @@ void main() {
       final made = DateTime.fromMillisecondsSinceEpoch(
         (await store.pages.listAllPages()).single.createdAt,
       );
-      final localizations = MaterialLocalizations.of(
-        tester.element(find.byType(PageTitle)),
-      );
-
-      expect(find.text(localizations.formatFullDate(made)), findsOneWidget);
+      expect(find.text(dayOf(made)), findsOneWidget);
+      expect(find.text(timeOf(made)), findsOneWidget);
     });
 
     testWidgets('Enter in the title hands the keyboard back to the page', (
@@ -800,7 +781,7 @@ void main() {
 
       expect(find.text('Mechanics'), findsNothing);
       expect(find.text('No sections yet — n makes one'), findsOneWidget);
-      expect(find.text('“Mechanics” is in the bin.'), findsOneWidget);
+      expect(find.text('“Mechanics” is in the bin'), findsOneWidget);
       expect((await store.bin.list()).single.title, 'Mechanics');
 
       // Its message lies beneath the picker, put away to reach it.
@@ -824,11 +805,11 @@ void main() {
       await rightClick(tester, find.text('Mechanics'));
       await tester.tap(inMenu('Delete'));
       await tester.pumpAndSettle();
-      expect(find.text('“Mechanics” is in the bin.'), findsOneWidget);
+      expect(find.text('“Mechanics” is in the bin'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      expect(find.text('“Mechanics” is in the bin.'), findsNothing);
+      expect(find.text('“Mechanics” is in the bin'), findsNothing);
     });
 
     testWidgets('a page that cannot be pasted says so', (tester) async {
@@ -867,7 +848,7 @@ void main() {
       expect(find.byType(BinView), findsOneWidget);
       await tester.tap(find.text('Restore'));
       await tester.pumpAndSettle();
-      expect(find.text('The bin is empty.'), findsOneWidget);
+      expect(find.text('The bin is empty'), findsOneWidget);
       await tester.tap(find.byTooltip('Close  (Esc)'));
       await tester.pumpAndSettle();
       expect(inPanes(find.text('Mechanics')), findsOneWidget);
@@ -879,7 +860,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete for good'));
       await tester.pumpAndSettle();
-      expect(find.text('The bin is empty.'), findsOneWidget);
+      expect(find.text('The bin is empty'), findsOneWidget);
       expect(await store.pages.listAllPages(), isEmpty);
       expect(await store.bin.list(), isEmpty);
     });
@@ -1446,8 +1427,8 @@ void main() {
 
       expect(children.map((c) => c.text).join(), 'the residue theorem');
       expect(
-        children.firstWhere((c) => c.text == 'residue').style?.fontWeight,
-        FontWeight.w600,
+        children.firstWhere((c) => c.text == 'residue').style?.backgroundColor,
+        Chalk.yellow,
       );
     });
 

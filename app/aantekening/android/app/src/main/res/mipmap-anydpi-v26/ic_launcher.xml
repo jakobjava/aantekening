@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The letters on the board, for the system to cut to its own shape; and in
+     one colour, for a home screen that tints its icons. The letters are made
+     by tool/app_icons.py. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/board" />
+    <foreground android:drawable="@mipmap/ic_launcher_letters" />
+    <monochrome android:drawable="@mipmap/ic_launcher_letters" />
+</adaptive-icon>

@@ -13,6 +13,7 @@ import '../commands/key_chord.dart';
 import '../commands/shortcuts.dart';
 import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/fields.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
@@ -61,39 +62,22 @@ class _KeyboardSettingsState extends ConsumerState<KeyboardSettings> {
           'Ctrl+Shift+P finds any command by name.',
           style: TextStyle(
             fontSize: Lettering.small,
-            height: 1.45,
+            height: Lettering.smallHeight,
             color: tones.muted,
           ),
         ),
         const SizedBox(height: 14),
-        // The field to find a shortcut in, and resetting them all: beside
-        // each other, or one under the other where there is no room.
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final field = TextField(
-              decoration: const InputDecoration(
-                hintText: 'Find a shortcut by what it does or its keys',
-              ),
-              onChanged: (text) => setState(() => _filter = text.trim()),
-            );
-            final reset = OutlinedButton(
-              onPressed: bindings.allDefault ? null : controller.resetAll,
-              child: const Text('Reset all'),
-            );
-            if (constraints.maxWidth < 420) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[field, const SizedBox(height: 8), reset],
-              );
-            }
-            return Row(
-              children: <Widget>[
-                Expanded(child: field),
-                const SizedBox(width: 12),
-                reset,
-              ],
-            );
-          },
+        Heading(
+          'Find a shortcut',
+          trailing: SmallButton(
+            'Reset all',
+            onPressed: bindings.allDefault ? null : controller.resetAll,
+          ),
+        ),
+        // By what it does, or by its keys.
+        TypeLine(
+          label: 'Find a shortcut by what it does or its keys',
+          onChanged: (text) => setState(() => _filter = text.trim()),
         ),
         const SizedBox(height: 20),
         for (final group in CommandGroup.values)
@@ -213,7 +197,7 @@ class _Line extends StatelessWidget {
       textAlign: align,
       style: TextStyle(
         fontSize: Lettering.small,
-        fontWeight: FontWeight.w500,
+        fontFeatures: Lettering.lining,
         color: tones.text,
       ),
     );
@@ -332,14 +316,13 @@ class _CaptureDialogState extends ConsumerState<_CaptureDialog> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: tones.lift,
-                  border: Border.all(color: tones.emphasis, width: 1.5),
-                  borderRadius: BorderRadius.zero,
+                  border: Border.all(color: tones.strongLine),
                 ),
                 child: Text(
                   chord?.label ?? '…',
                   style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
+                    fontSize: Lettering.line,
+                    fontFeatures: Lettering.lining,
                   ),
                 ),
               ),

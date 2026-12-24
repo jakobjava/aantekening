@@ -176,7 +176,6 @@ class _SheetDialogState extends State<_SheetDialog> {
                 SheetOrientation.portrait => 'Upright: P',
                 SheetOrientation.landscape => 'Landscape: L',
               },
-              compact: true,
               onSelected: _turn,
             ),
             const SizedBox(height: 10),

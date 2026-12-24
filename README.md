@@ -1,6 +1,6 @@
 # aantekening
 
-A note-taking app for Linux, Windows and Android, in the spirit of OneNote:
+*Aantekening* is Dutch for a note. A note-taking app for Linux, Windows and Android, in the spirit of OneNote:
 an endless page to type, write and draw on anywhere — or sheets of ruled,
 squared or blank paper, one after another, as in GoodNotes — with real
 mathematics and PDFs to annotate.
@@ -17,8 +17,8 @@ thousands of pages instant.
   out shapes, axes and solids from the Draw tab — their lines whole, dashed
   or dotted, and outlines filled with a colour. Move, resize and rotate
   anything, or pick out handwriting with the lasso.
-- **Or pages, as in a paper notebook.** Show any page as sheets of A4 or
-  Letter — blank, lined, squared, dotted, music staves or Cornell — in the
+- **Or pages, as in a paper notebook.** Show any page as sheets of A4 —
+  blank, lined, squared, dotted, music staves or Cornell — in the
   middle of the window, and add sheets as the notes grow; a PDF goes a page
   to a sheet. Switch between pages and the endless canvas at any time: the
   notes are cut into sheets and put back together, never moved.
@@ -74,9 +74,12 @@ thousands of pages instant.
   (`.xopp`), with their layout, formatting, handwriting and equations; LaTeX
   documents (`.tex`), or LaTeX pasted in, as text and typeset formulas, with
   TikZ pictures, physics, mhchem and siunitx.
-- **Calm to look at.** Set as a sway desktop in its chalk look: a dark
-  board round white paper, Libertinus, a few colours each with one job,
-  square corners, no icons and no animations — everything appears at once.
+- **Read on a phone.** On Android the app shows the notes, their files and
+  the chats kept with them, and never writes to them.
+- **Calm to look at.** A dark board round white paper, Libertinus, a few
+  colours each with one job, square corners and no animations. The look and
+  the keys are those of [grondwet](https://github.com/jakobjava/grondwet),
+  the same in every app of its maker.
 
 For how to use it, including shortcuts, formula syntax and connecting an
 agent, see [docs/using.md](docs/using.md).
@@ -94,7 +97,8 @@ From [the releases](https://github.com/jakobjava/aantekening/releases):
 
 A release is made by pushing a tag of the app's version — `v0.1.0` for
 `version: 0.1.0` in `app/aantekening/pubspec.yaml` — which builds these
-(`.github/workflows/release.yml`, `packaging/`). Every push to `master` also
+(`.github/workflows/release.yml`, `packaging/`), with their checksums in
+`SHA256SUMS`. Every push to `master` also
 builds a Windows copy: open the latest run under the repository's
 **Actions** tab and download **aantekening-windows**.
 
@@ -126,10 +130,12 @@ packages/aantekening_store         the notes folder, SQLite index, search, backu
 packages/aantekening_interchange   importing from OneNote, Xournal++ and LaTeX; writing PDFs
 packages/aantekening_canvas        the canvas engine
 packages/aantekening_math          Simple syntax ⇄ LaTeX, typesetting
+packages/aantekening_plot          functions, equations and surfaces, drawn from their formulas
 packages/aantekening_spell         spell checking, Hunspell ported to Dart
 packages/aantekening_mcp           aantekening-mcp: the notes served to agents
 packages/aantekening_agent         the chat's agents: Claude Code and opencode, talked with
 app/aantekening                    the app
+third_party/desktop_drop           what takes things dropped on the window, patched (see its README)
 third_party/flutter_math_fork      the TeX typesetter, patched (see its README)
 docs/                              architecture, file format, decisions, roadmap
 packaging/                         the icon, the Linux desktop entry, Arch's PKGBUILD
@@ -138,17 +144,17 @@ packaging/                         the icon, the Linux desktop entry, Arch's PKG
 Every platform's icon is made from `packaging/icon/aantekening.png` by
 `python3 tool/app_icons.py`.
 
-Start with [docs/architecture.md](docs/architecture.md) and
+How to work in the repository, for people and agents, is in
+[AGENTS.md](AGENTS.md). Start with [docs/architecture.md](docs/architecture.md) and
 [docs/file-format.md](docs/file-format.md). The reasons behind the main
 choices are in [docs/adr/](docs/adr/), and what is not built yet is in
 [docs/roadmap.md](docs/roadmap.md).
 
-To check everything:
+To check everything — format, analysis, the licences of what the app is
+built from, and every test:
 
 ```bash
-dart analyze
-for p in core store interchange mcp agent spell; do (cd packages/aantekening_$p && dart test); done
-for d in packages/aantekening_math packages/aantekening_canvas app/aantekening; do (cd $d && flutter test); done
+dart tool/check.dart
 ```
 
 To measure how smoothly, and at what cost, a heavy page scrolls and zooms
@@ -184,6 +190,23 @@ dart benchmark/compare.dart before.json after.json
 
 The last line sets two runs side by side, and marks what got slower or
 faster by more than the runs differ by themselves.
+
+## What it fetches
+
+The app has no account, and sends no reports of itself. It uses the network
+for these, and nothing else:
+
+| What | From | When |
+|---|---|---|
+| spelling dictionaries | `raw.githubusercontent.com/wooorm/dictionaries` | a language is chosen for the first time |
+| a picture dragged out of a browser | the address it was dragged from | it is let go on a page |
+
+A chat is with an agent installed on the computer, Claude Code or opencode,
+which the app starts and which uses the network itself, under its own terms.
+A link opens in the browser. A sync app of your own choosing carries the
+notes between computers; this app only reads and writes the folder.
+
+Building the app fetches SQLite and PDFium, already built.
 
 ## Licences
 

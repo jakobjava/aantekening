@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../modes/key_catch.dart';
-import 'chalk.dart';
 import 'controls.dart';
 import 'cursor_list.dart';
+import 'fields.dart';
 import 'floating_pane.dart';
 import 'motion.dart';
 import 'panel.dart';
@@ -56,12 +56,12 @@ class Choice {
 typedef ChoicesFor = List<Choice> Function(WidgetRef ref, String typed);
 
 /// Opens a chooser over the window, with [initial] typed: [choicesFor]
-/// gives what it offers, [hintFor] what the empty line says, and
+/// gives what it offers, [titleFor] the heading over the line, and
 /// [keysFor] the keys it answers to, along its foot.
 Future<void> showChooser(
   BuildContext context, {
   required ChoicesFor choicesFor,
-  required String Function(String typed) hintFor,
+  required String Function(String typed) titleFor,
   List<String> Function(String typed)? keysFor,
   String initial = '',
 }) {
@@ -71,7 +71,7 @@ Future<void> showChooser(
     context: context,
     builder: (context) => Chooser(
       choicesFor: choicesFor,
-      hintFor: hintFor,
+      titleFor: titleFor,
       keysFor: keysFor,
       initial: initial,
       ahead: ahead,
@@ -84,7 +84,7 @@ Future<void> showChooser(
 class Chooser extends ConsumerStatefulWidget {
   const Chooser({
     required this.choicesFor,
-    required this.hintFor,
+    required this.titleFor,
     this.keysFor,
     this.initial = '',
     this.ahead,
@@ -92,7 +92,7 @@ class Chooser extends ConsumerStatefulWidget {
   });
 
   final ChoicesFor choicesFor;
-  final String Function(String typed) hintFor;
+  final String Function(String typed) titleFor;
   final List<String> Function(String typed)? keysFor;
   final String initial;
 
@@ -108,7 +108,7 @@ class Chooser extends ConsumerStatefulWidget {
 
   /// A row of running text over one of what is said about it, as basis
   /// sets them: 27 and 21, and a little room.
-  static const double _rowHeight = 54;
+  static const double _rowHeight = RowTile.twoLines;
 
   @override
   ConsumerState<Chooser> createState() => _ChooserState();
@@ -167,9 +167,12 @@ class _ChooserState extends ConsumerState<Chooser> {
   KeyEventResult _onKey(KeyEvent event, List<Choice> choices) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.arrowDown) {
+    final control = HardwareKeyboard.instance.isControlPressed;
+    if (key == LogicalKeyboardKey.arrowDown ||
+        control && key == LogicalKeyboardKey.keyN) {
       _move(1, choices.length);
-    } else if (key == LogicalKeyboardKey.arrowUp) {
+    } else if (key == LogicalKeyboardKey.arrowUp ||
+        control && key == LogicalKeyboardKey.keyP) {
       _move(-1, choices.length);
     } else if (key == LogicalKeyboardKey.pageDown) {
       _move(8, choices.length);
@@ -180,7 +183,7 @@ class _ChooserState extends ConsumerState<Chooser> {
       if (_highlight.value < choices.length) {
         final choice = choices[_highlight.value];
         final aside = choice.runAside;
-        if (HardwareKeyboard.instance.isControlPressed && aside != null) {
+        if (control && aside != null) {
           _close(aside);
         } else if (choice.enabled) {
           _close(choice.run);
@@ -218,35 +221,34 @@ class _ChooserState extends ConsumerState<Chooser> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Focus(
-                onKeyEvent: (_, event) => _onKey(event, choices),
-                child: TextField(
-                  controller: _query,
-                  autofocus: true,
-                  style: const TextStyle(fontSize: Lettering.body),
-                  decoration: InputDecoration(
-                    hintText: widget.hintFor(typed),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                  ),
-                  onChanged: (_) => setState(() {
-                    _highlight.value = 0;
-                    _enterAhead = false;
-                  }),
+              PaneDragArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Heading(widget.titleFor(typed)),
                 ),
               ),
-              Divider(color: context.tones.glassRim),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Focus(
+                  onKeyEvent: (_, event) => _onKey(event, choices),
+                  child: TypeLine(
+                    label: widget.titleFor(typed),
+                    controller: _query,
+                    autofocus: true,
+                    onChanged: (_) => setState(() {
+                      _highlight.value = 0;
+                      _enterAhead = false;
+                    }),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               Flexible(
                 child: choices.isEmpty
                     ? ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 64),
                         child: EmptyMessage(
-                          typed.isEmpty ? 'Nothing here yet' : 'No match',
+                          typed.isEmpty ? 'Nothing here yet' : 'Nothing found',
                         ),
                       )
                     : ValueListenableBuilder<int>(
@@ -254,7 +256,7 @@ class _ChooserState extends ConsumerState<Chooser> {
                         builder: (context, highlight, _) => CursorList(
                           cursor: highlight,
                           shrinkWrap: true,
-                          padding: const EdgeInsets.all(4),
+                          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                           itemExtent: Chooser._rowHeight,
                           itemCount: choices.length,
                           itemBuilder: (context, index) {
@@ -299,16 +301,13 @@ class _ChoiceRow extends StatelessWidget {
     final tones = context.tones;
     final hint = choice.hint;
     final style = TextStyle(
-      color: !choice.enabled
-          ? tones.faint
-          : highlighted
-          ? tones.emphasis
-          : tones.text,
+      color: choice.enabled ? tones.text : tones.faint,
+      fontStyle: opensMore(choice.title) ? FontStyle.italic : null,
     );
     return RowTile(
       selected: highlighted,
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       titleStyle: choice.titleStyle?.merge(style) ?? style,
       title: Text(choice.title),
       subtitle: choice.detail == null ? null : Text(choice.detail!),

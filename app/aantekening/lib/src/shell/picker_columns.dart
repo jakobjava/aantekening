@@ -21,7 +21,7 @@ extension _Columns on _PickerState {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             for (final (index, column) in shown.indexed) ...<Widget>[
-              if (index > 0) VerticalDivider(width: 1, color: tones.glassRim),
+              if (index > 0) VerticalDivider(width: 1, color: tones.line),
               Expanded(
                 flex: switch (column) {
                   _Column.notebooks => 3,
@@ -139,7 +139,7 @@ class _Head extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: KeyHint(
               'Tab  the library     ?  keys     Esc  close',
-              overflow: TextOverflow.fade,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),
@@ -189,7 +189,7 @@ class _ColumnView extends ConsumerWidget {
 
   /// How tall a column is, but for its rows: its heading, and the space
   /// at its foot.
-  static const double chrome = 34;
+  static const double chrome = 8 + 36 + 6;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -204,35 +204,21 @@ class _ColumnView extends ConsumerWidget {
   }
 
   Widget _column(BuildContext context, WidgetRef ref) {
-    final tones = context.tones;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 12, 4),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: SmallCaps(
-                  label,
-                  color: active ? tones.emphasis : tones.muted,
-                ),
-              ),
-              if (order != ListOrder.arranged) KeyHint(order.label),
-            ],
+          padding: const EdgeInsets.fromLTRB(13, 8, 13, 0),
+          child: Heading(
+            label,
+            aside: order == ListOrder.arranged ? '' : order.label,
           ),
         ),
         Expanded(
           child: rows.isEmpty
               ? Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(
-                    empty,
-                    style: TextStyle(
-                      fontSize: Lettering.small,
-                      color: tones.faint,
-                    ),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  child: Text(empty, style: Lettering.aside),
                 )
               : CursorList(
                   cursor: switch (rows.indexWhere(
@@ -326,27 +312,19 @@ class _PickerRow extends StatelessWidget {
   final VoidCallback onMenu;
   final VoidCallback onFold;
 
-  static const double height = 30;
+  static const double height = Sizes.row;
 
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
     final lit = cursor && active;
     final expanded = place.expanded;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 1),
-      decoration: ruled
-          ? BoxDecoration(
-              border: Border(top: BorderSide(color: tones.glassRim)),
-            )
-          : null,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: ruled ? Border(top: BorderSide(color: tones.line)) : null,
+      ),
       child: Material(
-        color: lit
-            ? tones.lift
-            : cursor
-            ? tones.veil
-            : Colors.transparent,
-        borderRadius: BorderRadius.zero,
+        color: lit ? tones.lift : Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.zero,
           hoverColor: tones.veil,
@@ -355,15 +333,12 @@ class _PickerRow extends StatelessWidget {
           onLongPress: onMenu,
           child: Row(
             children: <Widget>[
-              // The cursor is the row raised and bright; what the tab has
-              // open, a point before it.
+              // The cursor is the row raised, in the column the keys are in,
+              // and semibold in the others; what the tab has open, a point
+              // before it.
               SizedBox(
                 width: 12,
-                child: open
-                    ? const Center(
-                        child: Text('·', style: TextStyle(color: Chalk.dim)),
-                      )
-                    : null,
+                child: open ? const Center(child: Text('·')) : null,
               ),
               SizedBox(width: place.depth * 14.0),
               SizedBox(
@@ -389,8 +364,10 @@ class _PickerRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: Lettering.body,
-                    fontWeight: open ? FontWeight.w600 : FontWeight.w400,
-                    color: lit ? tones.emphasis : tones.text,
+                    fontWeight: open || (cursor && !active)
+                        ? FontWeight.w600
+                        : FontWeight.w400,
+                    color: tones.text,
                   ),
                 ),
               ),
@@ -450,7 +427,7 @@ class _Footer extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                KeyCap(key),
+                KeyCap(action.written ?? key),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(

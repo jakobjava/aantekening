@@ -61,8 +61,8 @@ final class AgentMarks {
 /// What is drawn of agents' changes on the white paper: green for what
 /// they added, red for what they hid, as a red pen (ADR 61).
 abstract final class AgentColors {
-  static const Color added = PaperChalk.added;
-  static const Color hidden = PaperChalk.removed;
+  static const Color added = PaperChalk.green;
+  static const Color hidden = PaperChalk.red;
 }
 
 /// Outlines round the elements agents added, other than text, and dashed
@@ -190,14 +190,10 @@ class AgentChangesView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 10, 10),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
                     child: Row(
                       children: <Widget>[
-                        Text(
-                          'Changes by agents',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const Spacer(),
+                        const Expanded(child: SmallCaps('Changes by agents')),
                         SmallButton(
                           'Keep all',
                           tooltip:
@@ -220,7 +216,7 @@ class AgentChangesView extends StatelessWidget {
                   ),
                   const Divider(),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                     child: Text(
                       'An agent never deletes or overwrites anything: what '
                       'it replaced is hidden, and comes back when its change '
@@ -236,12 +232,12 @@ class AgentChangesView extends StatelessWidget {
                         ? const SizedBox(
                             height: 120,
                             child: EmptyMessage(
-                              'No agent has changed this page.',
+                              'No agent has changed this page',
                             ),
                           )
                         : ListView(
                             shrinkWrap: true,
-                            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                            padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
                             children: <Widget>[
                               for (final change in changes)
                                 _ChangeRow(
@@ -294,14 +290,8 @@ class _ChangeRow extends StatelessWidget {
       if (!change.on) 'undone',
     ].join(' · ');
     return RowTile(
-      leading: Container(
-        width: 4,
-        height: 28,
-        decoration: BoxDecoration(
-          color: change.on ? Chalk.green : tones.muted,
-          borderRadius: BorderRadius.zero,
-        ),
-      ),
+      // Green while it is there; undone, dim, and said so beneath.
+      leading: Dot(colour: change.on ? Chalk.green : Chalk.dim),
       title: Text(
         why,
         style: change.on
@@ -358,10 +348,7 @@ class AgentChangesBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const DecoratedBox(
-              decoration: BoxDecoration(color: Chalk.green),
-              child: SizedBox.square(dimension: 8),
-            ),
+            const Dot(colour: Chalk.green),
             const SizedBox(width: 8),
             Text(
               count == 1 ? '1 change by an agent' : '$count changes by agents',

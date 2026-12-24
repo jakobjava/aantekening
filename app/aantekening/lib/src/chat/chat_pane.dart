@@ -18,6 +18,7 @@ import '../graph/note_graph.dart';
 import '../look/chalk.dart';
 import '../look/chooser.dart';
 import '../look/controls.dart';
+import '../look/fields.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
@@ -239,10 +240,9 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
-                      ChoiceRow<AgentKind>(
+                      TabRow<AgentKind>(
                         choices: AgentKind.values,
                         selected: state.agent,
-                        compact: true,
                         labelOf: (agent) => agent.label,
                         tooltipOf: (agent) =>
                             'Talk with ${agent.label}, as installed on this '
@@ -271,7 +271,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                     ],
                   ),
                 ),
-                Divider(height: 1, color: tones.glassRim),
+                Divider(height: 1, color: tones.line),
                 Expanded(
                   child: _Conversation(
                     state: state,
@@ -288,7 +288,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                 ),
                 if (state.notes.made.isNotEmpty)
                   _MadeHere(ids: state.notes.made),
-                Divider(height: 1, color: tones.glassRim),
+                Divider(height: 1, color: tones.line),
                 if (state.away)
                   _AwayLine(
                     agent: state.agent,
@@ -346,20 +346,7 @@ class _Conversation extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: state.phase == ChatPhase.starting
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    const Busy(width: 32),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Starting ${state.agent.label}…',
-                      style: TextStyle(
-                        color: tones.muted,
-                        fontSize: Lettering.body,
-                      ),
-                    ),
-                  ],
-                )
+              ? Working('starting ${state.agent.label}')
               : Text(
                   'Ask about your notes, or have a page written: '
                   '${state.agent.label} reads them and writes into them '
@@ -368,7 +355,7 @@ class _Conversation extends ConsumerWidget {
                   style: TextStyle(
                     color: tones.muted,
                     fontSize: Lettering.body,
-                    height: 1.45,
+                    height: Lettering.bodyHeight,
                   ),
                 ),
         ),
@@ -391,7 +378,7 @@ class _Conversation extends ConsumerWidget {
       child: DefaultTextStyle.merge(
         style: TextStyle(
           fontSize: Lettering.body,
-          height: 1.45,
+          height: Lettering.bodyHeight,
           color: tones.text,
         ),
         child: ListView.builder(
@@ -408,12 +395,12 @@ class _Conversation extends ConsumerWidget {
 /// What was said in a chat kept with the notes, only to be read (ADR 65):
 /// from its start, with nothing to ask it further.
 class ChatReading extends ConsumerWidget {
-  const ChatReading(this.transcript, {this.foot = 0, super.key});
+  const ChatReading(this.transcript, {this.heading, super.key});
 
   final Transcript transcript;
 
-  /// The room left beneath the last of it.
-  final double foot;
+  /// Over it, and scrolled with it.
+  final Widget? heading;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -422,19 +409,21 @@ class ChatReading extends ConsumerWidget {
       child: DefaultTextStyle.merge(
         style: TextStyle(
           fontSize: Lettering.body,
-          height: 1.45,
+          height: Lettering.bodyHeight,
           color: context.tones.text,
         ),
         child: ListView.builder(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + foot),
-          itemCount: rounds.length,
-          itemBuilder: (context, index) => _Turn(
-            round: rounds[index],
-            latest: false,
-            working: false,
-            onAgain: (_) {},
-            onChange: (_) {},
-          ),
+          padding: const EdgeInsets.all(16),
+          itemCount: rounds.length + 1,
+          itemBuilder: (context, index) => index == 0
+              ? heading ?? const SizedBox.shrink()
+              : _Turn(
+                  round: rounds[index - 1],
+                  latest: false,
+                  working: false,
+                  onAgain: (_) {},
+                  onChange: (_) {},
+                ),
         ),
       ),
     );
@@ -471,11 +460,11 @@ class _ItemView extends ConsumerWidget {
         final ChatQuestion question => _Question(question: question),
         ChatDone() => const SizedBox.shrink(),
         ChatProblem(:final message) => Callout(
-          colour: tones.emphasis,
+          colour: Chalk.red,
           padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
           child: Text(
             message,
-            style: TextStyle(fontSize: Lettering.body, color: tones.emphasis),
+            style: const TextStyle(fontSize: Lettering.body),
           ),
         ),
       },
@@ -533,26 +522,24 @@ class _ToolLine extends StatelessWidget {
         SizedBox(
           width: 18,
           child: switch (call.status) {
-            ToolStatus.waiting || ToolStatus.running => const Busy(width: 12),
+            // Under way: what is said beside it goes on.
+            ToolStatus.waiting ||
+            ToolStatus.running => const Text('…', style: Lettering.aside),
             ToolStatus.done => Mark(
               MarkShape.check,
               size: 11,
               color: tones.muted,
             ),
-            ToolStatus.failed => Mark(
+            ToolStatus.failed => const Mark(
               MarkShape.close,
               size: 10,
-              color: tones.emphasis,
+              color: Chalk.red,
             ),
           },
         ),
         Text(
           call.title,
-          style: TextStyle(
-            fontSize: Lettering.small,
-            fontWeight: FontWeight.w600,
-            color: tones.muted,
-          ),
+          style: TextStyle(fontSize: Lettering.small, color: tones.text),
         ),
         if (detail != null) ...<Widget>[
           const SizedBox(width: 8),
@@ -564,7 +551,7 @@ class _ToolLine extends StatelessWidget {
               style: TextStyle(
                 fontSize: Lettering.small,
                 fontFamily: Lettering.mono,
-                color: tones.faint,
+                color: tones.muted,
               ),
             ),
           ),
@@ -588,7 +575,8 @@ class _Question extends ConsumerWidget {
     final tool = request.tool;
     final answer = question.answer;
     return Callout(
-      colour: question.open ? tones.emphasis : tones.strongLine,
+      // Something it waits for is to be looked at.
+      colour: question.open ? Chalk.yellow : tones.muted,
       fill: question.open ? tones.lift : null,
       padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
       child: Column(
@@ -596,10 +584,7 @@ class _Question extends ConsumerWidget {
         children: <Widget>[
           Text(
             'Asks to use ${tool.title}',
-            style: const TextStyle(
-              fontSize: Lettering.body,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontSize: Lettering.body),
           ),
           if (tool.detail case final detail?)
             Padding(
@@ -658,27 +643,10 @@ class _ChoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        shape: const RoundedRectangleBorder(),
-        minimumSize: const Size(0, 28),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        visualDensity: VisualDensity.compact,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        backgroundColor: lit ? tones.emphasis : tones.lift,
-        foregroundColor: lit ? tones.onEmphasis : tones.text,
-      ),
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: Lettering.small,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
+    final words = Text(label, textAlign: TextAlign.center);
+    return lit
+        ? FilledButton(onPressed: onPressed, child: words)
+        : TextButton(onPressed: onPressed, child: words);
   }
 }
 
@@ -701,13 +669,7 @@ class _OptionButton extends StatelessWidget {
         );
         if (chosen != null && chosen != option.value) onChosen(chosen);
       },
-      style: TextButton.styleFrom(
-        minimumSize: const Size(0, 24),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        visualDensity: VisualDensity.compact,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        foregroundColor: tones.muted,
-      ),
+      style: bareButton(context),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -716,7 +678,7 @@ class _OptionButton extends StatelessWidget {
               '${option.name}: ',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: Lettering.small),
+              style: TextStyle(fontSize: Lettering.small, color: tones.muted),
             ),
           ),
           // Narrower where the pane is.
@@ -727,11 +689,7 @@ class _OptionButton extends StatelessWidget {
                 option.valueName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: Lettering.small,
-                  fontWeight: FontWeight.w600,
-                  color: tones.text,
-                ),
+                style: TextStyle(fontSize: Lettering.small, color: tones.text),
               ),
             ),
           ),
@@ -759,7 +717,6 @@ class _OptionChoicesState extends State<_OptionChoices> {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
     final option = widget.option;
     final words = _find.toLowerCase().split(' ').where((w) => w.isNotEmpty);
     final shown = <({String value, String name})>[
@@ -774,23 +731,22 @@ class _OptionChoicesState extends State<_OptionChoices> {
     return Center(
       child: SizedBox(
         width: 380,
-        height: math.min(480, 64 + 34.0 * option.choices.length),
+        height: math.min(
+          480,
+          (option.choices.length > 8 ? 116 : 64) +
+              Sizes.row * option.choices.length,
+        ),
         child: Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              PaneHeader(title: option.name),
               if (option.choices.length > 8)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: TextField(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                  child: TypeLine(
+                    label: 'Find a ${option.name.toLowerCase()}',
                     autofocus: true,
-                    style: const TextStyle(fontSize: Lettering.body),
-                    decoration: InputDecoration(
-                      hintText: 'Find a ${option.name.toLowerCase()}',
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                    ),
                     onChanged: (text) => setState(() => _find = text),
                     onSubmitted: (_) {
                       if (shown.isNotEmpty) {
@@ -798,19 +754,20 @@ class _OptionChoicesState extends State<_OptionChoices> {
                       }
                     },
                   ),
-                )
-              else
-                PaneHeader(title: option.name),
-              Divider(height: 1, color: tones.glassRim),
+                ),
               Expanded(
                 child: ListView.builder(
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.all(8),
                   itemCount: shown.length,
                   itemBuilder: (context, index) {
                     final choice = shown[index];
                     return RowTile(
                       title: Text(choice.name),
-                      selected: choice.value == option.value,
+                      // The one chosen has the dot; the band is where the
+                      // pointer or the keyboard is.
+                      trailing: choice.value == option.value
+                          ? const Dot()
+                          : null,
                       onTap: () => Navigator.of(context).pop(choice.value),
                     );
                   },
@@ -846,7 +803,7 @@ class _AskLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final working = state.phase == ChatPhase.working;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 8, 6),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
@@ -863,20 +820,23 @@ class _AskLine extends StatelessWidget {
                 minLines: 1,
                 maxLines: 8,
                 keyboardType: TextInputType.multiline,
-                style: const TextStyle(fontSize: Lettering.body, height: 1.4),
-                decoration: InputDecoration(
-                  hintText: 'Ask ${state.agent.label}',
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                cursorWidth: 1.5,
+                style: const TextStyle(
+                  fontSize: Lettering.body,
+                  height: Lettering.bodyHeight,
+                ),
+                decoration: const InputDecoration(
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: Sizes.panelBand,
+                    vertical: 6,
+                  ),
                 ),
               ),
             ),
           ),
           const SizedBox(width: 8),
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: 4),
             child: working
                 ? PillButton(
                     'Stop',

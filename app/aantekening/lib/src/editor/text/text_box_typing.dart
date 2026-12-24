@@ -55,7 +55,6 @@ extension _Typing on TextBoxEditorState {
   }
 
   void _afterChange() {
-    _restartBlink();
     _input.sync();
     _publishState();
     if (!_caretToPlace && widget.onCaretPlaced != null) {

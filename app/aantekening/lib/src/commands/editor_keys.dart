@@ -22,6 +22,9 @@ enum EditorKey {
   selectAll('Select everything', <KeyChord>[
     KeyChord(LogicalKeyboardKey.keyA, control: true),
   ]),
+  deleteWord('Delete the word before', <KeyChord>[
+    KeyChord(LogicalKeyboardKey.backspace, control: true),
+  ], written: 'Ctrl+Backspace or Ctrl+W'),
   bold('Bold', <KeyChord>[KeyChord(LogicalKeyboardKey.keyB, control: true)]),
   italic('Italic', <KeyChord>[
     KeyChord(LogicalKeyboardKey.keyI, control: true),

@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../desktop_window.dart';
 import '../files/notes_location.dart';
 import '../preferences.dart';
 import '../providers.dart';
@@ -550,11 +551,16 @@ class ChatController extends Notifier<ChatState> {
           transcript: state.transcript.told(event),
         );
         _save();
+        DesktopWindow.wantAttention();
         unawaited(_finish(reason));
         if (_restartWhenDone) unawaited(_restart());
         return;
       default:
         state = state.copyWith(transcript: state.transcript.told(event));
+        // Nothing more happens until the person has seen it.
+        if (event is AgentAsks || event is AgentFailed) {
+          DesktopWindow.wantAttention();
+        }
     }
   }
 

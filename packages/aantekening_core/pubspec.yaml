@@ -8,6 +8,7 @@ environment:
   sdk: ^3.13.3
 
 dependencies:
+  # Marks what never changes, and what only tests may use.
   meta: ^1.16.0
 
 dev_dependencies:

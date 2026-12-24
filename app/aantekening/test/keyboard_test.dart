@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:aantekening/src/commands/app_command.dart';
 import 'package:aantekening/src/commands/key_chord.dart';
 import 'package:aantekening/src/commands/shortcuts.dart';
+import 'package:aantekening/src/commands/typing_keys.dart';
 import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
 import 'package:aantekening/src/look/chooser.dart';
@@ -18,6 +19,7 @@ import 'package:aantekening/src/shell/picker.dart';
 import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,7 +73,11 @@ void main() {
           storeProvider.overrideWith((ref) async => store),
           preferencesProvider.overrideWith((ref) async => preferences),
         ],
-        child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
+        child: MaterialApp(
+          theme: AppTheme.chalk(),
+          builder: (context, child) => TypingKeys(child: child!),
+          home: const HomeShell(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -158,6 +164,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(tabsProvider).tabs, hasLength(2));
     expect(container.read(tabsProvider).current.pageId, pages.first.id);
+  });
+
+  testWidgets('in a field, Ctrl+W takes back a word and Ctrl+U all of it, '
+      'Ctrl+A and Ctrl+E go to its ends; the tab stays open', (tester) async {
+    final container = await open(tester);
+    await typeKeysAtOnce(tester, '/one two three');
+    await tester.pump();
+    final query = tester
+        .widget<TextField>(
+          find.descendant(
+            of: find.byType(SearchLine),
+            matching: find.byType(TextField),
+          ),
+        )
+        .controller!;
+    expect(query.text, 'one two three');
+    final tabs = container.read(tabsProvider).tabs.length;
+
+    await press(tester, LogicalKeyboardKey.keyW, control: true);
+    expect(query.text, 'one two ');
+    expect(container.read(tabsProvider).tabs, hasLength(tabs));
+    await press(tester, LogicalKeyboardKey.keyA, control: true);
+    expect(query.selection, const TextSelection.collapsed(offset: 0));
+    await press(tester, LogicalKeyboardKey.keyE, control: true);
+    expect(query.selection.extentOffset, 8);
+    // Down and up what is found, with no new page made.
+    await press(tester, LogicalKeyboardKey.keyN, control: true);
+    await press(tester, LogicalKeyboardKey.keyP, control: true);
+    expect(find.byType(Chooser), findsNothing);
+    await press(tester, LogicalKeyboardKey.keyU, control: true);
+    expect(query.text, '');
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  testWidgets('the window is named after what is open', (tester) async {
+    final names = <Object?>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const channel = MethodChannel('aantekening/window');
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'title') names.add(call.arguments);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    final container = await open(tester);
+    await tester.pump();
+    expect(names.last, '${pages.first.title} – aantekening');
+    container.read(tabsProvider.notifier).showLibrary();
+    await tester.pumpAndSettle();
+    expect(names.last, 'Library – aantekening');
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('/ opens the search line, the best match opening as it is '
@@ -410,7 +467,7 @@ void main() {
     expect(shows('Page 40'), isFalse, reason: 'far down');
     await typeKeys(tester, 'G');
     expect(shows('Page 40'), isTrue, reason: 'the last, in view');
-    await typeKeys(tester, 'g');
+    await typeKeys(tester, 'gg');
     expect(shows('Forces'), isTrue, reason: 'the first, in view again');
     for (var i = 0; i < 25; i++) {
       await press(tester, LogicalKeyboardKey.arrowDown);

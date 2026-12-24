@@ -146,11 +146,11 @@ void main() {
       await openSection(tester, preferences);
       expect(_shown(tester, titles), titles);
 
-      // Over to the pages, to order them with o.
+      // Over to the pages, to order them with O.
       await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
       await tester.pumpAndSettle();
       Future<void> choose(String order) async {
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyO);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyO, character: 'O');
         await tester.pumpAndSettle();
         await tester.tap(find.text(order).last);
         await tester.pumpAndSettle();
@@ -307,7 +307,7 @@ void main() {
       const sections = <String>['Wellen', 'Akustik'];
       expect(_shown(tester, sections), sections);
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyO);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyO, character: 'O');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Name, A to Z').last);
       await tester.pumpAndSettle();

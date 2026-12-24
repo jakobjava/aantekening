@@ -156,10 +156,10 @@ class _TitleBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 10, 10, 10),
+    padding: const EdgeInsets.fromLTRB(Sizes.panelPadding, 6, 8, 6),
     child: Row(
       children: <Widget>[
-        Text('Settings', style: Theme.of(context).textTheme.titleMedium),
+        const SmallCaps('Settings'),
         const SizedBox(width: 12),
         // Shortened, or gone, where the window is narrow.
         const Expanded(
@@ -167,7 +167,7 @@ class _TitleBar extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: KeyHint(
               'Ctrl+Page Up/Down  pages    Esc  close',
-              overflow: TextOverflow.fade,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),
@@ -195,7 +195,10 @@ class _PageList extends StatelessWidget {
       for (final each in SettingsPage.values)
         RowTile(
           selected: each == page,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Sizes.panelPadding,
+            vertical: 2,
+          ),
           title: Text(each.label),
           onTap: () => onPicked(each),
         ),
@@ -211,10 +214,9 @@ class _PageTabs extends StatelessWidget {
   final ValueChanged<SettingsPage> onPicked;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    child: ChoiceRow<SettingsPage>(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    child: TabRow<SettingsPage>(
       choices: SettingsPage.values,
       selected: page,
       labelOf: (page) => page.label,
@@ -233,13 +235,12 @@ class _PageBody extends StatelessWidget {
     key: PageStorageKey<SettingsPage>(page),
     padding: const EdgeInsets.fromLTRB(28, 22, 28, 32),
     children: <Widget>[
-      Text(page.label, style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 4),
+      Text(page.label, style: Theme.of(context).textTheme.titleLarge),
       Text(
         page.description,
         style: TextStyle(fontSize: Lettering.body, color: context.tones.muted),
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: Sizes.partGap),
       switch (page) {
         SettingsPage.appearance => const AppearanceSettings(),
         SettingsPage.layout => const LayoutSettings(),
@@ -275,31 +276,23 @@ class SettingsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final tones = context.tones;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 26),
+      padding: const EdgeInsets.only(bottom: Sizes.partGap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(child: SmallCaps(title)),
-              ?action,
-            ],
-          ),
-          const SizedBox(height: 4),
-          Divider(color: tones.line),
+          Heading(title, trailing: action),
           if (description case final description?)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(bottom: Sizes.groupGap),
               child: Text(
                 description,
                 style: TextStyle(
                   fontSize: Lettering.small,
-                  height: 1.45,
+                  height: Lettering.smallHeight,
                   color: tones.muted,
                 ),
               ),
             ),
-          const SizedBox(height: 6),
           ...children,
         ],
       ),
@@ -327,7 +320,6 @@ class SettingRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 16,
         runSpacing: 6,
         children: <Widget>[
@@ -336,7 +328,14 @@ class SettingRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(label, style: const TextStyle(fontSize: Lettering.body)),
+                // On the line of the first row beside it.
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    label,
+                    style: const TextStyle(fontSize: Lettering.body),
+                  ),
+                ),
                 if (description case final description?)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),

@@ -1,6 +1,6 @@
-/// The application's visual language: the chalk look (ADR 61) — the sway
-/// config's palette, each colour with one job, Libertinus Serif set as
-/// basis sets it, square, flat and still.
+/// Material's own roles in the colours, type and sizes of grondwet (ADR 66),
+/// so that nothing falls back to Material's: one palette, each colour with
+/// one job, Libertinus Serif, square, flat and still.
 library;
 
 import 'package:flutter/material.dart';
@@ -11,25 +11,26 @@ import 'tones.dart';
 
 /// The one theme of the app.
 ///
-/// The frame is the board ([Chalk.board]) and its text the chalk; what has
-/// the focus or is picked is bright, and the few colours there are each
-/// keep to their job. Corners are square; what floats is a solid panel
-/// within a hairline rule, casting no shadow. Pressing something shows at
-/// once, and nothing moves.
+/// The frame is the board ([Chalk.board]) and its text bright; what is
+/// picked or under the pointer lies on a raised band, its text as it was.
+/// Corners are square; what floats is a solid panel in a frame of dim,
+/// casting no shadow. Pressing something shows at once, and nothing moves.
 abstract final class AppTheme {
-  /// The theme.
+  /// The theme for a pointer and a keyboard, and the one for a finger, in
+  /// which nothing to touch is smaller than [Sizes.touch].
   static ThemeData chalk() => build();
+  static ThemeData phone() => build(touched: true);
 
   /// What is pressed or typed in: square.
   static const OutlinedBorder square = RoundedRectangleBorder();
 
-  static ThemeData build() {
-    const tones = Tones();
+  static ThemeData build({bool touched = false}) {
+    final rowSize = Size(0, touched ? Sizes.touch : Sizes.panelRow);
+    final tones = Tones(touched: touched);
     final scheme = _scheme(tones);
     final text = _textTheme(tones);
-    final edge = BorderSide(color: tones.strongLine);
     final floating = RoundedRectangleBorder(
-      side: BorderSide(color: tones.glassRim),
+      side: BorderSide(color: tones.frame),
     );
     WidgetStateProperty<Color?> overlay({Color? pressed}) =>
         WidgetStateProperty.resolveWith((states) {
@@ -42,24 +43,14 @@ abstract final class AppTheme {
           }
           return null;
         });
-    final buttonText = text.labelLarge;
-    const buttonPadding = EdgeInsets.symmetric(horizontal: 14);
-    const buttonSize = Size(0, 34);
-    // What every kind of button with words in it shares.
-    final button = ButtonStyle(
-      animationDuration: Duration.zero,
-      shape: const WidgetStatePropertyAll<OutlinedBorder>(square),
-      padding: const WidgetStatePropertyAll<EdgeInsets>(buttonPadding),
-      minimumSize: const WidgetStatePropertyAll<Size>(buttonSize),
-      textStyle: WidgetStatePropertyAll<TextStyle?>(buttonText),
-      elevation: const WidgetStatePropertyAll<double>(0),
-    );
+    final button = _button(tones, text);
+    final plain = _plainButton(button, tones);
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: scheme,
-      extensions: const <ThemeExtension<Object?>>[tones],
+      extensions: <ThemeExtension<Object?>>[tones],
       fontFamily: Lettering.serif,
       textTheme: text,
       visualDensity: VisualDensity.compact,
@@ -75,10 +66,12 @@ abstract final class AppTheme {
       splashColor: Colors.transparent,
       disabledColor: tones.faint,
       shadowColor: Colors.transparent,
-      iconTheme: IconThemeData(color: tones.text, size: 16),
+      iconTheme: IconThemeData(color: tones.text, size: 18),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: tones.emphasis,
-        selectionColor: Chalk.blue.withValues(alpha: 0.35),
+        // Text selected would be reversed, board on bright; Flutter draws
+        // the ground of a selection only, and leaves its words as they were.
+        selectionColor: tones.line,
         selectionHandleColor: tones.emphasis,
       ),
       dividerTheme: DividerThemeData(space: 1, thickness: 1, color: tones.line),
@@ -92,163 +85,47 @@ abstract final class AppTheme {
         textColor: tones.text,
         iconColor: tones.muted,
       ),
-      inputDecorationTheme: InputDecorationThemeData(
-        isDense: true,
-        hintStyle: TextStyle(color: tones.faint),
-        labelStyle: TextStyle(color: tones.muted),
-        floatingLabelStyle: TextStyle(color: tones.muted),
-        helperStyle: TextStyle(color: tones.muted, fontSize: Lettering.small),
-        helperMaxLines: 3,
-        errorStyle: const TextStyle(
-          color: Chalk.red,
-          fontSize: Lettering.small,
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        // Only the shape: the edge takes its colour from the field's state —
-        // strong at rest, bright with the keyboard in it — and a field that
-        // asks for no edge has none.
-        border: const OutlineInputBorder(borderRadius: BorderRadius.zero),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: button.copyWith(
-          foregroundColor: _enabled(tones.text, tones.faint),
-          overlayColor: overlay(),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: button.copyWith(
-          foregroundColor: _enabled(tones.text, tones.faint),
-          overlayColor: overlay(),
-          side: WidgetStateProperty.resolveWith(
-            (states) => BorderSide(
-              color: states.contains(WidgetState.disabled)
-                  ? tones.line
-                  : tones.strongLine,
-            ),
-          ),
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: button.copyWith(
-          backgroundColor: _enabled(tones.emphasis, tones.line),
-          foregroundColor: _enabled(tones.onEmphasis, tones.faint),
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) =>
-                states.contains(WidgetState.pressed) ||
-                    states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.focused)
-                ? tones.onEmphasis.withValues(alpha: 0.14)
-                : null,
-          ),
-        ),
-      ),
+      inputDecorationTheme: _fields(tones),
+      textButtonTheme: TextButtonThemeData(style: plain),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: plain),
+      filledButtonTheme: _mainButton(button, tones),
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
           animationDuration: Duration.zero,
           shape: const WidgetStatePropertyAll<OutlinedBorder>(square),
           padding: const WidgetStatePropertyAll<EdgeInsets>(EdgeInsets.zero),
-          minimumSize: const WidgetStatePropertyAll<Size>(Size.square(28)),
-          foregroundColor: _enabled(tones.text, tones.faint),
-          overlayColor: overlay(),
-          iconSize: const WidgetStatePropertyAll<double>(16),
-        ),
-      ),
-      segmentedButtonTheme: SegmentedButtonThemeData(
-        style: ButtonStyle(
-          animationDuration: Duration.zero,
-          shape: const WidgetStatePropertyAll<OutlinedBorder>(square),
-          side: WidgetStatePropertyAll<BorderSide>(edge),
-          textStyle: WidgetStatePropertyAll<TextStyle?>(buttonText),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (states) =>
-                states.contains(WidgetState.selected) ? tones.selection : null,
+          minimumSize: WidgetStatePropertyAll<Size>(
+            Size.square(touched ? Sizes.touch : Sizes.click),
           ),
           foregroundColor: _enabled(tones.text, tones.faint),
           overlayColor: overlay(),
+          iconSize: const WidgetStatePropertyAll<double>(18),
         ),
-      ),
-      checkboxTheme: CheckboxThemeData(
-        shape: const RoundedRectangleBorder(),
-        side: WidgetStateBorderSide.resolveWith(
-          (states) => BorderSide(
-            color: states.contains(WidgetState.disabled)
-                ? tones.line
-                : states.contains(WidgetState.selected)
-                ? tones.emphasis
-                : tones.strongLine,
-          ),
-        ),
-        fillColor: WidgetStateProperty.resolveWith(
-          (states) =>
-              states.contains(WidgetState.selected) ? tones.emphasis : null,
-        ),
-        checkColor: WidgetStatePropertyAll<Color>(tones.onEmphasis),
-        overlayColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
-        splashRadius: 0,
-        visualDensity: VisualDensity.compact,
       ),
       scrollbarTheme: ScrollbarThemeData(
         radius: Radius.zero,
-        thickness: const WidgetStatePropertyAll<double>(4),
-        thumbColor: WidgetStatePropertyAll<Color>(tones.muted),
+        thickness: const WidgetStatePropertyAll<double>(6),
+        thumbColor: WidgetStatePropertyAll<Color>(tones.strongLine),
         crossAxisMargin: 0,
         mainAxisMargin: 0,
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: tones.emphasis,
-        linearTrackColor: tones.line,
-        circularTrackColor: Colors.transparent,
-        linearMinHeight: 2,
-        // ignore: deprecated_member_use
-        year2023: true,
-        borderRadius: BorderRadius.zero,
-      ),
-      tooltipTheme: TooltipThemeData(
-        waitDuration: const Duration(milliseconds: 450),
-        exitDuration: Duration.zero,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        // A little panel of its own, as the menus and dialogs are.
-        decoration: BoxDecoration(
-          color: tones.raised,
-          border: Border.all(color: tones.glassRim),
-        ),
-        textStyle: TextStyle(
-          fontFamily: Lettering.serif,
-          fontSize: Lettering.small,
-          height: Lettering.smallHeight,
-          fontFeatures: Lettering.oldStyle,
-          color: tones.text,
-        ),
-      ),
-      popupMenuTheme: PopupMenuThemeData(
-        color: tones.raised,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        shadowColor: Colors.transparent,
-        shape: floating,
-        menuPadding: const EdgeInsets.all(4),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => text.bodyMedium?.copyWith(
-            color: states.contains(WidgetState.disabled)
-                ? tones.faint
-                : tones.text,
-          ),
-        ),
-      ),
+      progressIndicatorTheme: _progress(tones),
+      tooltipTheme: _labels(tones),
+      popupMenuTheme: _popups(tones, text, floating),
       menuTheme: MenuThemeData(style: _menuStyle(tones, floating)),
       menuBarTheme: MenuBarThemeData(style: _menuStyle(tones, floating)),
       menuButtonTheme: MenuButtonThemeData(
         style: ButtonStyle(
           animationDuration: Duration.zero,
           shape: const WidgetStatePropertyAll<OutlinedBorder>(square),
-          minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 32)),
+          minimumSize: WidgetStatePropertyAll<Size>(rowSize),
           padding: const WidgetStatePropertyAll<EdgeInsets>(
-            EdgeInsets.symmetric(horizontal: 12),
+            EdgeInsets.symmetric(horizontal: Sizes.panelPadding),
           ),
           textStyle: WidgetStatePropertyAll<TextStyle?>(text.bodyMedium),
           foregroundColor: _enabled(tones.text, tones.faint),
           iconColor: _enabled(tones.muted, tones.faint),
-          iconSize: const WidgetStatePropertyAll<double>(14),
+          iconSize: const WidgetStatePropertyAll<double>(18),
           overlayColor: overlay(),
         ),
       ),
@@ -259,9 +136,9 @@ abstract final class AppTheme {
       // How a dialog is laid out; it is on a panel ([PanelDialog]).
       dialogTheme: DialogThemeData(
         insetPadding: const EdgeInsets.all(24),
-        titleTextStyle: text.titleLarge,
+        titleTextStyle: Lettering.heading,
         contentTextStyle: text.bodyMedium,
-        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       ),
       // Where a message is; it is on a panel ([AppMessages]).
       snackBarTheme: const SnackBarThemeData(
@@ -302,6 +179,166 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  /// What every kind of button with words in it shares.
+  static ButtonStyle _button(Tones tones, TextTheme text) => ButtonStyle(
+    animationDuration: Duration.zero,
+    shape: const WidgetStatePropertyAll<OutlinedBorder>(square),
+    padding: const WidgetStatePropertyAll<EdgeInsets>(
+      EdgeInsets.symmetric(horizontal: 14),
+    ),
+    minimumSize: WidgetStatePropertyAll<Size>(
+      Size(0, tones.touched ? Sizes.touch : Sizes.button),
+    ),
+    textStyle: WidgetStatePropertyAll<TextStyle?>(text.labelLarge),
+    elevation: const WidgetStatePropertyAll<double>(0),
+    overlayColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
+  );
+
+  static bool _held(Set<WidgetState> states) =>
+      states.contains(WidgetState.pressed);
+
+  /// An ordinary button: raised, a border of dim under the pointer or with
+  /// the keyboard on it, reversed while it is held down.
+  static ButtonStyle _plainButton(ButtonStyle button, Tones tones) =>
+      button.copyWith(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => _held(states) ? tones.emphasis : tones.lift,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => _held(states)
+              ? tones.onEmphasis
+              : states.contains(WidgetState.disabled)
+              ? tones.faint
+              : tones.text,
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (states) => BorderSide(
+            color:
+                states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.focused)
+                ? tones.strongLine
+                : tones.lift,
+          ),
+        ),
+      );
+
+  /// What is typed into: raised, its border dim with the keyboard in it.
+  static InputDecorationThemeData _fields(Tones tones) =>
+      InputDecorationThemeData(
+        isDense: true,
+        hintStyle: TextStyle(color: tones.faint),
+        labelStyle: TextStyle(color: tones.muted),
+        floatingLabelStyle: TextStyle(color: tones.muted),
+        helperStyle: TextStyle(color: tones.muted, fontSize: Lettering.small),
+        helperMaxLines: 3,
+        errorStyle: const TextStyle(
+          color: Chalk.red,
+          fontSize: Lettering.small,
+        ),
+        filled: true,
+        fillColor: tones.lift,
+        hoverColor: Colors.transparent,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: tones.touched ? 10.5 : 2,
+        ),
+        // A field is raised, its border turning dim with the keyboard in it.
+        // Only one border, by its state, so that a field asking for none
+        // has none.
+        border: WidgetStateInputBorder.resolveWith(
+          (states) => OutlineInputBorder(
+            borderRadius: BorderRadius.zero,
+            borderSide: BorderSide(
+              color: states.contains(WidgetState.error)
+                  ? Chalk.red
+                  : states.contains(WidgetState.focused)
+                  ? tones.strongLine
+                  : tones.lift,
+            ),
+          ),
+        ),
+      );
+
+  /// The main button of a view, of which there is one at most: reversed.
+  static FilledButtonThemeData _mainButton(ButtonStyle button, Tones tones) =>
+      FilledButtonThemeData(
+        style: button.copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => _held(states) || states.contains(WidgetState.disabled)
+                ? tones.lift
+                : tones.emphasis,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? tones.faint
+                : _held(states)
+                ? tones.text
+                : tones.onEmphasis,
+          ),
+          side: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.focused)
+                ? BorderSide(color: tones.strongLine)
+                : BorderSide.none,
+          ),
+        ),
+      );
+
+  /// What says what something is, once the pointer has rested on it.
+  static TooltipThemeData _labels(Tones tones) => TooltipThemeData(
+    waitDuration: const Duration(milliseconds: 350),
+    // A finger has no pointer to rest on a thing: what a label would say
+    // is in the row, or behind a long press (grondwet A4).
+    triggerMode: tones.touched ? TooltipTriggerMode.manual : null,
+    exitDuration: Duration.zero,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+    constraints: const BoxConstraints(maxWidth: 460),
+    // A little panel of its own, as the menus and dialogs are.
+    decoration: BoxDecoration(
+      color: tones.raised,
+      border: Border.all(color: tones.frame),
+    ),
+    textStyle: TextStyle(
+      fontFamily: Lettering.serif,
+      fontSize: Lettering.small,
+      height: Lettering.smallHeight,
+      fontFeatures: Lettering.oldStyle,
+      color: tones.text,
+    ),
+  );
+
+  /// A menu that comes up at a button.
+  static PopupMenuThemeData _popups(
+    Tones tones,
+    TextTheme text,
+    OutlinedBorder floating,
+  ) => PopupMenuThemeData(
+    color: tones.raised,
+    surfaceTintColor: Colors.transparent,
+    elevation: 0,
+    shadowColor: Colors.transparent,
+    shape: floating,
+    menuPadding: const EdgeInsets.all(4),
+    labelTextStyle: WidgetStateProperty.resolveWith(
+      (states) => text.bodyMedium?.copyWith(
+        color: states.contains(WidgetState.disabled) ? tones.faint : tones.text,
+      ),
+    ),
+  );
+
+  /// How far along something is: a line, as thin as the line of a tab.
+  static ProgressIndicatorThemeData _progress(Tones tones) =>
+      ProgressIndicatorThemeData(
+        color: tones.emphasis,
+        linearTrackColor: tones.line,
+        circularTrackColor: Colors.transparent,
+        linearMinHeight: 2,
+        // ignore: deprecated_member_use
+        year2023: true,
+        borderRadius: BorderRadius.zero,
+      );
 
   static MenuStyle _menuStyle(Tones tones, OutlinedBorder floating) =>
       MenuStyle(
@@ -361,8 +398,9 @@ abstract final class AppTheme {
     inversePrimary: tones.base,
   );
 
-  /// basis's sizes: running text 18 on a row of 27, what is secondary 15 on
-  /// a row of 21, titles larger in the regular weight, old-style figures
+  /// The six sizes there are (grondwet 3.2): running text 18 on a row of 27,
+  /// what is said about it 15 on a row of 21, and for the little that is
+  /// larger 24, 30 and 34, all in the regular weight, old-style figures
   /// throughout.
   static TextTheme _textTheme(Tones tones) {
     TextStyle style(
@@ -383,14 +421,14 @@ abstract final class AppTheme {
       color: tones.text,
     );
     return TextTheme(
-      displayLarge: style(40, height: 1.15),
-      displayMedium: style(34, height: 1.15),
-      displaySmall: style(30, height: 1.2),
-      headlineLarge: style(28, height: 1.2),
-      headlineMedium: style(26, height: 1.25),
-      headlineSmall: style(24, height: 1.25),
-      titleLarge: style(Lettering.title, height: 1.3),
-      titleMedium: style(20, height: 1.35),
+      displayLarge: style(Lettering.day, height: 46 / Lettering.day),
+      displayMedium: style(Lettering.day, height: 46 / Lettering.day),
+      displaySmall: style(Lettering.result, height: 48 / Lettering.result),
+      headlineLarge: style(Lettering.result, height: 48 / Lettering.result),
+      headlineMedium: style(Lettering.line, height: Lettering.lineHeight),
+      headlineSmall: style(Lettering.line, height: Lettering.lineHeight),
+      titleLarge: style(Lettering.line, height: Lettering.lineHeight),
+      titleMedium: style(Lettering.body),
       titleSmall: style(Lettering.body, weight: FontWeight.w600),
       bodyLarge: style(Lettering.body),
       bodyMedium: style(Lettering.body),

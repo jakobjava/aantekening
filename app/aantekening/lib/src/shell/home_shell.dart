@@ -14,6 +14,7 @@ import '../commands/command_keys.dart';
 import '../commands/editor_keys.dart';
 import '../commands/key_chord.dart';
 import '../commands/shortcuts.dart';
+import '../desktop_window.dart';
 import '../editor/page_editor.dart';
 import '../files/notes_keeper.dart';
 import '../library/library_pane.dart';
@@ -26,11 +27,12 @@ import '../providers.dart';
 import '../search/search_line.dart';
 import 'recent_pages.dart';
 import 'status_line.dart';
+import 'tab_titles.dart';
 import 'tabs.dart';
 import 'window_commands.dart';
 
-/// The page of the tab showing, filling the window, with the status line
-/// floating over its top or its foot — and nothing else, until it is
+/// The page of the tab showing, filling the window, with the bar
+/// along its foot — and nothing else, until it is
 /// summoned: the menu, the picker, the search line.
 ///
 /// There is one editor, which shows whichever tab is showing: what each tab
@@ -63,6 +65,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) warmControls(context);
     });
+    // The desktop lists windows by what is open in them.
+    ref.listenManual<String?>(windowTitleProvider, (_, title) {
+      if (title != null) DesktopWindow.name(title);
+    }, fireImmediately: true);
     _unregister = ref
         .read(commandHandlersProvider)
         .register(windowCommands(context, ref));
@@ -120,7 +126,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       }
     });
     final store = ref.watch(storeProvider);
-    final top = ref.watch(statusLinePlaceProvider) == StatusLinePlace.top;
 
     return NotesKeeper(
       child: CommandKeys(
@@ -130,9 +135,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             loading: () => const Loading(),
             error: (error, stack) => EmptyMessage(
               switch (error) {
-                NotesInUse() => 'aantekening is open already.',
-                NotesFolderMissing() => 'The notes cannot be found.',
-                _ => 'The workspace could not be opened.',
+                NotesInUse() => 'aantekening is open already',
+                NotesFolderMissing() => 'The notes cannot be found',
+                _ => 'The workspace could not be opened',
               },
               detail: '$error',
               actions: <Widget>[
@@ -148,12 +153,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   ),
               ],
             ),
-            // The status line a bar along the top or the foot, the whole
-            // width of the window; the pages, and what floats over them,
-            // in the rest.
+            // The bar along the foot, the whole width of the window; the
+            // pages, and what floats over them, in the rest.
             data: (_) => Column(
               children: <Widget>[
-                if (top) const StatusLine(),
                 Expanded(
                   child: Stack(
                     children: <Widget>[
@@ -165,12 +168,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                             child: FloatingPane(
                               pane: Pane.search,
                               natural: SearchLine.natural,
-                              // By the status line.
+                              // By the bar.
                               position: (area, size) => Offset(
                                 (area.width - size.width) / 2,
-                                top
-                                    ? _searchGap
-                                    : area.height - _searchGap - size.height,
+                                area.height - _searchGap - size.height,
                               ),
                               minSize: const Size(280, SearchLine.height),
                               child: const SearchLine(),
@@ -180,7 +181,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                     ],
                   ),
                 ),
-                if (!top) const StatusLine(top: false),
+                const StatusLine(),
               ],
             ),
           ),
@@ -190,7 +191,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 }
 
-/// How far the search line opens from the status line.
+/// How far the search line opens from the bar.
 const double _searchGap = 2;
 
 /// The least either side of a split is shown at: narrower, or less tall,

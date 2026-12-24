@@ -8,6 +8,7 @@ import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../look/dates.dart';
 import '../providers.dart';
 
 /// The tag the timeline shows the pages of, or null for every page; kept
@@ -106,46 +107,18 @@ String timelineHeading(DateTime date, {required DateTime now}) {
   if (ago < 0) return 'Ahead';
   if (ago == 0) return 'Today';
   if (ago == 1) return 'Yesterday';
-  if (ago < 7) return _weekdays[day.weekday - 1];
-  return '${_months[day.month - 1]} ${day.year}';
+  if (ago < 7) return weekdays[day.weekday - 1];
+  return '${months[day.month - 1]} ${day.year}';
 }
 
 /// How [date] is shown in a row under [heading]: the time, for a day of
 /// its own; the day of the month, for a month.
-String timelineWhen(DateTime date, String heading, {required bool hours24}) {
-  if (_months.any(heading.startsWith)) {
-    return '${_weekdays[date.weekday - 1].substring(0, 3)} ${date.day}';
+String timelineWhen(DateTime date, String heading) {
+  if (months.any(heading.startsWith)) {
+    return '${weekdays[date.weekday - 1].substring(0, 3)} ${date.day}';
   }
   if (heading == 'Ahead') {
-    return '${date.day} ${_months[date.month - 1].substring(0, 3)}';
+    return '${date.day} ${months[date.month - 1].substring(0, 3)}';
   }
-  final minute = date.minute.toString().padLeft(2, '0');
-  if (hours24) return '${date.hour.toString().padLeft(2, '0')}:$minute';
-  final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
-  return '$hour:$minute ${date.hour < 12 ? 'AM' : 'PM'}';
+  return timeOf(date);
 }
-
-const List<String> _weekdays = <String>[
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
-
-const List<String> _months = <String>[
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];

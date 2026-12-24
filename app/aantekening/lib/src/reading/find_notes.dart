@@ -125,7 +125,7 @@ class _FindNotesState extends ConsumerState<FindNotes> {
     final found = _found;
     if (_mayRead == false) {
       return EmptyMessage(
-        'aantekening may not read the files on this phone yet.',
+        'aantekening may not read the files on this phone yet',
         detail:
             'The notes are kept in a folder that a sync app brings here. '
             'They are only read, never changed.',
@@ -141,7 +141,7 @@ class _FindNotesState extends ConsumerState<FindNotes> {
     if (_mayRead == null || found == null) return const Loading();
     if (found.isEmpty) {
       return EmptyMessage(
-        'There are no notes here yet.',
+        'There are no notes here yet',
         detail: root == null
             ? 'Set AANTEKENING_HOME to the notes folder.'
             : 'Have a sync app bring the notes folder to this phone, then '
@@ -156,7 +156,7 @@ class _FindNotesState extends ConsumerState<FindNotes> {
       );
     }
     return EmptyMessage(
-      found.length == 1 ? 'Your notes are here.' : 'Which notes?',
+      found.length == 1 ? 'Your notes are here' : 'Which notes?',
       actions: <Widget>[
         for (final folder in found)
           PillButton(

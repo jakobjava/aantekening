@@ -8,10 +8,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../modes/key_catch.dart';
 import 'key_chord.dart';
 import 'shortcuts.dart';
+import 'typing_keys.dart';
 
 /// Runs the command each shortcut with Ctrl, Alt or Meta — or each
 /// function key — is bound to, wherever the keyboard is beneath [child]
-/// (so long as typing does not take it, see [caughtAnywhere]):
+/// (so long as typing does not take it, see [caughtAnywhere] and
+/// [TypingKeys.takes]):
 /// in a text box, in a field, or nowhere at all, as it is once the panel
 /// that had it goes with the tab left.
 ///
@@ -52,7 +54,9 @@ class _CommandKeysState extends ConsumerState<CommandKeys> {
       return false;
     }
     final chord = KeyChord.fromEvent(event, HardwareKeyboard.instance);
-    if (chord == null || !caughtAnywhere(chord)) return false;
+    if (chord == null || !caughtAnywhere(chord) || TypingKeys.takes(chord)) {
+      return false;
+    }
     if (widget.onChord?.call(chord) ?? false) return true;
     final command = ref.read(shortcutsProvider).commandFor(chord);
     return command != null && ref.read(commandHandlersProvider).run(command);

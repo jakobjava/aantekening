@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Chalk.board, in lib/src/look/chalk.dart. -->
+    <color name="board">#262827</color>
+</resources>

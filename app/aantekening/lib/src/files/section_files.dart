@@ -18,6 +18,7 @@ import '../chat/chat.dart';
 import '../command_menu.dart';
 import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/dates.dart';
 import '../look/motion.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
@@ -143,7 +144,7 @@ Future<void> openSectionFile(
         'save a copy to look at it.',
       );
     case OpenedFile.failed:
-      context.say('“${file.title}” could not be opened.');
+      context.say('“${file.title}” could not be opened');
   }
 }
 
@@ -214,9 +215,7 @@ String fileKind(FileRef file) {
 /// Who put [contents] there, and when, in a few words.
 String madeBy(FileContents contents) {
   final at = DateTime.fromMillisecondsSinceEpoch(contents.at);
-  String two(int n) => n.toString().padLeft(2, '0');
-  final when =
-      '${at.day}.${at.month}.${at.year} ${two(at.hour)}:${two(at.minute)}';
+  final when = '${dateOf(at)}, ${timeOf(at)}';
   return switch ((contents.by, contents.chosen)) {
     (null, _) => 'Yours, $when',
     (final by?, true) => 'By $by, chosen by you, $when',
@@ -234,17 +233,17 @@ Future<void> showFileMenu(BuildContext context, WidgetRef ref, FileRef file) {
     <MenuCommand>[
       MenuCommand('Open', () => unawaited(openSectionFile(context, ref, file))),
       MenuCommand(
-        'Save a copy…',
+        'Save a copy …',
         () => unawaited(saveFileCopy(context, ref, file)),
       ),
     ],
     <MenuCommand>[
       MenuCommand(
-        'Replace…',
+        'Replace …',
         () => unawaited(replaceFileChosen(context, ref, file)),
       ),
       MenuCommand(
-        'What it held before…',
+        'What it held before …',
         file.earlier.isEmpty
             ? null
             : () => unawaited(showEarlierContents(context, ref, file)),
@@ -261,7 +260,7 @@ Future<void> showFileMenu(BuildContext context, WidgetRef ref, FileRef file) {
     ],
     <MenuCommand>[
       MenuCommand(
-        'Rename…',
+        'Rename …',
         () => unawaited(
           renameNamed(context, ref, file, asking: 'Rename the file'),
         ),

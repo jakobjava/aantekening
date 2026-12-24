@@ -14,7 +14,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../chat/chat.dart';
 import '../chat/kept_chats.dart';
 import '../command_menu.dart';
+import '../look/chalk.dart';
 import '../look/date_time_dialogs.dart';
+import '../look/dates.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../shell/library_actions.dart';
@@ -61,6 +63,9 @@ class PageTitle extends ConsumerStatefulWidget {
   static const Duration typingPause = Duration(milliseconds: 400);
 
   static const double titleSize = 20 * RichTextStyles.unitsPerPoint;
+
+  /// The date and the tags beneath it, on the paper as all of the page is.
+  static const double dateSize = 12.5;
 
   @override
   ConsumerState<PageTitle> createState() => _PageTitleState();
@@ -196,7 +201,7 @@ class _PageTitleState extends ConsumerState<PageTitle> {
 
     // On the paper, so in the page's type rather than the interface's.
     final muted = RichTextStyles.paperType.copyWith(
-      fontSize: 12.5,
+      fontSize: PageTitle.dateSize,
       color: RichTextStyles.inkMuted,
     );
     return _ReportsHeight(
@@ -210,7 +215,6 @@ class _PageTitleState extends ConsumerState<PageTitle> {
   }
 
   Widget _titleAndDate(BuildContext context, DateTime? date, TextStyle muted) {
-    final localizations = MaterialLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -259,7 +263,6 @@ class _PageTitleState extends ConsumerState<PageTitle> {
                   ],
                   style: RichTextStyles.paperType.copyWith(
                     fontSize: PageTitle.titleSize,
-                    fontWeight: FontWeight.w300,
                     color: RichTextStyles.ink,
                     height: 1.3,
                   ),
@@ -300,7 +303,7 @@ class _PageTitleState extends ConsumerState<PageTitle> {
                       children: <Widget>[
                         Flexible(
                           child: _DateButton(
-                            label: localizations.formatFullDate(date),
+                            label: dayOf(date),
                             tooltip: 'Change the date',
                             style: muted,
                             onPressed: () => _pickDate(date),
@@ -308,11 +311,7 @@ class _PageTitleState extends ConsumerState<PageTitle> {
                         ),
                         const SizedBox(width: 12),
                         _DateButton(
-                          label: localizations.formatTimeOfDay(
-                            TimeOfDay.fromDateTime(date),
-                            alwaysUse24HourFormat:
-                                MediaQuery.alwaysUse24HourFormatOf(context),
-                          ),
+                          label: timeOf(date),
                           tooltip: 'Change the time',
                           style: muted,
                           onPressed: () => _pickTime(date),
@@ -382,7 +381,7 @@ extension on _PageTitleState {
           child: _DateButton(
             label: tags.map((tag) => '#$tag').join('  '),
             tooltip: 'Change the tags',
-            style: muted.copyWith(color: context.tones.paperEmphasis),
+            style: muted.copyWith(color: PaperChalk.teal),
             onPressed: () => unawaited(_editTags()),
           ),
         ),
@@ -576,7 +575,6 @@ class PrintedTitle extends StatelessWidget {
           title,
           style: RichTextStyles.paperType.copyWith(
             fontSize: PageTitle.titleSize,
-            fontWeight: FontWeight.w300,
             color: RichTextStyles.ink,
             height: 1.3,
           ),
@@ -593,7 +591,7 @@ class PrintedTitle extends StatelessWidget {
               child: Text(
                 part,
                 style: RichTextStyles.paperType.copyWith(
-                  fontSize: 12.5,
+                  fontSize: PageTitle.dateSize,
                   color: RichTextStyles.inkMuted,
                 ),
               ),

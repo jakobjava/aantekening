@@ -9,6 +9,17 @@ What the groundwork deliberately leaves for later, and why it is safe to leave.
 Built, and on a phone (ADR 65). Left: how smoothly a heavy page scrolls
 there, a key of its own to sign it with, and an APK in the release.
 
+### Commands without the window
+grondwet asks that an agent can do whatever the app can, by the same names
+and with no window open. `aantekening-mcp` finds, reads, writes and changes
+pages, but has none of the commands on notebooks, sheets or files.
+
+### Functions still too long
+Some functions are past grondwet's 150 lines: the TikZ axis and styles,
+mhchem, a page drawn for a PDF, the window's commands, the solids of a plot,
+and Hunspell's, which are kept as they were written. To be split as they are
+next worked on.
+
 ### Touch editing on phones
 Not reached now that a phone only reads (ADR 65); kept for when it writes.
 Text boxes are edited with the platform keyboard and IME on Android as on the
@@ -130,8 +141,8 @@ Files are kept beside the pages (ADR 60). Not yet:
 
 ## Planned, in rough order
 
-1. **The layout of the chalk look.** ADR 61 gave the app the desktop's look
-   but kept where things are: what floats still floats, moved and sized by
+1. **The layout.** ADR 61 and ADR 66 gave the app the look and the keys of
+   every other app, but kept where things are: what floats still floats, moved and sized by
    hand. The chat is a pane in the split (ADR 62), and the library a look
    round the notes, files and chats in a tab (ADR 63). Next, as the
    concept drew it: the chat set as a conversation, its work shown as it

@@ -10,6 +10,7 @@ library;
 import 'src/infinite_canvas.dart' show CanvasElementBuilder;
 
 export 'src/canvas_controller.dart';
+export 'src/canvas_motion.dart' show Coasting;
 export 'src/canvas_painters.dart'
     show BackgroundPainter, InkLayer, InkPainter, InkTiles, SelectionPainter;
 export 'src/canvas_scope.dart';

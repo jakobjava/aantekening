@@ -99,8 +99,7 @@ class _NewPageDialogState extends State<NewPageDialog> {
                 ),
                 if (pages) ...<Widget>[
                   const SizedBox(height: 16),
-                  const SmallCaps('Paper'),
-                  const SizedBox(height: 6),
+                  const Heading('Paper'),
                   SheetTemplatePicker(
                     selected: _choice.template,
                     orientation: _choice.orientation,
@@ -109,13 +108,11 @@ class _NewPageDialogState extends State<NewPageDialog> {
                   ),
                   const SizedBox(height: 12),
                   // Headed as the paper is, over its choices.
-                  const SmallCaps('Orientation'),
-                  const SizedBox(height: 6),
+                  const Heading('Orientation'),
                   ChoiceRow<SheetOrientation>(
                     choices: SheetOrientation.values,
                     selected: _choice.orientation,
                     labelOf: (orientation) => orientation.label,
-                    compact: true,
                     onSelected: (orientation) =>
                         _set(_choice.copyWith(orientation: orientation)),
                   ),
@@ -176,10 +173,7 @@ class _LayoutCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: selected ? tones.selection : null,
-            border: Border.all(
-              color: selected ? tones.emphasis : tones.strongLine,
-              width: selected ? 1.5 : 1,
-            ),
+            border: Border.all(color: selected ? tones.strongLine : tones.line),
             borderRadius: BorderRadius.zero,
           ),
           child: Column(
@@ -190,9 +184,9 @@ class _LayoutCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       layout.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: Lettering.body,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: selected ? FontWeight.w600 : null,
                       ),
                     ),
                   ),

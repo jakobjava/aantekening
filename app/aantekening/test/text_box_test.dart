@@ -12,6 +12,7 @@ import 'package:aantekening/src/editor/text/text_box_controller.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
 import 'package:aantekening/src/editor/text/text_styles.dart';
 import 'package:aantekening/src/look/panel.dart';
+import 'package:aantekening/src/look/tones.dart';
 import 'package:aantekening/src/modes/key_guide.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
@@ -2705,7 +2706,11 @@ void main() {
       final caret = tester.getRect(
         find.descendant(
           of: find.byType(EmbedBlock),
-          matching: find.byType(ValueListenableBuilder<bool>),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.color == const Tones().paperEmphasis,
+          ),
         ),
       );
       expect(caret.bottom, moreOrLessEquals(object.bottom));

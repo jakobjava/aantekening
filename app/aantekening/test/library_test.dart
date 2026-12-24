@@ -110,7 +110,7 @@ void main() {
       expect(titles(rows), <String>[
         'Linear algebra',
         'Lectures',
-        'pages',
+        'Pages',
         'Lecture 1',
         'Lecture 2',
         'chats that worked here',
@@ -158,7 +158,7 @@ void main() {
         'chats that worked here',
         'Checking sheet 8',
         'Exercises',
-        'pages',
+        'Pages',
         'Sheet 8',
       ]);
     });
@@ -351,7 +351,7 @@ void main() {
       expect(contents(tester), <String>[
         'Natuurkunde',
         'Golven',
-        'pages',
+        'Pages',
         'Staande golven',
         'Lopende golven',
         'chats that worked here',
@@ -433,7 +433,7 @@ void main() {
       expect(contents(tester), <String>[
         'Natuurkunde',
         'Optica',
-        'pages',
+        'Pages',
         'Lenzen',
       ]);
     });
@@ -445,6 +445,58 @@ void main() {
       expect(find.byType(LibraryPane), findsNothing);
       expect(tabsOf(tester).current.pageId, pages['Staande golven']!.id);
       expect(find.byType(PageEditor), findsOneWidget);
+    });
+
+    testWidgets('a number before a key counts; dd deletes and u puts back; '
+        'Esc leaves the words typed, and then widens before it leaves', (
+      tester,
+    ) async {
+      await open(tester);
+      await showLibrary(tester);
+      final all = contents(tester);
+      Future<void> keys(String typed) async {
+        for (final key in typed.split('')) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyA, character: key);
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+      }
+
+      await keys('gg');
+      final first = cursor(tester);
+      await keys('jj');
+      final third = cursor(tester);
+      expect(third, isNot(first));
+      await keys('gg2j');
+      expect(cursor(tester), third);
+
+      await keys('gg');
+      while (cursor(tester) != 'Lopende golven') {
+        final before = cursor(tester);
+        await keys('j');
+        expect(cursor(tester), isNot(before));
+      }
+      await keys('d');
+      expect(contents(tester), contains('Lopende golven'));
+      await keys('d');
+      expect(contents(tester), isNot(contains('Lopende golven')));
+      await keys('u');
+      expect(contents(tester), contains('Lopende golven'));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '/');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'lenzen');
+      await tester.pumpAndSettle();
+      final narrowed = contents(tester);
+      expect(narrowed, contains('Lenzen'));
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(contents(tester), narrowed, reason: 'what was typed stays');
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(contents(tester), hasLength(greaterThan(narrowed.length)));
+      expect(contents(tester).toSet(), containsAll(all.take(1)));
+      expect(find.byType(LibraryPane), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(find.byType(LibraryPane), findsNothing);
     });
 
     testWidgets('[ and ] and the line of notebooks go to another notebook', (
@@ -554,11 +606,11 @@ void main() {
       expect(page!.parentId, pages['Staande golven']!.id);
     });
 
-    testWidgets('o offers how the list is ordered; a right-click what can be '
+    testWidgets('O offers how the list is ordered; a right-click what can be '
         'done to a row', (tester) async {
       await open(tester);
       await showLibrary(tester);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyO, character: 'o');
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyO, character: 'O');
       await tester.pumpAndSettle();
       expect(find.text('Order of the pages'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);

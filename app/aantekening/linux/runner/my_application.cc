@@ -6,6 +6,7 @@
 #include "flutter/generated_plugin_registrant.h"
 #include "opaque_underlay.h"
 #include "touchpad_hold.h"
+#include "window_channel.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -17,28 +18,6 @@ G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
-}
-
-// Whether the desktop is GNOME, whose own windows have header bars.
-static gboolean is_gnome() {
-  const gchar* desktop = g_getenv("XDG_CURRENT_DESKTOP");
-  return desktop != nullptr && g_strrstr(desktop, "GNOME") != nullptr;
-}
-
-// Trims header bars to the height of their buttons. GNOME's default leaves a
-// tall band above the ribbon with nothing in it but the title.
-static void make_header_bars_compact(GtkWindow* window) {
-  g_autoptr(GtkCssProvider) css = gtk_css_provider_new();
-  gtk_css_provider_load_from_data(
-      css,
-      "headerbar { min-height: 0; padding-top: 0; padding-bottom: 0; }"
-      "headerbar button.titlebutton {"
-      "  min-height: 16px; min-width: 16px; padding: 3px; margin: 3px 0;"
-      "}",
-      -1, nullptr);
-  gtk_style_context_add_provider_for_screen(
-      gtk_window_get_screen(window), GTK_STYLE_PROVIDER(css),
-      GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 }
 
 // Leaves the window's own background unpainted: the view covers all of it,
@@ -59,20 +38,11 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
-  // GNOME's windows have header bars, so this one does too, made compact.
-  // Anywhere else the window keeps a plain title and GTK asks the compositor
-  // to draw its title bar, as KDE and most tiling compositors do: a thin one
-  // in the desktop's own style and colours, rather than GTK's own tall bar.
-  if (is_gnome()) {
-    GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
-    gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "aantekening");
-    gtk_header_bar_set_show_close_button(header_bar, TRUE);
-    gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
-    make_header_bars_compact(window);
-  } else {
-    gtk_window_set_title(window, "aantekening");
-  }
+  // The app draws no title bar of its own (grondwet D1): the desktop draws
+  // one round the window or none, as it does round every other, and GTK its
+  // plain one where the desktop leaves that to it, as GNOME does. What is
+  // open goes into the title over the window channel.
+  gtk_window_set_title(window, "aantekening");
 
   gtk_window_set_default_size(window, 1280, 720);
   leave_background_unpainted(window);
@@ -99,6 +69,7 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   touchpad_hold_listen(view);
+  window_channel_listen(view);
   clipboard_reader_listen(view);
   opaque_underlay_lay(view);
 

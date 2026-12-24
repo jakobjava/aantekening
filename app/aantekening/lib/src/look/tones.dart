@@ -10,10 +10,14 @@ import 'chalk.dart';
 ///
 /// Everything drawn around the notes takes its colour from here, and every
 /// colour here is one of [Chalk]'s, each kept to its job: the frame is one
-/// board in one look (ADR 61), and nothing is mixed, chosen or let through.
+/// board in one look (ADR 66), and nothing is mixed, chosen or let through.
 @immutable
 class Tones extends ThemeExtension<Tones> {
-  const Tones();
+  const Tones({this.touched = false});
+
+  /// Whether the window is worked by finger, as on a phone: nothing to touch
+  /// in it is then smaller than [Sizes.touch].
+  final bool touched;
 
   /// The paper pages are written on, white as the frame is dark.
   static const Color paper = PaperChalk.paper;
@@ -22,7 +26,7 @@ class Tones extends ThemeExtension<Tones> {
   Color get base => Chalk.board;
 
   /// Text, and whatever is drawn as text is.
-  Color get text => Chalk.chalk;
+  Color get text => Chalk.bright;
 
   /// Behind the panes beside the page: the board, as all of the frame is.
   Color get pane => Chalk.board;
@@ -42,11 +46,12 @@ class Tones extends ThemeExtension<Tones> {
   /// The edges of fields and of buttons with an outline.
   Color get strongLine => Chalk.dim;
 
-  /// Text of what cannot be used just now.
+  /// Text of what is off or cannot be used just now: what nobody has to
+  /// read.
   Color get faint => Chalk.dim;
 
   /// Text that says less: hints, counts, shortcuts, paths.
-  Color get muted => Chalk.dim;
+  Color get muted => Chalk.chalk;
 
   /// Behind what is picked: the cursor's row, the tab showing.
   Color get selection => Chalk.raised;
@@ -57,20 +62,19 @@ class Tones extends ThemeExtension<Tones> {
   /// Text on [emphasis].
   Color get onEmphasis => Chalk.board;
 
-  /// What marks things on the white paper of a page: the caret, a link,
-  /// the formula being edited, a word spelled wrongly, what is picked.
+  /// What marks things on the white paper of a page: the caret, the formula
+  /// being edited, what is picked.
   Color get paperEmphasis => PaperChalk.ink;
 
   /// Behind text selected on the page.
-  Color get paperSelection => PaperChalk.blue.withValues(alpha: 0.22);
+  Color get paperSelection => PaperChalk.selection;
 
   /// Behind the formula being edited, and round it.
-  Color get paperFill =>
-      Color.alphaBlend(PaperChalk.ink.withValues(alpha: 0.05), paper);
-  Color get paperOutline => PaperChalk.said;
+  Color get paperFill => Color.alphaBlend(PaperChalk.shade, paper);
+  Color get paperOutline => PaperChalk.grey;
 
   /// Behind words a search found on the page: a highlighter's yellow.
-  Color get paperMatch => PaperChalk.highlight;
+  Color get paperMatch => PaperChalk.match;
 
   /// What floats over the page — the status line, the guide, the picker —
   /// is filled with: the board, solid.
@@ -85,8 +89,8 @@ class Tones extends ThemeExtension<Tones> {
   /// What a menu or a dialog is filled with.
   Color get raised => Chalk.board;
 
-  /// The rule round what floats, setting it off what lies beneath.
-  Color get glassRim => Chalk.rule;
+  /// The frame round what floats, setting it off what lies beneath.
+  Color get frame => Chalk.dim;
 
   /// Over the window, behind a dialog: nothing, as nothing is let through.
   Color get scrim => const Color(0x00000000);

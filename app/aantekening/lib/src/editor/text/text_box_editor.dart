@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 
 import '../../command_menu.dart';
 import '../../commands/editor_keys.dart';
+import '../../look/chalk.dart';
 import '../../look/tones.dart';
 import '../../spelling/proofreader.dart';
 import '../note_clipboard.dart';
@@ -25,7 +26,6 @@ import 'aligned_column.dart';
 import 'block_paragraph.dart';
 import 'block_view.dart';
 import 'block_widgets.dart';
-import 'caret_blink.dart';
 import 'click_count.dart';
 import 'formula_overlay.dart';
 import 'formula_source.dart';
@@ -335,7 +335,6 @@ class TextBoxEditorState extends State<TextBoxEditor>
           size: Size.infinite,
           painter: FormulaFieldPainter(
             layer: _formulaLayer,
-            caretVisible: _blink.visible,
             changes: _formulaChanges,
           ),
         ),
@@ -370,7 +369,6 @@ class TextBoxEditorState extends State<TextBoxEditor>
   double? _goalX;
 
   final FocusNode _focusNode = FocusNode(debugLabel: 'TextBoxEditor');
-  final CaretBlink _blink = CaretBlink();
 
   /// The connection to the input method, open while the box has focus.
   late final TextBoxInput _input = TextBoxInput(
@@ -493,11 +491,9 @@ class TextBoxEditorState extends State<TextBoxEditor>
       WidgetsBinding.instance.addPostFrameCallback((_) => window.value = null);
     }
     _input.close();
-    _blink.stop();
     _focusNode
       ..removeListener(_onFocusChanged)
       ..dispose();
-    _blink.dispose();
     _formulaChanges.dispose();
     super.dispose();
   }
@@ -528,7 +524,6 @@ class TextBoxEditorState extends State<TextBoxEditor>
         if (queued != null) insertMath(queued);
       }
     });
-    _restartBlink();
     _publishState();
   }
 
@@ -539,7 +534,6 @@ class TextBoxEditorState extends State<TextBoxEditor>
     _followSyntax(null);
     widget.controller?.detach(this);
     _input.close();
-    _blink.stop();
     if (_focusNode.hasFocus) _focusNode.unfocus();
     setState(() {
       _selection = RichSelection.collapsed(_selection.extent);
@@ -551,10 +545,8 @@ class TextBoxEditorState extends State<TextBoxEditor>
     if (!mounted) return;
     if (_focusNode.hasFocus && widget.isEditing) {
       _input.open();
-      _restartBlink();
     } else {
       _input.close();
-      _blink.stop();
     }
     if (mounted) setState(() {});
   }
@@ -786,15 +778,6 @@ class TextBoxEditorState extends State<TextBoxEditor>
 
   // ------------------------------------------------------------------ caret
 
-  /// Lights the caret and blinks it, while the box is being edited.
-  void _restartBlink() {
-    if (widget.isEditing) {
-      _blink.restart();
-    } else {
-      _blink.stop();
-    }
-  }
-
   // ------------------------------------------------------------------ build
 
   /// Keeps a key for every block, and each block's key and built row with
@@ -883,7 +866,7 @@ class TextBoxEditorState extends State<TextBoxEditor>
       formulaOutline: tones.paperOutline,
       composingColor: RichTextStyles.ink,
       matchColor: tones.paperMatch,
-      misspellingColor: tones.paperEmphasis,
+      misspellingColor: PaperChalk.red,
     );
 
     final ordinals = ListNumbering.ordinals(_blocks);
@@ -988,26 +971,40 @@ class TextBoxEditorState extends State<TextBoxEditor>
           onExit: (_) {
             if (_handleCursor != null) setState(() => _handleCursor = null);
           },
-          child: Focus(
-            focusNode: _focusNode,
-            onKeyEvent: _onKeyEvent,
-            child: Listener(
-              onPointerDown: _onPointerDown,
-              onPointerMove: _onPointerMove,
-              onPointerUp: _onPointerUp,
-              onPointerCancel: _onPointerUp,
-              behavior: HitTestBehavior.opaque,
-              // Nothing of the box shows until it is clicked, when the page
-              // frames it as anything picked. The content is laid out at its
-              // natural size and reported, so the box can grow to fit it;
-              // until the frame catches up, the overflow still paints.
-              child: OverflowBox(
-                alignment: Alignment.topLeft,
-                minWidth: autoWidth ? TextBoxEditor.minAutoWidth : null,
-                maxWidth: autoWidth ? _widest : null,
-                minHeight: 0,
-                maxHeight: double.infinity,
-                child: SizeReporter(onSize: _reportSize, child: content),
+          child: Actions(
+            // Typed in, it takes back a word by Ctrl+W, which closes the tab
+            // elsewhere: see [TypingKeys].
+            actions: <Type, Action<Intent>>{
+              if (widget.isEditing)
+                DeleteToNextWordBoundaryIntent:
+                    CallbackAction<DeleteToNextWordBoundaryIntent>(
+                      onInvoke: (intent) {
+                        _delete(forward: intent.forward, word: true);
+                        return null;
+                      },
+                    ),
+            },
+            child: Focus(
+              focusNode: _focusNode,
+              onKeyEvent: _onKeyEvent,
+              child: Listener(
+                onPointerDown: _onPointerDown,
+                onPointerMove: _onPointerMove,
+                onPointerUp: _onPointerUp,
+                onPointerCancel: _onPointerUp,
+                behavior: HitTestBehavior.opaque,
+                // Nothing of the box shows until it is clicked, when the page
+                // frames it as anything picked. The content is laid out at its
+                // natural size and reported, so the box can grow to fit it;
+                // until the frame catches up, the overflow still paints.
+                child: OverflowBox(
+                  alignment: Alignment.topLeft,
+                  minWidth: autoWidth ? TextBoxEditor.minAutoWidth : null,
+                  maxWidth: autoWidth ? _widest : null,
+                  minHeight: 0,
+                  maxHeight: double.infinity,
+                  child: SizeReporter(onSize: _reportSize, child: content),
+                ),
               ),
             ),
           ),

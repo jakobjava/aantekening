@@ -54,12 +54,14 @@ extension _Keys on _LibraryPaneState {
           'Down',
           run: () => _move(1),
           also: const <String>[ModeKey.down],
+          counted: true,
         ),
         KeyAction(
           'k',
           'Up',
           run: () => _move(-1),
           also: const <String>[ModeKey.up],
+          counted: true,
         ),
         KeyAction(
           'l',
@@ -73,10 +75,22 @@ extension _Keys on _LibraryPaneState {
           'Fold or unfold',
           run: () => _row?.unfolded == true ? _fold() : _unfold(),
         ),
-        KeyAction('g', 'The first', run: () => _toEnd(last: false)),
+        KeyAction.twice('g', 'The first', run: () => _toEnd(last: false)),
         KeyAction('G', 'The last', run: () => _toEnd(last: true)),
-        KeyAction('[', 'The notebook before', run: () => _stepNotebook(-1)),
-        KeyAction(']', 'The notebook after', run: () => _stepNotebook(1)),
+        KeyAction(
+          'H',
+          'The notebook before',
+          run: () => _stepNotebook(-1),
+          also: const <String>['['],
+          counted: true,
+        ),
+        KeyAction(
+          'L',
+          'The notebook after',
+          run: () => _stepNotebook(1),
+          also: const <String>[']'],
+          counted: true,
+        ),
         KeyAction(
           '-',
           'All the notebooks',
@@ -87,10 +101,22 @@ extension _Keys on _LibraryPaneState {
           ModeKey.tab,
           'Recent, the graph, the contents',
           run: _nextFocus,
+          also: const <String>['}'],
+        ),
+        KeyAction(
+          'Shift+${ModeKey.tab}',
+          'And back',
+          run: _previousFocus,
+          also: const <String>['{'],
         ),
       ]),
       KeyGroup(title: 'Open', <KeyAction>[
-        KeyAction(ModeKey.enter, 'Open here', run: _enter),
+        KeyAction(
+          ModeKey.enter,
+          'Open here',
+          run: _enter,
+          also: const <String>['o'],
+        ),
         KeyAction(
           'v',
           'Beside',
@@ -138,13 +164,7 @@ extension _Keys on _LibraryPaneState {
       ]),
       KeyGroup(title: 'Narrow', <KeyAction>[
         KeyAction('/', 'By words', run: _field.requestFocus),
-        for (final (index, kinds) in LibraryKinds.values.indexed)
-          KeyAction(
-            '${index + 1}',
-            kinds == LibraryKinds.all ? 'All' : 'Only ${kinds.label}',
-            run: () => _update(() => _kinds = kinds),
-            checked: _kinds == kinds,
-          ),
+        KeyAction('f', 'By what they are', layer: _kindKeys),
       ]),
       KeyGroup(title: 'Change', <KeyAction>[
         KeyAction(
@@ -161,12 +181,18 @@ extension _Keys on _LibraryPaneState {
         ),
         KeyAction('r', 'Rename', run: _rename, enabled: _node != null),
         KeyAction('#', 'Tags of the page', run: _tagPage, enabled: page),
+        KeyAction.twice('d', 'Delete', run: _delete, enabled: _node != null),
         KeyAction(
-          'd',
+          'u',
+          'Put back what was deleted',
+          run: LastUndo.take,
+          enabled: LastUndo.isThere,
+        ),
+        KeyAction(
+          ModeKey.delete,
           'Delete',
           run: _delete,
           enabled: _node != null,
-          also: const <String>[ModeKey.delete],
         ),
         KeyAction(
           'x',
@@ -174,7 +200,7 @@ extension _Keys on _LibraryPaneState {
           run: () => _clip(cut: true),
           enabled: _node != null,
         ),
-        KeyAction(
+        KeyAction.twice(
           'y',
           'Copy',
           run: () => _clip(cut: false),
@@ -186,28 +212,48 @@ extension _Keys on _LibraryPaneState {
           'Move down',
           run: () => _shift(1),
           enabled: _row?.node != null,
+          counted: true,
         ),
         KeyAction(
           'K',
           'Move up',
           run: () => _shift(-1),
           enabled: _row?.node != null,
+          counted: true,
         ),
-        KeyAction('o', 'Order', layer: _orders, enabled: _ordered != null),
+        KeyAction('O', 'Order', layer: _orders, enabled: _ordered != null),
       ]),
       KeyGroup(<KeyAction>[
         KeyAction(ModeKey.space, 'More', run: _menu, enabled: _node != null),
         KeyAction('b', 'Bin', run: () => unawaited(showBin(context))),
+        KeyAction(
+          ':',
+          'Commands …',
+          run: () => ref.read(commandHandlersProvider).run(AppCommand.commands),
+        ),
         KeyAction('?', 'These keys', layer: _keys),
         KeyAction(
           ModeKey.escape,
-          'Back to the page',
-          run: _leave,
+          _narrowed ? 'Show everything again' : 'Back to the page',
+          run: _narrowed ? _widen : _leave,
           also: const <String>['Ctrl+o'],
         ),
       ]),
     ]);
   }
+
+  /// The kinds of thing it can show, to choose from.
+  KeyLayer _kindKeys() => KeyLayer.of('What the library shows', <KeyAction>[
+    for (final kinds in LibraryKinds.values)
+      KeyAction(
+        kinds.label[0].toLowerCase(),
+        kinds == LibraryKinds.all
+            ? 'Everything'
+            : 'Only ${kinds.label.toLowerCase()}',
+        run: () => _update(() => _kinds = kinds),
+        checked: _kinds == kinds,
+      ),
+  ]);
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     // What is typed into the words it is narrowed by is the field's: an r
@@ -215,12 +261,22 @@ extension _Keys on _LibraryPaneState {
     if (_field.hasFocus) return KeyEventResult.ignored;
     final pressed = ModeKey.of(event, HardwareKeyboard.instance);
     if (pressed == null) return KeyEventResult.ignored;
+    if (_count.take(pressed)) return KeyEventResult.handled;
     final action = _keys().actionFor(pressed);
-    if (action == null || !action.enabled) return KeyEventResult.ignored;
+    if (action == null || !action.enabled) {
+      _count.clear();
+      return KeyEventResult.ignored;
+    }
     if (action.layer case final next?) {
-      openKeyGuide(context, pressed: pressed, layer: next, atOnce: true);
+      _count.clear();
+      openKeyGuide(
+        context,
+        pressed: pressed,
+        layer: next,
+        atOnce: !action.waits,
+      );
     } else {
-      action.run!();
+      _count.run(action);
     }
     return KeyEventResult.handled;
   }
@@ -262,7 +318,7 @@ extension _Keys on _LibraryPaneState {
       if (row?.kind == LibraryRowKind.page && row?.unfolded != null)
         ('c', 'its chats'),
       if (chat) ('a', 'in its agent’s app'),
-      if (_notebook != null) ('[ ]', 'other notebooks'),
+      if (_notebook != null) ('H L', 'other notebooks'),
       ('/', 'narrow'),
       (ModeKey.tab, _on == LibraryFocus.contents ? 'recent' : 'the graph'),
       ('?', 'keys'),

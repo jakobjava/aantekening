@@ -1,5 +1,5 @@
 /// How the library's rows are drawn (ADR 63): the contents set as a book's
-/// table of contents, and the recent list by day, in the chalk look.
+/// table of contents, and the recent list by day.
 library;
 
 import 'dart:math' as math;
@@ -17,7 +17,7 @@ import 'library_contents.dart';
 import 'library_rows.dart';
 
 /// How tall a row of the library is, with words of their usual size.
-const double libraryRowHeight = 30;
+const double libraryRowHeight = Sizes.row;
 
 /// How far each level of the contents is set in.
 const double _indent = 24;
@@ -50,14 +50,14 @@ class LibraryRowView extends StatelessWidget {
     final left = row.depth * _indent;
     if (row.kind == LibraryRowKind.heading) {
       return Padding(
-        padding: EdgeInsets.only(left: left + _numeralWidth + 8, top: 6),
+        padding: EdgeInsets.only(left: left + _numeralWidth + Sizes.band),
         child: Align(
           alignment: Alignment.centerLeft,
           child: Text(
             row.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Lettering.label(),
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
       );
@@ -65,7 +65,6 @@ class LibraryRowView extends StatelessWidget {
     final top = row.kind == LibraryRowKind.notebook && row.numeral.isEmpty;
     final strong =
         top || (row.kind == LibraryRowKind.section && row.depth == 0);
-    final colour = cursor || top ? Chalk.bright : Chalk.chalk;
     final leader = switch (row.kind) {
       LibraryRowKind.page || LibraryRowKind.file || LibraryRowKind.chat => true,
       _ => false,
@@ -75,7 +74,7 @@ class LibraryRowView extends StatelessWidget {
       onTap: onTap,
       onMenu: onMenu,
       builder: (background) => Padding(
-        padding: EdgeInsets.only(left: 8 + left, right: 8),
+        padding: EdgeInsets.only(left: Sizes.band + left, right: Sizes.band),
         child: Row(
           children: <Widget>[
             SizedBox(
@@ -90,7 +89,7 @@ class LibraryRowView extends StatelessWidget {
                       },
                 style: const TextStyle(
                   fontSize: Lettering.small,
-                  color: Chalk.dim,
+                  color: Chalk.chalk,
                   fontFeatures: Lettering.lining,
                 ),
               ),
@@ -116,7 +115,6 @@ class LibraryRowView extends StatelessWidget {
                           fontStyle: row.title.isEmpty
                               ? FontStyle.italic
                               : FontStyle.normal,
-                          color: colour,
                         ),
                       ),
                     ),
@@ -139,7 +137,7 @@ class LibraryRowView extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: Lettering.small,
-                    color: Chalk.dim,
+                    color: Chalk.chalk,
                     fontFeatures: top || row.kind == LibraryRowKind.section
                         ? Lettering.lining
                         : Lettering.oldStyle,
@@ -154,9 +152,9 @@ class LibraryRowView extends StatelessWidget {
   }
 }
 
-/// A row that can be pointed at and clicked: [lit] while the cursor is
-/// on it, shaded while the pointer is over it, the colour it is on handed
-/// to what [builder] makes, so what covers the leader matches it.
+/// A row that can be pointed at and clicked: a raised band behind it while
+/// the cursor is on it, [lit], or the pointer, the colour it is on handed to
+/// what [builder] makes, so what covers the leader matches it.
 class _Surface extends StatefulWidget {
   const _Surface({
     required this.lit,
@@ -181,10 +179,8 @@ class _SurfaceState extends State<_Surface> {
   Widget build(BuildContext context) {
     final tones = context.tones;
     final tap = widget.onTap;
-    final background = widget.lit
+    final background = widget.lit || (_hovered && tap != null)
         ? tones.lift
-        : _hovered && tap != null
-        ? Color.lerp(tones.base, tones.lift, 0.5)!
         : tones.base;
     return Semantics(
       button: tap != null,
@@ -235,10 +231,7 @@ class _Led extends StatelessWidget {
             alignment: Alignment.centerLeft,
             children: <Widget>[
               if (dotted)
-                const Positioned.fill(
-                  left: 4,
-                  child: CustomPaint(painter: _Dots()),
-                ),
+                const Positioned.fill(child: CustomPaint(painter: _Dots())),
               ColoredBox(
                 color: background,
                 child: Padding(
@@ -262,14 +255,24 @@ class _Led extends StatelessWidget {
   );
 }
 
+/// Dots on the line the words stand on, at the same places in every row:
+/// counted from the right, where the rows end alike however far each is set
+/// in.
 class _Dots extends CustomPainter {
   const _Dots();
 
+  static const double _radius = 0.055 * Lettering.body;
+  static const double _apart = 0.55 * Lettering.body;
+
+  /// How far beneath the middle of a row its words stand.
+  static const double _baseline = 5.8;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Chalk.rule;
-    for (var x = 0.0; x < size.width; x += 5) {
-      canvas.drawRect(Rect.fromLTWH(x, size.height / 2 + 4, 1.2, 1.2), paint);
+    final paint = Paint()..color = Chalk.dim;
+    final y = size.height / 2 + _baseline - _radius;
+    for (var x = size.width - _radius; x > 0; x -= _apart) {
+      canvas.drawCircle(Offset(x, y), _radius, paint);
     }
   }
 
@@ -298,12 +301,7 @@ class LibraryContentsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (rows.isEmpty) {
-      return Center(
-        child: Text(
-          'Nothing here has those words.',
-          style: TextStyle(color: context.tones.muted),
-        ),
-      );
+      return const Center(child: Text('Nothing found', style: Lettering.aside));
     }
     return CursorList(
       itemCount: rows.length,
@@ -358,12 +356,8 @@ class RecentList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
-    final hours24 = MediaQuery.alwaysUse24HourFormatOf(context);
     if (lines.isEmpty) {
-      return Center(
-        child: Text('Nothing yet.', style: TextStyle(color: tones.muted)),
-      );
+      return const Center(child: Text('Nothing yet', style: Lettering.aside));
     }
     // The column saying what happened takes a quarter of a narrow list.
     return LayoutBuilder(
@@ -377,14 +371,14 @@ class RecentList extends StatelessWidget {
             final (:heading, :entry) = lines[index];
             if (heading != null) {
               return Padding(
-                padding: const EdgeInsets.only(left: 8, top: 6),
+                padding: const EdgeInsets.only(left: Sizes.band),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
                     heading,
                     style: const TextStyle(
                       fontSize: Lettering.body,
-                      color: Chalk.chalk,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -395,14 +389,13 @@ class RecentList extends StatelessWidget {
             final when = timelineWhen(
               shown.at,
               timelineHeading(shown.at, now: DateTime.now()),
-              hours24: hours24,
             );
             return _Surface(
               lit: here,
               onTap: () => onTap(index),
               onMenu: () => onMenu(index),
               builder: (background) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: Sizes.band),
                 child: Row(
                   children: <Widget>[
                     SizedBox(
@@ -418,7 +411,7 @@ class RecentList extends StatelessWidget {
                             ActivityKind.agentMade ||
                             ActivityKind.agentChanged => Chalk.yellow,
                             ActivityKind.binned => Chalk.red,
-                            _ => Chalk.dim,
+                            _ => Chalk.chalk,
                           },
                         ),
                       ),
@@ -435,9 +428,8 @@ class RecentList extends StatelessWidget {
                                 shown.title.isEmpty ? 'Untitled' : shown.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: Lettering.body,
-                                  color: here ? Chalk.bright : Chalk.chalk,
                                 ),
                               ),
                             ),
@@ -464,7 +456,7 @@ class RecentList extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: Lettering.small,
-                                    color: Chalk.dim,
+                                    color: Chalk.chalk,
                                   ),
                                 ),
                               ),
@@ -476,7 +468,7 @@ class RecentList extends StatelessWidget {
                           maxLines: 1,
                           style: const TextStyle(
                             fontSize: Lettering.small,
-                            color: Chalk.dim,
+                            color: Chalk.chalk,
                             fontFeatures: Lettering.lining,
                           ),
                         ),
@@ -509,7 +501,7 @@ class NotebookStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: CursorList.scaled(context, 34),
+    height: CursorList.scaled(context, 36),
     child: ListView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
@@ -524,42 +516,6 @@ class NotebookStrip extends StatelessWidget {
             ),
           ),
       ],
-    ),
-  );
-}
-
-/// A head over a column of the library: its name in small capitals, a
-/// rule, and what it says of itself at the right.
-class LibraryHead extends StatelessWidget {
-  const LibraryHead(this.title, {this.trailing = '', super.key});
-
-  final String title;
-  final String trailing;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-    child: LayoutBuilder(
-      // What it says of itself takes two fifths of the width at most.
-      builder: (context, constraints) => Row(
-        children: <Widget>[
-          Flexible(child: SmallCaps(title)),
-          const SizedBox(width: 12),
-          const Expanded(child: Divider(height: 1, color: Chalk.rule)),
-          if (trailing.isNotEmpty) ...<Widget>[
-            const SizedBox(width: 12),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.4),
-              child: Text(
-                trailing,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Lettering.label(),
-              ),
-            ),
-          ],
-        ],
-      ),
     ),
   );
 }
