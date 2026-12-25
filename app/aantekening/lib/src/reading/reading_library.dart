@@ -494,7 +494,6 @@ class ReadingRow extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 8),
                     child: Mark(
                       open ? MarkShape.chevronDown : MarkShape.chevronRight,
-                      size: 12,
                       color: tones.muted,
                     ),
                   ),
