@@ -73,8 +73,9 @@ void main(List<String> arguments) {
 /// packages have the SDK's, and this repository's the one at its [root]. Null
 /// for one that does not fit.
 String? _licenceIn(Directory folder, Directory root) {
-  if (folder.path.startsWith('${root.path}/') &&
-      !folder.path.contains('/third_party/')) {
+  // As addresses, which are written alike on every system.
+  final here = folder.uri.toString();
+  if (here.startsWith(root.uri.toString()) && !here.contains('/third_party/')) {
     return 'MIT OR Apache-2.0';
   }
   var at = folder;

@@ -59,7 +59,9 @@ void main() {
     expect(found()!.path, systems);
     final own = make(p.join('home', '.local', 'share'));
     expect(found()!.path, own);
-  });
+    // Asked of Linux alone: elsewhere the app brings them, and a list of
+    // folders is not written so.
+  }, skip: !Platform.isLinux);
 
   testWidgets('a name begins at the same place in every row', (tester) async {
     await tester.runAsync(
