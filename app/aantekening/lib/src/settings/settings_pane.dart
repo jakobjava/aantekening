@@ -348,7 +348,6 @@ class _PageList extends StatelessWidget {
             child: InkWell(
               onTap: () => onPicked(each),
               canRequestFocus: false,
-              hoverColor: each == page ? Colors.transparent : null,
               borderRadius: Corners.row,
               child: Container(
                 constraints: BoxConstraints(minHeight: along ? 28 : 34),

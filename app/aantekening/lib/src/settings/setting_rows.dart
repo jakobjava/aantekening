@@ -290,7 +290,9 @@ class SwitchRow extends StatelessWidget {
   );
 }
 
-/// A row that is pressed anywhere, raised with the pointer over it.
+/// A row that is pressed anywhere, raised with the pointer over it. The band
+/// lies over that; it is not turned off beneath it, as Flutter shows a hover
+/// whose colour becomes transparent in black until the band has come.
 class _Pressed extends StatelessWidget {
   const _Pressed({required this.onTap, required this.child});
 
@@ -301,7 +303,6 @@ class _Pressed extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     canRequestFocus: false,
-    hoverColor: OnCursorBand.of(context) ? Colors.transparent : null,
     borderRadius: Corners.row,
     child: child,
   );
