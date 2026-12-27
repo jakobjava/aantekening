@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:aantekening/src/editor/media_views.dart';
+import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
+import 'package:aantekening/src/files/page_picture.dart';
 import 'package:aantekening/src/layer/keys_view.dart';
 import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
@@ -11,6 +14,7 @@ import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_harness.dart';
@@ -37,6 +41,24 @@ void main() {
       PageDocument(id: pageId, elements: elements(asset.id)),
     );
   });
+
+  /// Waits until the small picture of the page, which the menu shows, is
+  /// drawn: it reads the pictures on the page from their files, and goes on
+  /// only while the clock of the test runs as a real one does.
+  Future<void> pageDrawn(WidgetTester tester) async {
+    final pictures = ProviderScope.containerOf(
+      tester.element(find.byType(PageEditor)),
+    ).read(pagePicturesProvider);
+    var drawn = false;
+    unawaited(pictures.inTurn(() => true, () async => drawn = true));
+    for (var i = 0; i < 400 && !drawn; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    expect(drawn, isTrue);
+  }
 
   ImageElement picture(String assetId) => ImageElement(
     id: 'picture',
@@ -209,6 +231,7 @@ void main() {
     await tester.tap(menuItem('Take out of the background'));
     await tester.pumpAndSettle();
     expect(canvasOf(tester).document.elementById('picture')!.locked, isFalse);
+    await pageDrawn(tester);
   });
 
   testWidgets('pictures picked together are set as the background '
@@ -245,6 +268,7 @@ void main() {
     expect(document.elementById('picture')!.locked, isTrue);
     expect(document.elementById('other')!.locked, isTrue);
     expect(canvasOf(tester).selection, isEmpty);
+    await pageDrawn(tester);
   });
 
   group('a picture in a text box', () {

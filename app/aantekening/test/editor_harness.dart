@@ -25,6 +25,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_folder.dart';
+
 /// The sample [label] on the board that is open, of its row [row] if there are
 /// more of that name.
 Finder boardSample(String label, {String? row}) => find.descendant(
@@ -57,7 +59,7 @@ void useTestPage(void Function(AantekeningStore store, String pageId) use) {
   tearDown(() async {
     EditableText.debugDeterministicCursor = false;
     await store.close();
-    if (assets.existsSync()) assets.deleteSync(recursive: true);
+    deleteTestFolder(assets);
   });
 }
 

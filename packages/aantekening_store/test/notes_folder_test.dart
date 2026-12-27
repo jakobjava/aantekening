@@ -338,7 +338,8 @@ void main() {
     await store.mirror!.flush();
 
     expect(store.mirror!.status.pending, 0);
-  });
+    // It writes some 150 files, for which a slow disk needs its time.
+  }, timeout: const Timeout.factor(4));
 
   test('a file deleted from the folder is written again', () async {
     final store = await computer('a');

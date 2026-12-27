@@ -1,5 +1,7 @@
+/// That nothing flashes black: neither from note to note, nor in the settings.
+library;
+
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/page_title.dart';
@@ -29,9 +31,7 @@ void main() {
         RendererBinding.instance.renderViews.first.debugLayer! as OffsetLayer;
     return (await tester.runAsync(() async {
       final image = await layer.toImage(area);
-      final bytes = (await image.toByteData(
-        format: ui.ImageByteFormat.rawRgba,
-      ))!;
+      final bytes = (await image.toByteData())!;
       image.dispose();
       var least = 255;
       for (var at = 0; at < bytes.lengthInBytes; at += 4) {

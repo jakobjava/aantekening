@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'shell_harness.dart';
+import 'test_folder.dart';
 
 /// Everything that floats over the page, opened over a page with long
 /// names in windows from a wide screen to a small phone, its words at their
@@ -32,7 +33,7 @@ void main() {
 
   tearDown(() async {
     await store.close();
-    if (assets.existsSync()) assets.deleteSync(recursive: true);
+    deleteTestFolder(assets);
   });
 
   for (final MapEntry(key: windowName, value: window) in windows.entries) {

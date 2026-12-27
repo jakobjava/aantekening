@@ -160,7 +160,7 @@ class NoteTab {
   Map<String, Object?> toJson() => <String, Object?>{
     if (pane case final pane?) 'pane': pane.name,
     if (apart) 'apart': true,
-    if (chatId case final chatId?) 'chat': chatId,
+    'chat': ?chatId,
     if (notebookId != null) 'notebook': notebookId,
     if (sectionId != null) 'section': sectionId,
     if (pageId != null) 'page': pageId,

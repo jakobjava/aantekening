@@ -16,6 +16,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_folder.dart';
+
 void main() {
   group('the headings of what was done lately', () {
     final now = DateTime(2026, 12, 4, 15, 30);
@@ -58,7 +60,7 @@ void main() {
 
     tearDown(() async {
       await store.close();
-      if (assets.existsSync()) assets.deleteSync(recursive: true);
+      deleteTestFolder(assets);
     });
 
     /// Three pages of optics, dated today, yesterday and two months ago,

@@ -884,7 +884,7 @@ class PageBoards {
                 'C',
                 TextBlockKind.code,
                 'Code block',
-                Text('Code block', style: _codeLook),
+                const Text('Code block', style: _codeLook),
               ),
             ],
           ),
@@ -1117,7 +1117,6 @@ class PageBoards {
               (to * 20).round() / 20 / _canvas.viewport.zoom,
             ),
             onStep: (by) => by > 0 ? commands.onZoomIn() : commands.onZoomOut(),
-            written: ', .',
           ),
           SampleRow(
             'To',

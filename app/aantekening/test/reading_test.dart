@@ -30,6 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'shell_harness.dart' show windowKey;
+import 'test_folder.dart';
 
 TextElement _box(
   String id,
@@ -286,7 +287,7 @@ void main() {
 
     tearDown(() async {
       await store.close();
-      if (assets.existsSync()) assets.deleteSync(recursive: true);
+      deleteTestFolder(assets);
     });
 
     Future<void> open(

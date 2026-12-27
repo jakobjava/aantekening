@@ -35,6 +35,7 @@ import 'package:path/path.dart' as p;
 import 'editor_harness.dart' show press, typeKeys;
 import 'fake_agent.dart';
 import 'shell_harness.dart' show pressChord;
+import 'test_folder.dart';
 
 void main() {
   late Directory assets;
@@ -49,7 +50,7 @@ void main() {
 
   tearDown(() async {
     await store.close();
-    if (assets.existsSync()) assets.deleteSync(recursive: true);
+    deleteTestFolder(assets);
   });
 
   /// The section the page shown is in.

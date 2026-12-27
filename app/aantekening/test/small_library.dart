@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_agent.dart';
 import 'shell_harness.dart' show ShellApp;
+import 'test_folder.dart';
 
 /// Light, Mirrors and Lenses in the section Optics of the notebook Physics, and
 /// Sourdough in the section Bread of the notebook Kitchen.
@@ -88,7 +89,7 @@ class SmallLibrary {
 
   Future<void> gone() async {
     await store.close();
-    if (_assets.existsSync()) _assets.deleteSync(recursive: true);
+    deleteTestFolder(_assets);
   }
 
   /// A tab on the page called [title], as it is kept.

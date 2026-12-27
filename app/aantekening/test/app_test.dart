@@ -40,6 +40,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_folder.dart';
+
 /// Builds the shell over an in-memory workspace.
 Widget shellWith(AantekeningStore store, {Preferences? preferences}) =>
     ProviderScope(
@@ -150,7 +152,7 @@ void main() {
 
   tearDown(() async {
     await store.close();
-    if (assets.existsSync()) assets.deleteSync(recursive: true);
+    deleteTestFolder(assets);
   });
 
   /// A notebook, a section and a page with [text] on it, opened in the

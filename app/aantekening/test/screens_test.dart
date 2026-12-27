@@ -35,6 +35,7 @@ import 'package:path/path.dart' as p;
 import 'editor_harness.dart' show mockClipboard;
 import 'fake_agent.dart';
 import 'shell_harness.dart';
+import 'test_folder.dart';
 
 /// Pictures of the window, with each thing that floats over it open, in
 /// the app's own typefaces, to be looked at: how it looks, not only that
@@ -77,7 +78,7 @@ void main() {
   });
   tearDown(() async {
     await store.close();
-    if (assets.existsSync()) assets.deleteSync(recursive: true);
+    deleteTestFolder(assets);
   });
 
   // What the window says when the notes cannot be opened.

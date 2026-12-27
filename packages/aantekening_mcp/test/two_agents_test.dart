@@ -24,11 +24,31 @@ final class _Agent {
     _process.stderr.transform(utf8.decoder).listen(_complaints.write);
   }
 
-  static Future<_Agent> start(String notes, Directory root) async {
+  /// Builds the server into [folder] as a release has it, and says where the
+  /// program is. `dart run` will not do for two at once: each time it puts the
+  /// libraries the server needs where the one before has them open, which
+  /// Windows does not let it.
+  static Future<String> build(Directory folder) async {
+    final built = await Process.run(Platform.resolvedExecutable, <String>[
+      'build',
+      'cli',
+      '--output',
+      folder.path,
+    ]);
+    expect(built.exitCode, 0, reason: '${built.stdout}${built.stderr}');
+    final name = Platform.isWindows ? 'aantekening_mcp.exe' : 'aantekening_mcp';
+    return p.join(folder.path, 'bundle', 'bin', name);
+  }
+
+  static Future<_Agent> start(
+    String server,
+    String notes,
+    Directory root,
+  ) async {
     final agent = _Agent._(
       await Process.start(
-        Platform.resolvedExecutable,
-        <String>['run', 'bin/aantekening_mcp.dart', '--notes', notes],
+        server,
+        <String>['--notes', notes],
         environment: <String, String>{
           // Its index is made there, not beside the person's own.
           'XDG_CACHE_HOME': p.join(root.path, 'cache'),
@@ -113,8 +133,9 @@ void main() {
     await app.pages.idle;
     await app.mirror!.flush();
 
+    final server = await _Agent.build(Directory(p.join(root.path, 'server')));
     final agents = <_Agent>[
-      for (var i = 0; i < 2; i++) await _Agent.start(notes, root),
+      for (var i = 0; i < 2; i++) await _Agent.start(server, notes, root),
     ];
     await Future.wait(<Future<void>>[
       for (final (index, agent) in agents.indexed)
@@ -136,5 +157,5 @@ void main() {
       expect(text, contains('agent0-$i.'));
       expect(text, contains('agent1-$i.'));
     }
-  }, timeout: const Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 4)));
 }

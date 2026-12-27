@@ -25,6 +25,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_harness.dart' show press, type, typeKeys, typeKeysAtOnce;
+import 'test_folder.dart';
 
 /// Moving about the window from the keyboard: every shortcut runs its
 /// command wherever the keyboard is, and can be changed.
@@ -58,7 +59,7 @@ void main() {
 
   tearDown(() async {
     await store.close();
-    if (assets.existsSync()) assets.deleteSync(recursive: true);
+    deleteTestFolder(assets);
   });
 
   /// The window, on the first page of Mechanics.
