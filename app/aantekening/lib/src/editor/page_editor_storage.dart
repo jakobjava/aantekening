@@ -15,6 +15,15 @@ extension _Storage on _PageEditorState {
       _loading = true;
       _error = null;
     });
+    final before = _head;
+    _head = <ProviderSubscription<Object?>>[
+      ref.listenManual(pageProvider(pageId), (_, _) {}),
+      ref.listenManual(pageTagsProvider(pageId), (_, _) {}),
+      ref.listenManual(pageColourProvider(pageId), (_, _) {}),
+    ];
+    for (final each in before) {
+      each.close();
+    }
     try {
       final AantekeningStore store =
           _store ?? await ref.read(storeProvider.future);
@@ -32,6 +41,8 @@ extension _Storage on _PageEditorState {
       // syntax, which are translated once and saved that way — as is content
       // from before pages had a top-left corner, moved onto the page.
       final document = MathStorage.withLatexFormulas(page).withContentOnPage();
+      // The window of a formula typed in on the page before goes with it.
+      _textController.formulaField.value = null;
       _controller.loadDocument(document);
       _pdfPick.value = null;
       if (_views[pageId] case final view?) _controller.viewport = view;
@@ -40,6 +51,7 @@ extension _Storage on _PageEditorState {
       _update(() {
         _loading = false;
         _ready = true;
+        _read++;
       });
       // A link followed to a place on this page shows it once the page is
       // laid out.
@@ -49,6 +61,7 @@ extension _Storage on _PageEditorState {
       _update(() {
         _error = 'This page could not be opened: $error';
         _loading = false;
+        _seen = null;
       });
     }
   }

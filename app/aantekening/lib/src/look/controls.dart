@@ -12,6 +12,7 @@ import 'buttons.dart';
 import 'here.dart';
 import 'marks.dart';
 import 'palette.dart';
+import 'panel.dart';
 import 'thing_icons.dart';
 import 'tones.dart';
 
@@ -519,10 +520,13 @@ class EmptyMessage extends StatelessWidget {
 /// Where something is being opened: nothing at first, and if it takes a
 /// while, that it does, in words. What is there at once is not announced.
 class Loading extends StatefulWidget {
-  const Loading({this.what = 'opening', super.key});
+  const Loading({this.what = 'opening', this.floats = false, super.key});
 
   /// What is going on: *opening*, *reading the page*.
   final String what;
+
+  /// Whether it is said over something else that is in view meanwhile.
+  final bool floats;
 
   @override
   State<Loading> createState() => _LoadingState();
@@ -548,8 +552,23 @@ class _LoadingState extends State<Loading> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Center(child: _long ? Working(widget.what) : null);
+  Widget build(BuildContext context) {
+    if (!_long) return const SizedBox.shrink();
+    final said = Working(widget.what);
+    return Center(
+      child: widget.floats
+          ? Panel(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: said,
+              ),
+            )
+          : said,
+    );
+  }
 }
 
 /// A note set apart: [child] on a ground of its own, or on its [fill] if it

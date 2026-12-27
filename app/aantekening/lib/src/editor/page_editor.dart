@@ -44,10 +44,12 @@ import '../modes/mode_keys.dart';
 import '../plotter/plotter.dart';
 import '../providers.dart';
 import '../search/search_session.dart';
+import '../shell/here_colour.dart';
 import '../shell/library_actions.dart';
 import '../shell/window_menu.dart';
 import '../spelling/proofreader.dart';
 import '../spelling/spelling.dart';
+import '../timeline/timeline.dart';
 import 'agent_changes_view.dart';
 import 'drop_import.dart';
 import 'element_views.dart';
@@ -404,6 +406,18 @@ class _PageEditorState extends ConsumerState<PageEditor> {
   bool _ready = false;
   bool _disposed = false;
 
+  /// The page as it was last built. It stays in view while the next is read,
+  /// out of reach, so that the window never shows what lies behind a page.
+  Widget? _seen;
+
+  /// How many pages have been read here: each is built anew.
+  int _read = 0;
+
+  /// What stands at the head of the page and is kept elsewhere — its title, its
+  /// date, its tags — asked for along with it, so that they show together.
+  List<ProviderSubscription<Object?>> _head =
+      const <ProviderSubscription<Object?>>[];
+
   /// The pages whose contents were rescued, not saved, since they were
   /// last saved: what was rescued goes once they are.
   final Set<String> _rescued = <String>{};
@@ -545,6 +559,9 @@ class _PageEditorState extends ConsumerState<PageEditor> {
       }
     }
     _ready = false;
+    // What was being typed in on the page left is typed in no more, though it
+    // is in view still.
+    if (widget.pageId != null && _canvasFocus.hasFocus) _takeKeysBack();
     _editingId = null;
     _placed.clear();
     _caretBefore = null;
@@ -552,6 +569,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     _tikzDrawn.clear();
     _tikzChanged.clear();
     _syncMode();
+    if (widget.pageId == null) _seen = null;
     if (widget.pageId != null) {
       unawaited(_load());
     } else if (widget.active) {
@@ -664,17 +682,41 @@ class _PageEditorState extends ConsumerState<PageEditor> {
         ),
       );
     }
-    if (_loading) return clear(const Loading());
+    if (_ready) {
+      _seen = KeyedSubtree(
+        key: ValueKey<int>(_read),
+        child: PaperType.ofCanvas(
+          _controller,
+          child: _scrolled(_canvas(pageId, highlight)),
+        ),
+      );
+    }
     return Column(
       children: <Widget>[
         if (_error case final error?) clear(_ErrorBanner(error: error)),
-        if (_ready)
-          Expanded(
-            child: PaperType.ofCanvas(
-              _controller,
-              child: _scrolled(_canvas(pageId, highlight)),
-            ),
+        Expanded(
+          child: Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: AbsorbPointer(
+                  absorbing: !_ready,
+                  // With no page before it, the paper is there first.
+                  child:
+                      _seen ??
+                      ColoredBox(
+                        color: _loading ? Tones.paper : context.tones.base,
+                      ),
+                ),
+              ),
+              if (_loading)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: clear(const Loading(floats: true)),
+                  ),
+                ),
+            ],
           ),
+        ),
       ],
     );
   }
@@ -774,7 +816,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     final pen = ref.watch(penPreferencesProvider);
     final agents = ref.watch(agentOverlayProvider);
     return CallbackShortcuts(
-      bindings: _shortcuts(ref.watch(shortcutsProvider)),
+      bindings: _onceReady(_shortcuts(ref.watch(shortcutsProvider))),
       child: Focus(
         focusNode: _canvasFocus,
         // Not from under what is open over the window — the picker, whose

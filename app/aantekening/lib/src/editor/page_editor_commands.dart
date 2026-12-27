@@ -148,6 +148,17 @@ extension _Commands on _PageEditorState {
         if (!chord.worksAnywhere) chord.activator: action.run,
   };
 
+  /// [bindings], doing nothing while the page before is still in view: they
+  /// are for the one that is on its way.
+  Map<ShortcutActivator, VoidCallback> _onceReady(
+    Map<ShortcutActivator, VoidCallback> bindings,
+  ) => <ShortcutActivator, VoidCallback>{
+    for (final MapEntry(:key, :value) in bindings.entries)
+      key: () {
+        if (_ready) value();
+      },
+  };
+
   /// Moves the selection by [delta] page units, as m and the arrows do.
   void _nudge(Offset delta) {
     if (_editingId != null) return;
