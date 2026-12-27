@@ -3,7 +3,8 @@
 **Status:** accepted 27 December 2026. Revises the typeface and the greys of
 [ADR 68](0068-a-look-with-depth-and-movement.md), and of
 [grondwet](https://github.com/jakobjava/grondwet), version 6, which is to
-follow
+follow. The greys have since become
+[ADR 71](0071-clean-greys-strong-colours-and-a-page-that-is-a-sheet.md)'s
 
 ## Context
 

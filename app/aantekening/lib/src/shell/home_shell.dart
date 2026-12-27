@@ -25,6 +25,7 @@ import '../library/library_pane.dart';
 import '../look/control_warmup.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
+import '../look/here.dart';
 import '../look/palette.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
@@ -174,15 +175,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               bar: const StatusLine(),
               child: Stack(
                 children: <Widget>[
-                  Positioned.fill(
-                    child: ColoredBox(
-                      color: context.tones.pane,
-                      child: Padding(
-                        padding: _around(ref.watch(barSideProvider)),
-                        child: const _Panes(),
-                      ),
-                    ),
-                  ),
+                  const Positioned.fill(child: _Panes()),
                   if (ref.watch(searchLineProvider))
                     Positioned.fill(
                       child: Padding(
@@ -207,15 +200,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     );
   }
 }
-
-/// Round the pages: nothing on the side of the bar, whose own room is round
-/// what is in it.
-EdgeInsets _around(BarSide side) => EdgeInsets.fromLTRB(
-  side == BarSide.left ? 0 : Sizes.sheetGap,
-  side == BarSide.top ? 0 : Sizes.sheetGap,
-  side == BarSide.right ? 0 : Sizes.sheetGap,
-  side == BarSide.bottom ? 0 : Sizes.sheetGap,
-);
 
 /// How far the search line opens from the bar.
 const double _searchGap = 2;
@@ -278,20 +262,31 @@ class _PanesState extends ConsumerState<_Panes> {
         return Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            Flex(
-              direction: axis,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                SizedBox(
-                  width: stacked ? null : firstExtent,
-                  height: stacked ? firstExtent : null,
-                  child: _Pane(slot: _Slot.first, index: first),
-                ),
-                const SizedBox.square(dimension: _SplitLine.thickness),
-                Expanded(
-                  child: _Pane(slot: _Slot.second, index: second),
-                ),
-              ],
+            // Between the two the grey shows, over the shadow of both.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: context.tones.pane,
+                borderRadius: Corners.pageBy(ref.watch(barSideProvider).inward),
+              ),
+              child: Flex(
+                direction: axis,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  SizedBox(
+                    width: stacked ? null : firstExtent,
+                    height: stacked ? firstExtent : null,
+                    child: _Pane(slot: _Slot.first, index: first, split: true),
+                  ),
+                  const SizedBox.square(dimension: _SplitLine.thickness),
+                  Expanded(
+                    child: _Pane(
+                      slot: _Slot.second,
+                      index: second,
+                      split: true,
+                    ),
+                  ),
+                ],
+              ),
             ),
             _SplitLine(
               axis: axis,
@@ -425,15 +420,19 @@ class _SplitLineState extends State<_SplitLine> {
 enum _Slot { first, second }
 
 class _Pane extends ConsumerWidget {
-  const _Pane({required this.slot, required this.index});
+  const _Pane({required this.slot, required this.index, this.split = false});
 
   final _Slot slot;
+
+  /// Whether another shows beside it.
+  final bool split;
 
   /// The tab it shows.
   final int index;
 
-  /// A sheet with soft corners; of two, the one with the keys has an edge of
-  /// blue.
+  /// A sheet that goes on past the window, its corners soft by the bar; or one
+  /// of two, soft at each corner, the one with the keys with an edge in the
+  /// colour of where one is.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final keys = ref.watch(
@@ -441,13 +440,18 @@ class _Pane extends ConsumerWidget {
         (tabs) => tabs.beside != null && index == tabs.active,
       ),
     );
+    final corners = split
+        ? Corners.page
+        : Corners.pageBy(ref.watch(barSideProvider).inward);
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(borderRadius: Corners.sheet),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: Corners.sheet,
-        border: Border.all(color: keys ? Palette.blue : Colors.transparent),
-      ),
+      decoration: BoxDecoration(borderRadius: corners),
+      foregroundDecoration: split && keys
+          ? BoxDecoration(
+              borderRadius: corners,
+              border: Border.all(color: context.here, width: 2),
+            )
+          : const BoxDecoration(),
       child: _shown(context, ref),
     );
   }

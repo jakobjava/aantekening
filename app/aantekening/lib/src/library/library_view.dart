@@ -301,7 +301,7 @@ class _RecentRow extends StatelessWidget {
                           entry.tags.map((tag) => '#$tag').join('  '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Lettering.label(color: Palette.blue),
+                          style: Lettering.label(color: Palette.blueWords),
                         ),
                       ),
                     ],

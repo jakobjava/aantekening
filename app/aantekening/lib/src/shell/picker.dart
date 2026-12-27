@@ -24,6 +24,7 @@ import '../layer/page_look.dart';
 import '../library/library_rows.dart' show shortDay;
 import '../look/band.dart';
 import '../look/cursor_list.dart';
+import '../look/here.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/palette.dart';
@@ -167,6 +168,17 @@ class _PickerState extends ConsumerState<Picker> {
       });
     }
     _say();
+    // The rows have the colour of the notebook the keys are in.
+    final notebook = _nodeAt(_Column.notebooks);
+    return Here(
+      colour: notebook is Notebook
+          ? Here.seen(notebookColour(notebook))
+          : context.tones.here,
+      child: _laidOut(),
+    );
+  }
+
+  Widget _laidOut() {
     return LayoutBuilder(
       builder: (context, constraints) {
         final tree = constraints.maxWidth < _leastWide;

@@ -3,12 +3,17 @@
 ## Finding your way
 
 The window is the page, and a bar along its top, the whole width of the
-window: the **status line**. It names the mode the keys are in, in its colour,
-and the tabs, the one showing on a band, **Alt** and a digit going to the
-first, the second and so on, and a cross to close one with while the pointer
-is on it; then the pen in hand, a save under way and the zoom. The desktop lists the window by what is open in it, *Golven –
-aantekening*, and marks it when an agent has finished, or asks something,
-while you are elsewhere. Nothing else is shown until it is asked for.
+window: the **status line**. It begins with a green dot, which is normal mode.
+In any other mode its name stands there, and a line in its colour runs along the
+edge of the window. Then come the tabs, the one showing on a band with a line in
+the colour of its notebook, **Alt** and a digit going to the first, the second
+and so on, and a cross to close one with while the pointer is on it. At the end
+are the pen in hand, a save under way, and the zoom when that is not 100 %: a
+click on it goes back. The desktop lists the window by what is open in it,
+*Golven – aantekening*, and marks it when an agent has finished, or asks
+something, while you are elsewhere. Nothing else is shown until it is asked for;
+the scroll bars too are only there while the page moves, or with the pointer
+where they are.
 
 **Space** — Ctrl+Space while typing, or a right-click — opens the **menu**
 beside the bar: everything that can be done, each a key or two away. The page
@@ -230,16 +235,20 @@ everything, Ctrl+U underlines, Ctrl+E is code.
 
 The app looks as every app of its maker does, and as their desktop does: what
 that is, and why, is written down once for all of them, in
-[grondwet](https://github.com/jakobjava/grondwet) (ADRs 66, 68 and 70). The app is
-a warm dark grey, the page a white sheet on it with soft corners. The words of
-the app are in Source Sans 3, and so are pages made now; those made before are
-in Libertinus Sans, as they were. A few colours have one job each: blue for insert mode, for what has the keys, and for links
-and tags; green for normal mode and what an agent added; yellow for select mode
-and what is to be looked at; pink for draw mode; red for what went wrong or an
-agent removed. What opens something more ends in "…". Beside each thing in a
-list is a small drawing that tells a notebook, a section, a page, a chat and
-each kind of file apart; a notebook's is a square of a colour of its own, a
-PDF's is red and a chat's blue.
+[grondwet](https://github.com/jakobjava/grondwet) (ADRs 66, 68, 70 and 71). The
+app is dark grey, and the page a white sheet that lies over it. The words of the
+app are in Source Sans 3, and so are pages made now; those made before are in
+Libertinus Sans, as they were.
+
+**Every notebook has a colour, and where you are is in it:** the band behind the
+row the keys are on, the line under the tab showing, the edge of the window or
+field that has the keys, and the stroke before the date of a page. The other
+colours have one job each: blue for insert mode, and for links and tags; green
+for normal mode and what an agent added; yellow for select mode and what is to
+be looked at; pink for draw mode; red for what went wrong or an agent removed.
+What opens something more ends in "…". Beside each thing in a list is a small
+drawing that tells a notebook, a section, a page, a chat and each kind of file
+apart; a notebook's is a square of its colour, a PDF's is red and a chat's blue.
 
 What you do is answered by a movement, and nothing moves otherwise: the band
 behind the row you are on goes along with you, rows make room for what a

@@ -3,9 +3,11 @@
 **Status:** accepted 26 December 2026. Follows
 [grondwet](https://github.com/jakobjava/grondwet), version 6. Supersedes the
 chalk look of ADR 61 and the icons of ADR 67; revises the colours, the
-measures and the stillness of ADR 66. The typeface and the greys are
-[ADR 69](0069-source-sans-and-a-page-says-what-it-is-set-in.md)'s, and where the
-menu opens [ADR 70](0070-one-layer-from-space.md)'s
+measures and the stillness of ADR 66. The typeface is
+[ADR 69](0069-source-sans-and-a-page-says-what-it-is-set-in.md)'s, where the
+menu opens [ADR 70](0070-one-layer-from-space.md)'s, and the colours, the greys
+and the sheet the page is
+[ADR 71](0071-clean-greys-strong-colours-and-a-page-that-is-a-sheet.md)'s
 
 ## Context
 

@@ -345,8 +345,8 @@ void main() {
       expect(line.width, wideWindow.width, reason: 'the whole width of it');
       final page = tester.getRect(find.byType(InfiniteCanvas));
       expect(page.top, line.bottom, reason: 'beneath the bar, not behind it');
-      expect(page.left, Sizes.sheetGap, reason: 'a sheet, a little in');
-      expect(page.bottom, wideWindow.height - Sizes.sheetGap);
+      expect(page.left, 0, reason: 'a sheet that goes on past the window');
+      expect(page.bottom, wideWindow.height);
       expect(find.byType(Picker), findsNothing, reason: 'put away');
     });
 
@@ -407,7 +407,7 @@ void main() {
 
       // The page takes the keys, and the text is on the canvas itself,
       // not merely echoed in the page list's preview line.
-      expect(find.text('Normal'), findsOneWidget);
+      expect(find.bySemanticsLabel('Normal mode'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(InfiniteCanvas),

@@ -1,6 +1,6 @@
 /// The bar: along the side of the window chosen for it, saying what mode the
 /// keys are in, which tabs are open, and what the page has in hand; and, the
-/// layer open, the way to where one is in that.
+/// layer open, the way to where one is in that. At rest it says little.
 library;
 
 import 'dart:async';
@@ -16,6 +16,7 @@ import '../commands/shortcuts.dart';
 import '../editor/page_status.dart';
 import '../files/page_picture.dart';
 import '../layer/bar_choices.dart';
+import '../layer/field_cursor.dart';
 import '../layer/layer.dart';
 import '../layer/layer_path.dart';
 import '../look/controls.dart';
@@ -44,12 +45,13 @@ class StatusLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final upright = ref.watch(barSideProvider).upright;
-    return ColoredBox(
-      color: context.tones.pane,
-      child: Material(
-        type: MaterialType.transparency,
-        child: upright
+    final side = ref.watch(barSideProvider);
+    // What it lies on, the frame draws, with the shadow of the page over that.
+    return Material(
+      type: MaterialType.transparency,
+      child: _ModeEdge(
+        side: side,
+        child: side.upright
             ? const SizedBox(
                 width: width,
                 child: Column(
@@ -78,6 +80,58 @@ class StatusLine extends ConsumerWidget {
   }
 }
 
+/// About the bar: while the page is not in normal mode, a line in the colour of
+/// the mode along the edge of the window, seen without reading a word.
+class _ModeEdge extends ConsumerStatefulWidget {
+  const _ModeEdge({required this.side, required this.child});
+
+  final BarSide side;
+  final Widget child;
+
+  @override
+  ConsumerState<_ModeEdge> createState() => _ModeEdgeState();
+}
+
+class _ModeEdgeState extends ConsumerState<_ModeEdge> {
+  static const double _thick = 3;
+
+  /// The colour it goes in, the mode being normal again.
+  Color _last = Colors.transparent;
+
+  @override
+  Widget build(BuildContext context) {
+    final mode = ref.watch(editorModeProvider);
+    final on = mode != EditorMode.normal;
+    if (on) _last = mode.colour;
+    final side = widget.side;
+    final upright = side.upright;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: <Widget>[
+        widget.child,
+        Positioned(
+          left: side == BarSide.right ? null : 0,
+          right: side == BarSide.left ? null : 0,
+          top: side == BarSide.bottom ? null : 0,
+          bottom: side == BarSide.top ? null : 0,
+          width: upright ? _thick : null,
+          height: upright ? null : _thick,
+          child: IgnorePointer(
+            child: AnimatedFractionallySizedBox(
+              duration: moving(context, Motion.arrive),
+              curve: Motion.ease,
+              alignment: Alignment.topLeft,
+              widthFactor: upright || on ? 1 : 0,
+              heightFactor: !upright || on ? 1 : 0,
+              child: ColoredBox(color: _last),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// The mode and the tabs; or while the layer shows, the way to where one is
 /// in it.
 class _ModeOrPath extends ConsumerWidget {
@@ -91,11 +145,24 @@ class _ModeOrPath extends ConsumerWidget {
     return AnimatedSwitcher(
       duration: moving(context, Motion.leave),
       child: layer
-          ? const Padding(
+          ? const Row(
               key: ValueKey<String>('path'),
-              // Over the names of the panes beneath it.
-              padding: EdgeInsets.only(left: 28),
-              child: Align(alignment: Alignment.centerLeft, child: LayerPath()),
+              children: <Widget>[
+                // Over the names of the panes beneath it.
+                SizedBox(
+                  width: 28,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 12),
+                    child: _Mode(short: true),
+                  ),
+                ),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: LayerPath(),
+                  ),
+                ),
+              ],
             )
           : const Row(
               key: ValueKey<String>('mode'),
@@ -110,9 +177,12 @@ class _ModeOrPath extends ConsumerWidget {
   }
 }
 
-/// The mode: its name, bold and in its colour.
+/// The mode: its name, bold and in its colour; or in normal mode, where one is
+/// most of the time, a dot. With [short] it is a dot in any.
 class _Mode extends ConsumerWidget {
-  const _Mode();
+  const _Mode({this.short = false});
+
+  final bool short;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -120,27 +190,84 @@ class _Mode extends ConsumerWidget {
     return Semantics(
       label: '${mode.label} mode',
       child: ExcludeSemantics(
-        child: Text(
-          mode.label,
-          style: Lettering.label(color: mode.colour)
-              .copyWith(fontWeight: FontWeight.w700),
-        ),
+        child: short || mode == EditorMode.normal
+            ? Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 1,
+                child: Dot(colour: mode.colour),
+              )
+            : Text(
+                mode.label,
+                style: Lettering.label(color: mode.colour)
+                    .copyWith(fontWeight: FontWeight.w700),
+              ),
       ),
     );
   }
 }
 
 /// The open tabs, in the order Alt and a digit shows them: the one showing
-/// on a band, each shown by a click, closed by a middle-click or the cross on
-/// it, and moved by dragging it along the line.
-class _Tabs extends ConsumerWidget {
+/// on a band that glides from one to the next, with a line in the colour of
+/// where one is; each shown by a click, closed by a middle-click or the cross
+/// on it, and moved by dragging it along the line.
+class _Tabs extends ConsumerStatefulWidget {
   const _Tabs({this.upright = false});
 
   final bool upright;
 
+  /// What the band behind the tab showing is filled with: lighter than the
+  /// grey the bar has.
+  static final Color band = Color.lerp(Palette.side, Palette.white, 0.16)!;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Tabs> createState() => _TabsState();
+}
+
+class _TabsState extends ConsumerState<_Tabs> {
+  late final FieldCursor _band = FieldCursor(
+    at: '${ref.read(tabsProvider).current.id}',
+  );
+
+  @override
+  void dispose() {
+    _band.dispose();
+    super.dispose();
+  }
+
+  static void _fill(Canvas canvas, RRect band, Color here) =>
+      canvas.drawRRect(band, Paint()..color = _Tabs.band);
+
+  /// The line under the tab showing, in from both its ends.
+  void _line(Canvas canvas, RRect band, Color here) {
+    const thick = 2.5;
+    final inset = widget.upright ? 20.0 : 10.0;
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        band.left + inset,
+        band.bottom - thick,
+        band.right - inset,
+        band.bottom,
+        const Radius.circular(thick / 2),
+      ),
+      Paint()..color = here,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final upright = widget.upright;
     final state = ref.watch(tabsProvider);
+    final showing = '${state.current.id}';
+    if (_band.putOn != showing) {
+      // Once the tabs are where they are now.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _band.put(showing);
+      });
+    }
+    Widget lit(Widget tabs) => CursorField(
+      cursor: _band,
+      child: BandGround(fill: _fill, edge: _line, child: tabs),
+    );
     final tabs = <Widget>[
       for (var i = 0; i < state.tabs.length; i++)
         _Tab(
@@ -152,12 +279,11 @@ class _Tabs extends ConsumerWidget {
           upright: upright,
         ),
     ];
-    if (!upright) return _FairRow(children: tabs);
+    if (!upright) return lit(_FairRow(children: tabs));
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: tabs,
+      child: lit(
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: tabs),
       ),
     );
   }
@@ -347,7 +473,7 @@ class _TabState extends ConsumerState<_Tab> {
   Widget build(BuildContext context) {
     final tones = context.tones;
     final showing = widget.showing;
-    final ground = showing ? tones.selection : tones.hover;
+    final ground = showing ? _Tabs.band : tones.hover;
     final title = _TabTitle(
       tab: widget.tab,
       showing: showing,
@@ -373,20 +499,18 @@ class _TabState extends ConsumerState<_Tab> {
                 child: Stack(
                   alignment: Alignment.centerLeft,
                   children: <Widget>[
-                    AnimatedContainer(
-                      duration: moving(context, Motion.arrive),
-                      height: TabWords.height,
-                      constraints: const BoxConstraints(minWidth: 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        color: showing
-                            ? tones.selection
-                            : _hovering
-                            ? tones.hover
-                            : tones.hover.withValues(alpha: 0),
-                        borderRadius: Corners.tab,
+                    _spot(
+                      AnimatedContainer(
+                        duration: moving(context, Motion.arrive),
+                        height: TabWords.height,
+                        constraints: const BoxConstraints(minWidth: 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: _overIt(tones),
+                          borderRadius: Corners.row,
+                        ),
+                        child: Center(widthFactor: 1, child: title),
                       ),
-                      child: Center(widthFactor: 1, child: title),
                     ),
                     // Over the end of the name, and only under the pointer: the
                     // name stands in the middle of its tab.
@@ -475,65 +599,76 @@ class _TabState extends ConsumerState<_Tab> {
         onTap: () => _tabs.activate(widget.index),
         onTertiaryTapUp: (_) => _tabs.close(widget.index),
         onSecondaryTap: _showMenu,
-        child: AnimatedContainer(
-          duration: moving(context, Motion.arrive),
-          margin: const EdgeInsets.only(bottom: 4),
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 5),
-          decoration: BoxDecoration(
-            color: showing
-                ? tones.selection
-                : _hovering
-                ? tones.hover
-                : tones.hover.withValues(alpha: 0),
-            borderRadius: Corners.row,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              SizedBox(
-                height: _pictured,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    Opacity(
-                      // Paper is bright: those not showing are held back.
-                      opacity: showing || widget.beside ? 1 : 0.72,
-                      child: _picture(),
-                    ),
-                    if (_hovering)
-                      Positioned(
-                        top: 2,
-                        right: 2,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: tones.selection,
-                            borderRadius: Corners.tab,
-                          ),
-                          child: MarkButton(
-                            MarkShape.close,
-                            tooltip: closeTooltip,
-                            size: 20,
-                            markSize: 8,
-                            onPressed: () => _tabs.close(widget.index),
-                          ),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: _spot(
+            AnimatedContainer(
+              duration: moving(context, Motion.arrive),
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+              decoration: BoxDecoration(
+                color: _overIt(tones),
+                borderRadius: Corners.row,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  SizedBox(
+                    height: _pictured,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        Opacity(
+                          // Paper is bright: those not showing are held back.
+                          opacity: showing || widget.beside ? 1 : 0.72,
+                          child: _picture(),
                         ),
-                      ),
-                  ],
-                ),
+                        if (_hovering)
+                          Positioned(
+                            top: 2,
+                            right: 2,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: _Tabs.band,
+                                borderRadius: Corners.tab,
+                              ),
+                              child: MarkButton(
+                                MarkShape.close,
+                                tooltip: closeTooltip,
+                                size: 20,
+                                markSize: 8,
+                                onPressed: () => _tabs.close(widget.index),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  _TabTitle(
+                    tab: widget.tab,
+                    showing: showing,
+                    beside: widget.beside,
+                    upright: true,
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              _TabTitle(
-                tab: widget.tab,
-                showing: showing,
-                beside: widget.beside,
-                upright: true,
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  /// Where the band goes when this is the tab showing.
+  Widget _spot(Widget child) => CursorSpot(
+    id: '${widget.tab.id}',
+    onEnter: () {},
+    builder: (_, {required here}) => child,
+  );
+
+  /// Behind it with the pointer over it, unless the band is there already.
+  Color _overIt(Tones tones) =>
+      tones.hover.withValues(alpha: _hovering && !widget.showing ? 1 : 0);
 
   /// What the tab shows, drawn small: its page, or what it has in place of
   /// one.

@@ -354,7 +354,7 @@ class _FormulaWindowState extends ConsumerState<_FormulaWindow> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   problem,
-                  style: Lettering.label(color: Palette.red),
+                  style: Lettering.label(color: Palette.redWords),
                 ),
               ),
           ],

@@ -343,9 +343,9 @@ class _Setter {
         : null;
     if (follows != null) links.add(follows);
     const more = TextStyle(
-      color: Palette.blue,
+      color: Palette.blueWords,
       decoration: TextDecoration.underline,
-      decorationColor: Palette.blue,
+      decorationColor: Palette.blueWords,
     );
     return TextSpan(
       style: more,

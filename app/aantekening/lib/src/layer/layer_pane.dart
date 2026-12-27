@@ -48,12 +48,8 @@ class LayerPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final body = Padding(padding: padding, child: child);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Palette.float,
-        border: Border.all(color: keys ? Palette.edge : Palette.line),
-        borderRadius: Corners.sheet,
-      ),
+    return CustomPaint(
+      painter: _PaneGround(edge: keys ? Palette.edge : Palette.line),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,6 +88,47 @@ class LayerPane extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The ground of a pane, lit a little from above: its upper edge catches the
+/// light, and it lies a hair over what is behind it (ADR 71).
+class _PaneGround extends CustomPainter {
+  const _PaneGround({required this.edge});
+
+  final Color edge;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final whole = Corners.sheet.toRRect(Offset.zero & size);
+    final light = Offset.zero & Size(size.width, 60);
+    Shader fall(Color from, Color to) => LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: <Color>[from, to],
+    ).createShader(light);
+    canvas
+      ..drawRRect(
+        whole.shift(const Offset(0, 2)),
+        const BoxShadow(color: Color(0x33000000), blurRadius: 7).toPaint(),
+      )
+      ..drawRRect(
+        whole,
+        Paint()
+          ..shader = fall(
+            Color.lerp(Palette.float, Palette.white, 0.05)!,
+            Palette.float,
+          ),
+      )
+      ..drawRRect(
+        whole.deflate(0.5),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..shader = fall(Color.lerp(edge, Palette.white, 0.14)!, edge),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_PaneGround old) => old.edge != edge;
 }
 
 /// [LayerPane] about spots a cursor goes between, the band behind them drawn

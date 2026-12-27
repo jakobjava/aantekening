@@ -17,15 +17,17 @@ import 'look/tones.dart';
 import 'preferences.dart';
 import 'reading/reading.dart';
 import 'reading/reading_shell.dart';
+import 'shell/here_colour.dart';
 import 'shell/home_shell.dart';
 
 /// The root widget.
 class AantekeningApp extends ConsumerWidget {
   const AantekeningApp({super.key});
 
-  /// The one look, made once for a mouse and once for fingers.
-  static final ThemeData _desk = AppTheme.desk();
+  /// The one look: for fingers; and for a mouse, once for each colour where one
+  /// is has, one for each notebook.
   static final ThemeData _phone = AppTheme.phone();
+  static final Map<Color, ThemeData> _desk = <Color, ThemeData>{};
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,7 +37,12 @@ class AantekeningApp extends ConsumerWidget {
     final appearance = ref.watch(appearanceProvider);
     // On a phone the notes are only read (ADR 65).
     final reading = ref.watch(readingProvider);
-    final theme = reading ? _phone : _desk;
+    final theme = reading
+        ? _phone
+        : _desk.putIfAbsent(
+            ref.watch(hereColourProvider),
+            () => AppTheme.desk(here: ref.read(hereColourProvider)),
+          );
     return MaterialApp(
       title: 'aantekening',
       debugShowCheckedModeBanner: false,

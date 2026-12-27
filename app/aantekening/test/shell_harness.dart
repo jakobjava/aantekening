@@ -11,6 +11,7 @@ import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/reading/reading.dart';
 import 'package:aantekening/src/reading/reading_shell.dart';
+import 'package:aantekening/src/shell/here_colour.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
 import 'package:aantekening_agent/aantekening_agent.dart';
 import 'package:aantekening_core/aantekening_core.dart';
@@ -175,15 +176,29 @@ Future<void> openLongLibrary(
             ).launcher,
           ),
         ],
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.desk(),
+        child: ShellApp(
           home: reading ? const ReadingShell() : const HomeShell(),
         ),
       ),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// [home] in the app's look, where one is having the colour of the notebook, as
+/// the app itself has it.
+class ShellApp extends ConsumerWidget {
+  const ShellApp({required this.home, super.key});
+
+  final Widget home;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.desk(here: ref.watch(hereColourProvider)),
+    themeAnimationStyle: AnimationStyle.noAnimation,
+    home: home,
+  );
 }
 
 /// Presses [keys] together, as a chord: each but the last held while the

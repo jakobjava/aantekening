@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../modes/key_catch.dart';
+import 'band.dart';
 import 'controls.dart';
 import 'cursor_list.dart';
 import 'fields.dart';
@@ -331,7 +332,7 @@ class _ChoiceRow extends StatelessWidget {
                     detail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Lettering.label(),
+                    style: context.aside,
                   ),
                 ),
               ],

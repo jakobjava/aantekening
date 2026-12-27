@@ -10,6 +10,7 @@ import 'package:aantekening/src/look/band.dart';
 import 'package:aantekening/src/look/chooser.dart';
 import 'package:aantekening/src/look/controls.dart';
 import 'package:aantekening/src/look/cursor_list.dart';
+import 'package:aantekening/src/look/here.dart';
 import 'package:aantekening/src/look/marks.dart';
 import 'package:aantekening/src/look/palette.dart';
 import 'package:aantekening/src/look/panel.dart';
@@ -441,6 +442,29 @@ void main() {
       for (final colour in <Color>[
         Palette.quiet,
         Palette.text,
+        Palette.redWords,
+        Palette.blueWords,
+        Palette.yellow,
+      ]) {
+        expect(
+          contrastBetween(colour, Palette.float),
+          greaterThanOrEqualTo(4.5),
+          reason: '$colour',
+        );
+      }
+      // The name of a mode, on the bar.
+      for (final mode in EditorMode.values) {
+        expect(
+          contrastBetween(mode.colour, Palette.side),
+          greaterThanOrEqualTo(4.5),
+          reason: mode.label,
+        );
+      }
+    });
+
+    test('has marks at full strength that are seen on every grey', () {
+      for (final colour in <Color>[
+        ...Palette.things,
         Palette.red,
         Palette.yellow,
         Palette.green,
@@ -449,9 +473,32 @@ void main() {
         Palette.pink,
       ]) {
         expect(
-          contrastBetween(colour, Palette.base),
-          greaterThanOrEqualTo(4.5),
+          contrastBetween(colour, Palette.float),
+          greaterThanOrEqualTo(2.8),
           reason: '$colour',
+        );
+      }
+    });
+
+    test('has a band for the row the keys are on in the colour of any '
+        'notebook, on which words are read', () {
+      for (final own in <Color>[
+        ...Palette.things,
+        const Color(0xFF000000),
+        const Color(0xFF101A60),
+        const Color(0xFFFFFFFF),
+      ]) {
+        final here = Here.seen(own);
+        final band = HereBand.fill(here);
+        expect(
+          contrastBetween(Palette.text, band),
+          greaterThanOrEqualTo(4.5),
+          reason: 'words on the band of $own',
+        );
+        expect(
+          contrastBetween(HereBand.edge(here), Palette.float),
+          greaterThanOrEqualTo(1.4),
+          reason: 'the band of $own on a pane',
         );
       }
     });

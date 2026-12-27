@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import 'band.dart';
 import 'buttons.dart';
+import 'here.dart';
 import 'marks.dart';
 import 'palette.dart';
 import 'thing_icons.dart';
@@ -337,14 +338,16 @@ class _RowTileState extends State<RowTile> {
   Widget build(BuildContext context) {
     final tones = context.tones;
     return Material(
-      color: widget.selected || _focused ? tones.lift : Colors.transparent,
+      color: widget.selected || _focused
+          ? context.hereBand
+          : Colors.transparent,
       borderRadius: Corners.row,
       child: InkWell(
         borderRadius: Corners.row,
         onTap: widget.onTap,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
-        hoverColor: OnCursorBand.of(context) ? tones.lift : tones.veil,
+        hoverColor: OnCursorBand.of(context) ? context.hereBand : tones.veil,
         onFocusChange: (focused) => setState(() => _focused = focused),
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -386,7 +389,9 @@ class _RowTileState extends State<RowTile> {
                           style: TextStyle(
                             fontSize: tones.small,
                             height: Lettering.smallHeight,
-                            color: tones.muted,
+                            color: widget.selected || _focused
+                                ? tones.text
+                                : tones.muted,
                           ),
                           child: subtitle,
                         ),
@@ -406,7 +411,7 @@ class _RowTileState extends State<RowTile> {
   }
 }
 
-/// How far some work has got, from 0 to 1: a line of 3, blue as far as it is.
+/// How far some work has got, from 0 to 1: a line of 3, in colour as far as it is.
 class Progress extends StatelessWidget {
   const Progress(this.value, {super.key});
 
@@ -425,7 +430,7 @@ class Progress extends StatelessWidget {
           child: FractionallySizedBox(
             alignment: Alignment.centerLeft,
             widthFactor: value.clamp(0.0, 1.0),
-            child: const ColoredBox(color: Palette.blue),
+            child: ColoredBox(color: context.here),
           ),
         ),
       ),

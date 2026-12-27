@@ -1,4 +1,5 @@
-/// The top of a page: its title, and the date and time beneath it.
+/// The top of a page: its title, and the date and time beneath it, after a
+/// stroke in the colour of its notebook.
 library;
 
 import 'dart:async';
@@ -19,6 +20,7 @@ import '../look/dates.dart';
 import '../look/palette.dart';
 import '../look/tones.dart';
 import '../providers.dart';
+import '../shell/here_colour.dart';
 import '../shell/library_actions.dart';
 import '../shell/tabs.dart';
 import '../timeline/tags_dialog.dart';
@@ -63,6 +65,22 @@ class PageTitle extends ConsumerStatefulWidget {
   static const Duration typingPause = Duration(milliseconds: 400);
 
   static const double titleSize = 20 * RichTextStyles.unitsPerPoint;
+
+  /// How far in its words begin: where those of a text box laid at the same
+  /// place do, so that the page has one edge down its left.
+  static const double inset = TextElement.sidePadding;
+
+  /// What it is set in, on the paper [context] is of.
+  static TextStyle styleOf(BuildContext context) =>
+      RichTextStyles.paperType(context).copyWith(
+        fontSize: titleSize,
+        fontWeight: FontWeight.w700,
+        color: RichTextStyles.ink,
+        height: 1.3,
+      );
+
+  /// Between it and its date.
+  static const double gap = 7;
 
   /// The date and the tags beneath it, on the paper as all of the page is.
   static const double dateSize = 12.5;
@@ -217,13 +235,8 @@ class _PageTitleState extends ConsumerState<PageTitle> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Container(
-          // Ruled in the accent, where there is one, or in ink.
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: context.tones.paperEmphasis),
-            ),
-          ),
+        Padding(
+          padding: const EdgeInsets.only(left: PageTitle.inset),
           child: Focus(
             canRequestFocus: false,
             skipTraversal: true,
@@ -259,11 +272,7 @@ class _PageTitleState extends ConsumerState<PageTitle> {
                       replacementString: ' ',
                     ),
                   ],
-                  style: RichTextStyles.paperType(context).copyWith(
-                    fontSize: PageTitle.titleSize,
-                    color: RichTextStyles.ink,
-                    height: 1.3,
-                  ),
+                  style: PageTitle.styleOf(context),
                   cursorColor: context.tones.paperEmphasis,
                   decoration: const InputDecoration.collapsed(
                     hintText: 'Title',
@@ -276,7 +285,7 @@ class _PageTitleState extends ConsumerState<PageTitle> {
             ),
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: PageTitle.gap),
         if (date != null)
           // Transparent, so the pickers' buttons show their ink on the paper.
           Material(
@@ -286,39 +295,42 @@ class _PageTitleState extends ConsumerState<PageTitle> {
             // the title, as it always has. The date and time come first,
             // the date cut short only where they alone do not fit; the
             // tags have what is left, and the + to change them is kept.
-            child: LayoutBuilder(
-              builder: (context, constraints) => Row(
-                children: <Widget>[
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: math.max(
-                        0,
-                        constraints.maxWidth - _plusRoom(muted),
+            child: TitleMark.before(
+              colour: ref.watch(pageColourProvider(widget.pageId)),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: <Widget>[
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(
+                          0,
+                          constraints.maxWidth - _plusRoom(muted),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Flexible(
+                            child: _DateButton(
+                              label: dayOf(date),
+                              tooltip: 'Change the date',
+                              style: muted,
+                              onPressed: () => _pickDate(date),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          _DateButton(
+                            label: timeOf(date),
+                            tooltip: 'Change the time',
+                            style: muted,
+                            onPressed: () => _pickTime(date),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Flexible(
-                          child: _DateButton(
-                            label: dayOf(date),
-                            tooltip: 'Change the date',
-                            style: muted,
-                            onPressed: () => _pickDate(date),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        _DateButton(
-                          label: timeOf(date),
-                          tooltip: 'Change the time',
-                          style: muted,
-                          onPressed: () => _pickTime(date),
-                        ),
-                      ],
-                    ),
-                  ),
-                  ..._tags(muted),
-                ],
+                    ..._tags(muted),
+                  ],
+                ),
               ),
             ),
           ),
@@ -549,52 +561,84 @@ class _MatchingController extends TextEditingController {
   }
 }
 
+/// The stroke before a page's date: in the colour of the notebook it is in, as
+/// the line under its tab is.
+class TitleMark extends StatelessWidget {
+  const TitleMark(this.colour, {super.key});
+
+  /// Null while it is not known: then its room is empty.
+  final Color? colour;
+
+  static const Size _size = Size(28, 3.5);
+
+  /// [child] after one.
+  static Widget before({required Color? colour, required Widget child}) => Row(
+    children: <Widget>[
+      const SizedBox(width: PageTitle.inset),
+      TitleMark(colour),
+      const SizedBox(width: 8),
+      Expanded(child: child),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => SizedBox.fromSize(
+    size: _size,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: colour,
+        borderRadius: BorderRadius.circular(_size.height / 2),
+      ),
+    ),
+  );
+}
+
 /// A page's title and when it was made, as [PageTitle] shows them on the
 /// paper, for the page printed: [date] the day and time, written out as
 /// the title shows them.
 class PrintedTitle extends StatelessWidget {
-  const PrintedTitle({required this.title, required this.date, super.key});
+  const PrintedTitle({
+    required this.title,
+    required this.date,
+    this.colour,
+    super.key,
+  });
 
   final String title;
   final List<String> date;
+
+  /// The colour of its notebook.
+  final Color? colour;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: <Widget>[
-      Container(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: context.tones.paperEmphasis),
-          ),
-        ),
-        child: Text(
-          title,
-          style: RichTextStyles.paperType(context).copyWith(
-            fontSize: PageTitle.titleSize,
-            color: RichTextStyles.ink,
-            height: 1.3,
-          ),
-        ),
+      Padding(
+        padding: const EdgeInsets.only(left: PageTitle.inset),
+        child: Text(title, style: PageTitle.styleOf(context)),
       ),
-      const SizedBox(height: 6),
-      Wrap(
-        spacing: 12,
-        children: <Widget>[
-          for (final part in date)
-            Padding(
-              // As much room round it as round the button it is on the page.
-              padding: _DateButton.padding,
-              child: Text(
-                part,
-                style: RichTextStyles.paperType(context).copyWith(
-                  fontSize: PageTitle.dateSize,
-                  color: RichTextStyles.inkMuted,
+      const SizedBox(height: PageTitle.gap),
+      TitleMark.before(
+        colour: colour,
+        child: Wrap(
+          spacing: 12,
+          children: <Widget>[
+            for (final part in date)
+              Padding(
+                // As much room round it as round the button it is on the page.
+                padding: _DateButton.padding,
+                child: Text(
+                  part,
+                  style: RichTextStyles.paperType(context).copyWith(
+                    fontSize: PageTitle.dateSize,
+                    color: RichTextStyles.inkMuted,
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     ],
   );

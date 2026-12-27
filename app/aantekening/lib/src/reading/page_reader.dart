@@ -30,6 +30,7 @@ import '../look/tones.dart';
 import '../preferences.dart';
 import '../providers.dart';
 import '../search/search_session.dart';
+import '../shell/here_colour.dart';
 import '../shell/library_menu.dart';
 import '../timeline/timeline.dart';
 import 'page_outline.dart';
@@ -687,29 +688,24 @@ class _ReadTitle extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: context.tones.paperEmphasis),
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.only(left: PageTitle.inset),
               child: Text(
                 pageTitleOrPlaceholder(page.title),
-                style: RichTextStyles.paperType(context).copyWith(
-                  fontSize: PageTitle.titleSize,
-                  color: RichTextStyles.ink,
-                  height: 1.3,
-                ),
+                style: PageTitle.styleOf(context),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              <String>[dayOf(date), ...tags].join('  ·  '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: RichTextStyles.paperType(context).copyWith(
-                fontSize: Lettering.small,
-                color: RichTextStyles.inkMuted,
+            const SizedBox(height: PageTitle.gap),
+            TitleMark.before(
+              colour: ref.watch(pageColourProvider(pageId)),
+              child: Text(
+                <String>[dayOf(date), ...tags].join('  ·  '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: RichTextStyles.paperType(context).copyWith(
+                  fontSize: Lettering.small,
+                  color: RichTextStyles.inkMuted,
+                ),
               ),
             ),
           ],

@@ -8,10 +8,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'band.dart';
 import 'buttons.dart';
 import 'controls.dart';
 import 'cursor_list.dart';
 import 'fields.dart';
+import 'here.dart';
 import 'marks.dart';
 import 'motion.dart';
 import 'palette.dart';
@@ -388,14 +390,14 @@ class _ChoicesState<T> extends State<_Choices<T>> {
       checked: chosen,
       child: Material(
         color: !onBand && index == _cursor
-            ? Palette.picked
+            ? context.hereBand
             : Colors.transparent,
         borderRadius: Corners.row,
         child: InkWell(
           onTap: () => _take(choice),
           canRequestFocus: false,
           borderRadius: Corners.row,
-          hoverColor: index == _cursor ? Palette.picked : Palette.raised,
+          hoverColor: index == _cursor ? context.hereBand : Palette.raised,
           child: Container(
             constraints: BoxConstraints(
               minHeight: context.tones.touched ? Sizes.touch : Sizes.panelRow,
@@ -415,14 +417,14 @@ class _ChoicesState<T> extends State<_Choices<T>> {
                       ),
                       if (about != null) ...<Widget>[
                         const SizedBox(width: 12),
-                        Text(about, maxLines: 1, style: Lettering.aside),
+                        Text(about, maxLines: 1, style: context.aside),
                       ],
                     ],
                   ),
                 ),
                 const SizedBox(width: 20),
                 if (chosen)
-                  const Mark(MarkShape.check, color: Palette.blue)
+                  Mark(MarkShape.check, color: context.tones.text)
                 else
                   const SizedBox(width: 12),
               ],

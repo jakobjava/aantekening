@@ -298,7 +298,7 @@ class _PlotRowState extends State<_PlotRow> {
             error,
             style: const TextStyle(
               fontSize: Lettering.small,
-              color: Palette.red,
+              color: Palette.redWords,
             ),
           ),
         ),

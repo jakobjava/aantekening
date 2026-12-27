@@ -5,15 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A page with a box whose foot is 2000 units down and 1000 across.
-PageDocument _tallPage() => PageDocument.empty(id: 'page').withElementAdded(
-  const ImageElement(
-    id: 'tall',
-    frame: Frame(x: 0, y: 0, width: 1000, height: 2000),
-    createdAt: 0,
-    updatedAt: 0,
-    assetId: 'asset',
-  ),
-);
+PageDocument _tallPage([String id = 'page']) =>
+    PageDocument.empty(id: id).withElementAdded(
+      const ImageElement(
+        id: 'tall',
+        frame: Frame(x: 0, y: 0, width: 1000, height: 2000),
+        createdAt: 0,
+        updatedAt: 0,
+        assetId: 'asset',
+      ),
+    );
 
 /// A canvas 800×600, with a scrollbar down its right and along its foot.
 Widget _host(CanvasController controller) => MaterialApp(
@@ -154,6 +155,58 @@ void main() {
       expect(
         controller.viewport.origin.dy,
         closeTo(600 * PageScrollbar.pageStep, 0.01),
+      );
+    });
+
+    testWidgets('is there while the page moves, and gone soon after', (
+      tester,
+    ) async {
+      final controller = await open(tester);
+      RenderObject drawn(Axis axis) => tester.renderObject(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (widget) => widget is PageScrollbar && widget.axis == axis,
+          ),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      expect(drawn(Axis.vertical), paintsNothing, reason: 'a page just opened');
+
+      controller.viewport = const CanvasViewport(origin: Offset(0, 100));
+      await tester.pump();
+      expect(drawn(Axis.vertical), paints..rrect());
+      expect(drawn(Axis.horizontal), paintsNothing, reason: 'moved down only');
+      await tester.pump(PageScrollbar.stays);
+      await tester.pumpAndSettle();
+      expect(drawn(Axis.vertical), paintsNothing);
+
+      // And while the pointer is where it is.
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: barOf(tester, Axis.vertical).center);
+      await tester.pump(PageScrollbar.stays * 3);
+      await tester.pumpAndSettle();
+      expect(drawn(Axis.vertical), paints..rrect());
+      await mouse.moveTo(const Offset(100, 100));
+      await tester.pump(PageScrollbar.stays);
+      await tester.pumpAndSettle();
+      expect(drawn(Axis.vertical), paintsNothing);
+    });
+
+    testWidgets('is not there because another page is opened', (tester) async {
+      final controller = await open(tester);
+      controller
+        ..loadDocument(_tallPage('other'))
+        ..viewport = const CanvasViewport(origin: Offset(0, 700));
+      await tester.pump();
+      expect(
+        tester.renderObject(
+          find.descendant(
+            of: find.byType(PageScrollbar).first,
+            matching: find.byType(CustomPaint),
+          ),
+        ),
+        paintsNothing,
       );
     });
 

@@ -81,7 +81,12 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
   }
 
   void _go(double to) {
-    if (to == _to) return;
+    if (to == _to) {
+      // Closed again before it had come out at all, by keys faster than a
+      // frame: there is nothing to wait for.
+      if (!_run.isAnimating) _ran(AnimationStatus.completed);
+      return;
+    }
     _from = _out;
     _to = to;
     if (stillness(context)) {
@@ -120,15 +125,22 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
     );
     final bar = widget.bar;
     if (bar == null) return stage;
-    return ColoredBox(
-      color: Palette.side,
+    return CustomPaint(
+      painter: const _Ground(),
       child: Flex(
         direction: side.upright ? Axis.horizontal : Axis.vertical,
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        // The bar comes last whichever side it is on, so that the shadow of
+        // the page falls on what is behind it and not on its words.
+        verticalDirection: side == BarSide.top
+            ? VerticalDirection.up
+            : VerticalDirection.down,
+        textDirection: side == BarSide.left
+            ? TextDirection.rtl
+            : TextDirection.ltr,
         children: <Widget>[
-          if (side == BarSide.top || side == BarSide.left) bar,
           Expanded(key: const ValueKey<String>('stage'), child: stage),
-          if (side == BarSide.bottom || side == BarSide.right) bar,
+          bar,
         ],
       ),
     );
@@ -199,16 +211,17 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
         ],
       ),
     );
-    return ClipRect(
-      child: AnimatedBuilder(
-        animation: _run,
-        builder: (context, _) {
-          final out = _out;
-          return Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              if (layer != null)
-                Align(
+    return AnimatedBuilder(
+      animation: _run,
+      builder: (context, _) {
+        final out = _out;
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            if (layer != null)
+              ClipRect(
+                child: Align(
                   alignment: switch (side) {
                     BarSide.top => Alignment.topCenter,
                     BarSide.bottom => Alignment.bottomCenter,
@@ -222,14 +235,19 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
                     child: layer,
                   ),
                 ),
-              if (moves)
-                Transform.translate(offset: _along(side, out), child: page)
-              else
-                ClipRRect(clipper: _Beside(side, out), child: page),
-            ],
-          );
-        },
-      ),
+              ),
+            // Over the bar and the layer, whichever of the two has moved.
+            if (widget.bar != null)
+              IgnorePointer(
+                child: CustomPaint(painter: _SheetShadow(side, out)),
+              ),
+            if (moves)
+              Transform.translate(offset: _along(side, out), child: page)
+            else
+              ClipRRect(clipper: _Beside(side, out), child: page),
+          ],
+        );
+      },
     );
   }
 
@@ -241,8 +259,88 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
   };
 }
 
-/// What there is to see of the pages that stay in place, the layer [out] over
-/// them: its edge there is a sheet's, with its corners.
+/// What is behind the bar and the layer: the grey round the pages, a little
+/// lighter towards the top, as if lit from there (ADR 71).
+class _Ground extends CustomPainter {
+  const _Ground();
+
+  /// How far down the light reaches.
+  static const double _reach = 240;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final whole = Offset.zero & size;
+    canvas.drawRect(
+      whole,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Color.lerp(Palette.side, Palette.white, 0.09)!,
+            Palette.side,
+          ],
+        ).createShader(whole.topLeft & Size(size.width, _reach)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Ground old) => false;
+}
+
+/// What there is to see of the pages, the layer [out] from [side]: a sheet that
+/// goes on past the window's other sides, its corners soft on this one.
+RRect _sheet(BarSide side, Size size, double out) {
+  final seen = switch (side) {
+    BarSide.top => Rect.fromLTRB(0, out, size.width, size.height),
+    BarSide.bottom => Rect.fromLTRB(0, 0, size.width, size.height - out),
+    BarSide.left => Rect.fromLTRB(out, 0, size.width, size.height),
+    BarSide.right => Rect.fromLTRB(0, 0, size.width - out, size.height),
+  };
+  return Corners.pageBy(side.inward).toRRect(seen);
+}
+
+/// The shadow of the pages on what lies under them: soft at rest, and deeper
+/// the further the layer is out, as they lie over that.
+class _SheetShadow extends CustomPainter {
+  const _SheetShadow(this.side, this.out);
+
+  final BarSide side;
+  final double out;
+
+  /// How far out the layer is when the shadow is at its deepest.
+  static const double _deep = 160;
+
+  static const List<BoxShadow> _resting = <BoxShadow>[
+    BoxShadow(color: Color(0x33000000), spreadRadius: 1),
+    BoxShadow(color: Color(0x66000000), blurRadius: 12),
+    BoxShadow(color: Color(0x44000000), blurRadius: 30),
+  ];
+  static const List<BoxShadow> _lifted = <BoxShadow>[
+    BoxShadow(color: Color(0x44000000), spreadRadius: 1),
+    BoxShadow(color: Color(0x99000000), blurRadius: 18),
+    BoxShadow(color: Color(0x99000000), blurRadius: 52),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sheet = _sheet(side, size, out);
+    final shadows = BoxShadow.lerpList(
+      _resting,
+      _lifted,
+      (out / _deep).clamp(0.0, 1.0),
+    )!;
+    for (final shadow in shadows) {
+      canvas.drawRRect(sheet.inflate(shadow.spreadRadius), shadow.toPaint());
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SheetShadow old) => old.side != side || old.out != out;
+}
+
+/// The pages that stay in place, the layer [out] over them: cut to the sheet
+/// there is still to see of them.
 class _Beside extends CustomClipper<RRect> {
   const _Beside(this.side, this.out);
 
@@ -250,28 +348,7 @@ class _Beside extends CustomClipper<RRect> {
   final double out;
 
   @override
-  RRect getClip(Size size) {
-    final whole = Offset.zero & size;
-    if (out <= 0) return RRect.fromRectXY(whole, 0, 0);
-    final gap = Sizes.sheetGap;
-    final seen = switch (side) {
-      BarSide.top => Rect.fromLTRB(gap, out, size.width - gap, size.height),
-      BarSide.bottom => Rect.fromLTRB(
-        gap,
-        0,
-        size.width - gap,
-        size.height - out,
-      ),
-      BarSide.left => Rect.fromLTRB(out, gap, size.width, size.height - gap),
-      BarSide.right => Rect.fromLTRB(
-        0,
-        gap,
-        size.width - out,
-        size.height - gap,
-      ),
-    };
-    return Corners.sheet.toRRect(seen);
-  }
+  RRect getClip(Size size) => _sheet(side, size, out);
 
   @override
   bool shouldReclip(_Beside old) => old.out != out || old.side != side;

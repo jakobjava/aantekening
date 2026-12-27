@@ -455,9 +455,9 @@ class _LinkText extends StatelessWidget {
           text,
           style: const TextStyle(
             fontSize: Lettering.body,
-            color: Palette.blue,
+            color: Palette.blueWords,
             decoration: TextDecoration.underline,
-            decorationColor: Palette.blue,
+            decorationColor: Palette.blueWords,
           ),
         ),
       ),

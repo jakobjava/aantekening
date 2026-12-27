@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../look/here.dart';
 import '../look/motion.dart';
 import '../look/palette.dart';
 
@@ -255,22 +256,38 @@ class _CursorSpotState extends State<CursorSpot> {
     curve: Motion.ease,
   );
 
+  /// Gone from the field as soon as it is taken from the window: what it was
+  /// on is drawn once more before it is disposed of.
   @override
-  void dispose() {
+  void deactivate() {
     _leave();
-    super.dispose();
+    _cursor = null;
+    super.deactivate();
   }
 
   @override
   Widget build(BuildContext context) => widget.builder(context, here: _here);
 }
 
+/// Draws a part of a [band], where one is having the colour [here].
+typedef BandPart = void Function(Canvas canvas, RRect band, Color here);
+
 /// The ground of some of a field's spots, a pane's say: the band behind the
 /// one the cursor is on is drawn on it, and glides from one to another there.
 class BandGround extends StatefulWidget {
-  const BandGround({required this.child, super.key});
+  const BandGround({
+    required this.child,
+    this.fill = HereBand.paintFill,
+    this.edge = HereBand.paintEdge,
+    super.key,
+  });
 
   final Widget child;
+
+  /// Draws what lies behind the spot, and what goes over it: a part of the band
+  /// each, in the colour of where one is.
+  final BandPart fill;
+  final BandPart edge;
 
   @override
   State<BandGround> createState() => _BandGroundState();
@@ -328,6 +345,8 @@ class _BandGroundState extends State<BandGround>
     return _last = Rect.lerp(from, rect, Motion.ease.transform(_glide.value));
   }
 
+  Listenable get _changes => Listenable.merge(<Listenable?>[_glide, _cursor]);
+
   @override
   void dispose() {
     _cursor?.removeListener(_moved);
@@ -337,27 +356,26 @@ class _BandGroundState extends State<BandGround>
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _BandPainter(
-      _band,
-      Listenable.merge(<Listenable?>[_glide, _cursor]),
-    ),
+    painter: _BandPainter(_band, _changes, widget.fill, context.here),
+    foregroundPainter: _BandPainter(_band, _changes, widget.edge, context.here),
     child: widget.child,
   );
 }
 
 class _BandPainter extends CustomPainter {
-  const _BandPainter(this.band, Listenable moved) : super(repaint: moved);
+  const _BandPainter(this.band, Listenable moved, this.draw, this.here)
+    : super(repaint: moved);
 
   final Rect? Function() band;
+
+  final BandPart draw;
+  final Color here;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = band();
     if (rect == null) return;
-    canvas.drawRRect(
-      Corners.row.toRRect(rect),
-      Paint()..color = Palette.picked,
-    );
+    draw(canvas, Corners.row.toRRect(rect), here);
   }
 
   // What it is drawn behind may have been laid out again.

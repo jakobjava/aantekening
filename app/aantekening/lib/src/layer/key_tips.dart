@@ -5,6 +5,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../look/band.dart';
 import '../look/controls.dart';
 import '../look/palette.dart';
 import '../modes/mode_keys.dart';
@@ -57,7 +58,7 @@ class TipsSaid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(TipsShown.of(context) ? 'on' : 'off', style: Lettering.aside);
+      Text(TipsShown.of(context) ? 'on' : 'off', style: context.aside);
 }
 
 /// A key, drawn as a cap: in blue, or greyed with what it does.
@@ -93,7 +94,7 @@ class KeyCap extends StatelessWidget {
       nameOf(label),
       maxLines: 1,
       softWrap: false,
-      style: Lettering.label(color: enabled ? Palette.blue : Palette.dim),
+      style: Lettering.label(color: enabled ? Palette.blueWords : Palette.dim),
     ),
   );
 }

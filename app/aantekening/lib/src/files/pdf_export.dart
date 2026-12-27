@@ -23,6 +23,7 @@ import '../look/dates.dart';
 import '../look/motion.dart';
 import '../look/palette.dart';
 import '../look/panel_dialog.dart';
+import '../look/thing_icons.dart';
 import '../preferences.dart';
 import '../providers.dart';
 import '../shell/library_menu.dart';
@@ -133,6 +134,7 @@ class PdfContents {
     required this.pages,
     this.marks = const <PdfMark>[],
     this.paths = const <String, List<String>>{},
+    this.colour,
   });
 
   final String title;
@@ -144,6 +146,9 @@ class PdfContents {
   /// Where each page is, by its id: the notebook, sections and pages it is
   /// in, outermost first.
   final Map<String, List<String>> paths;
+
+  /// The colour of the notebook they are in.
+  final Color? colour;
 
   /// What [node] holds.
   static Future<PdfContents> of(AantekeningStore store, TreeNode node) async {
@@ -159,7 +164,9 @@ class PdfContents {
         (await store.library.findSection(sectionId!))?.notebookId ?? '',
       _ => node.id,
     };
-    final notebook = (await store.library.findNotebook(notebookId))?.title;
+    final within = await store.library.findNotebook(notebookId);
+    final notebook = within?.title;
+    final colour = within == null ? null : notebookColour(within);
     final sections = Section.hierarchy(
       await store.library.listAllSections(notebookId),
     );
@@ -182,6 +189,7 @@ class PdfContents {
       return PdfContents(
         title: title,
         pages: <PageRef>[node],
+        colour: colour,
         paths: <String, List<String>>{
           node.id: <String>[
             if (section != null) ...pathTo(section),
@@ -237,7 +245,13 @@ class PdfContents {
         ? (await marksOfSections(<Section>[node])).firstOrNull?.children ??
               const <PdfMark>[]
         : await marksOfSections(sections.roots);
-    return PdfContents(title: title, pages: pages, marks: marks, paths: paths);
+    return PdfContents(
+      title: title,
+      pages: pages,
+      marks: marks,
+      paths: paths,
+      colour: colour,
+    );
   }
 }
 
@@ -703,6 +717,7 @@ class _PdfProgressDialogState extends State<_PdfProgressDialog> {
             child: PrintedTitle(
               title: page.title,
               date: <String>[dayOf(made), timeOf(made)],
+              colour: widget.contents.colour,
             ),
           );
         },

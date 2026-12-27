@@ -1,6 +1,7 @@
 /// Scrollbars along the page.
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -10,7 +11,9 @@ import 'canvas_controller.dart';
 import 'canvas_scroll.dart';
 
 /// A scrollbar floating along one side of the page, over it: a slim
-/// rounded thumb and no track, which grows fuller under the hand.
+/// rounded thumb and no track, which grows fuller under the hand. It is there
+/// while the page moves along it, or the pointer is over where it is, and goes
+/// a moment later: a page that lies still has nothing over it.
 ///
 /// Its thumb shows how much of the page is in view, and where; dragging the
 /// thumb scrolls the page, a press either side of it moves the page on by
@@ -32,12 +35,87 @@ class PageScrollbar extends StatefulWidget {
   /// How much of a view a press beside the thumb moves the page on by.
   static const double pageStep = 0.9;
 
+  /// How long it stays once the page has come to rest.
+  static const Duration stays = Duration(milliseconds: 700);
+
   @override
   State<PageScrollbar> createState() => _PageScrollbarState();
 }
 
-class _PageScrollbarState extends State<PageScrollbar> {
+class _PageScrollbarState extends State<PageScrollbar>
+    with SingleTickerProviderStateMixin {
   bool _hovering = false;
+
+  /// How much of it is seen: there at once, and faded as it goes.
+  late final AnimationController _seen = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  );
+  Timer? _going;
+
+  /// The page this last saw, and where it was along the bar: opening a page,
+  /// and going to where it was left, is not scrolling it.
+  String? _page;
+  ({double start, double zoom})? _at;
+  bool _opening = false;
+
+  CanvasController get _canvas => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _canvas.view.addListener(_moved);
+    _look();
+  }
+
+  @override
+  void didUpdateWidget(PageScrollbar old) {
+    super.didUpdateWidget(old);
+    if (identical(old.controller, widget.controller)) return;
+    old.controller.view.removeListener(_moved);
+    _canvas.view.addListener(_moved);
+    _look();
+  }
+
+  @override
+  void dispose() {
+    _canvas.view.removeListener(_moved);
+    _going?.cancel();
+    _seen.dispose();
+    super.dispose();
+  }
+
+  /// Takes in where the page is, and whether that has changed since.
+  bool _look() {
+    final view = _canvas.viewport;
+    final at = (start: _along(view.origin), zoom: view.zoom);
+    final moved = at != _at;
+    _at = at;
+    final page = _canvas.document.id;
+    if (page != _page) {
+      _page = page;
+      _opening = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _opening = false);
+    }
+    return moved && !_opening;
+  }
+
+  void _moved() {
+    if (_look()) _show();
+  }
+
+  void _show() {
+    _seen.value = 1;
+    _going?.cancel();
+    if (_hovering || _drag != null) return;
+    _going = Timer(PageScrollbar.stays, () {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _seen.value = 0;
+      } else {
+        _seen.reverse();
+      }
+    });
+  }
 
   /// The drag of the thumb under way: where the pointer and the view began,
   /// and how far the page scrolled then, which holds for the whole drag so
@@ -82,7 +160,9 @@ class _PageScrollbarState extends State<PageScrollbar> {
   }
 
   void _onPointerUp(PointerEvent event) {
-    if (_drag != null) setState(() => _drag = null);
+    if (_drag == null) return;
+    setState(() => _drag = null);
+    _show();
   }
 
   void _onPointerSignal(PointerSignalEvent event) {
@@ -104,8 +184,14 @@ class _PageScrollbarState extends State<PageScrollbar> {
     final active = _hovering || _drag != null;
     final thumb = active ? _ScrollbarPainter.full : _ScrollbarPainter.slim;
     return MouseRegion(
-      onEnter: (_) => setState(() => _hovering = true),
-      onExit: (_) => setState(() => _hovering = false),
+      onEnter: (_) {
+        setState(() => _hovering = true);
+        _show();
+      },
+      onExit: (_) {
+        setState(() => _hovering = false);
+        _show();
+      },
       child: Listener(
         behavior: HitTestBehavior.opaque,
         onPointerDown: _onPointerDown,
@@ -130,6 +216,7 @@ class _PageScrollbarState extends State<PageScrollbar> {
                 axis: _axis,
                 colour: active ? _held : _rest,
                 width: width,
+                seen: _seen,
               ),
             ),
           ),
@@ -150,10 +237,12 @@ class _ScrollbarPainter extends CustomPainter {
     required this.axis,
     required this.colour,
     required this.width,
+    required this.seen,
   }) : super(
          repaint: Listenable.merge(<Listenable>[
            controller.view,
            controller.contents,
+           seen,
          ]),
        );
 
@@ -163,6 +252,9 @@ class _ScrollbarPainter extends CustomPainter {
 
   /// How thick the thumb is drawn.
   final double width;
+
+  /// How much of it is seen, from 0 to 1.
+  final Animation<double> seen;
 
   /// How thick the thumb is at rest, and under the hand.
   static const double slim = 4;
@@ -183,6 +275,7 @@ class _ScrollbarPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (seen.value == 0) return;
     final span = ScrollSpan.of(controller, axis);
     // All of it in view, there is nothing to scroll to, and no thumb.
     if (span.lengthFraction >= 1 && span.start <= 0) return;
@@ -197,7 +290,7 @@ class _ScrollbarPainter extends CustomPainter {
         : Rect.fromLTRB(along.start, from, along.end, from + width);
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect, Radius.circular(width / 2)),
-      Paint()..color = colour,
+      Paint()..color = colour.withValues(alpha: colour.a * seen.value),
     );
   }
 

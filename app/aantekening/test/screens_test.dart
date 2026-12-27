@@ -340,11 +340,7 @@ Future<void> _openNotes(
             }),
           ),
         ],
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.desk(),
-          home: const HomeShell(),
-        ),
+        child: const ShellApp(home: HomeShell()),
       ),
     ),
   );

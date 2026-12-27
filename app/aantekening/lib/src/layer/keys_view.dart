@@ -8,12 +8,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../look/band.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
+import '../look/here.dart';
 import '../look/line_icon.dart';
 import '../look/marks.dart';
 import '../look/palette.dart';
-import '../look/tones.dart';
 import '../modes/mode_keys.dart';
 import 'field_cursor.dart';
 import 'key_tips.dart';
@@ -263,9 +264,12 @@ class LayerKey extends StatelessWidget {
         child: InkWell(
           onTap: action.enabled ? onTap : null,
           canRequestFocus: false,
-          hoverColor: here ? Colors.transparent : Palette.raised,
+          hoverColor: here ? context.hereBand : Palette.raised,
           borderRadius: Corners.row,
-          child: builder(context, here: here),
+          child: OnCursorBand(
+            there: here,
+            child: builder(context, here: here),
+          ),
         ),
       ),
     ),
@@ -414,7 +418,7 @@ class _Card extends StatelessWidget {
     builder: (context, {required here}) => Container(
       padding: const EdgeInsets.fromLTRB(9, 8, 9, 9),
       decoration: BoxDecoration(
-        border: Border.all(color: here ? Palette.edge : Palette.line),
+        border: Border.all(color: here ? Colors.transparent : Palette.line),
         borderRadius: Corners.row,
       ),
       child: Column(
@@ -454,7 +458,7 @@ class _Line extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 9),
       decoration: BoxDecoration(
         color: here ? null : Palette.side,
-        border: Border.all(color: here ? Palette.edge : Palette.line),
+        border: Border.all(color: here ? Colors.transparent : Palette.line),
         borderRadius: Corners.row,
       ),
       child: Row(
@@ -465,7 +469,7 @@ class _Line extends StatelessWidget {
               action.field!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: here ? Palette.quiet : Palette.dim),
+              style: TextStyle(color: here ? Palette.text : Palette.dim),
             ),
           ),
         ],
@@ -516,7 +520,7 @@ class _Tile extends StatelessWidget {
                   top: 3,
                   child: Text(
                     action.key,
-                    style: Lettering.label(color: context.tones.strongLine)
+                    style: Lettering.label(color: Palette.blueWords)
                         .copyWith(height: 1),
                   ),
                 ),

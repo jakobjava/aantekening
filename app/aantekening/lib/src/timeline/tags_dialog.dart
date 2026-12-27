@@ -316,7 +316,7 @@ class TagChip extends StatelessWidget {
                   '$prefix$name',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Lettering.label(color: Palette.blue),
+                  style: Lettering.label(color: Palette.blueWords),
                 ),
               ),
               if (count case final count?) ...<Widget>[

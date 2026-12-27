@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'buttons.dart';
+import 'here.dart';
 import 'marks.dart';
 import 'motion.dart' show moving;
 import 'palette.dart';
@@ -47,7 +48,7 @@ class ChoiceList<T> extends StatelessWidget {
             title: labelOf(choice),
             about: aboutOf(choice),
             end: choice == selected
-                ? const Mark(MarkShape.check, color: Palette.blue)
+                ? Mark(MarkShape.check, color: context.here)
                 : const SizedBox(width: 12),
           ),
         ),
@@ -238,7 +239,7 @@ class SwitchKnob extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       alignment: on ? Alignment.centerRight : Alignment.centerLeft,
       decoration: BoxDecoration(
-        color: on ? Palette.blue : Palette.picked,
+        color: on ? context.here : Palette.picked,
         borderRadius: Corners.tab,
       ),
       child: DecoratedBox(
@@ -351,7 +352,7 @@ class _LevelSliderState extends State<LevelSlider> {
               painter: _LevelPainter(
                 level: widget.value,
                 empty: tones.line,
-                full: Palette.blue,
+                full: context.here,
                 knob: tones.text,
                 focused: _focused,
               ),

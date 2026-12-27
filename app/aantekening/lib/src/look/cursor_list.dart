@@ -5,6 +5,7 @@ library;
 import 'package:flutter/widgets.dart';
 
 import 'band.dart';
+import 'here.dart';
 import 'motion.dart';
 import 'moving_rows.dart';
 import 'palette.dart';
@@ -153,19 +154,22 @@ class _CursorListState extends State<CursorList>
   @override
   Widget build(BuildContext context) {
     final extent = _extent;
+    _BandPainter band({required bool edge}) => _BandPainter(
+      at: () => widget.cursor == null
+          ? null
+          : widget.padding.top +
+                _band * extent -
+                (_scroll.hasClients ? _scroll.offset : 0),
+      extent: extent,
+      sides: widget.padding,
+      moved: Listenable.merge(<Listenable>[_glide, _scroll]),
+      cursor: widget.cursor,
+      here: widget.active ? context.here : null,
+      edge: edge,
+    );
     Widget list(RowMover? mover) => CustomPaint(
-      painter: _BandPainter(
-        at: () => widget.cursor == null
-            ? null
-            : widget.padding.top +
-                  _band * extent -
-                  (_scroll.hasClients ? _scroll.offset : 0),
-        extent: extent,
-        sides: widget.padding,
-        moved: Listenable.merge(<Listenable>[_glide, _scroll]),
-        cursor: widget.cursor,
-        colour: widget.active ? Palette.picked : Palette.raised,
-      ),
+      painter: band(edge: false),
+      foregroundPainter: band(edge: true),
       child: ListView.builder(
         controller: _scroll,
         shrinkWrap: widget.shrinkWrap,
@@ -203,7 +207,8 @@ class _BandPainter extends CustomPainter {
     required this.sides,
     required this.moved,
     required this.cursor,
-    required this.colour,
+    required this.here,
+    required this.edge,
   }) : super(repaint: moved);
 
   /// Where its top is just now, or null for no band.
@@ -212,24 +217,32 @@ class _BandPainter extends CustomPainter {
   final EdgeInsets sides;
   final Listenable moved;
   final int? cursor;
-  final Color colour;
+
+  /// The colour of where one is, or null while the keys are elsewhere: then
+  /// the band only says where they were.
+  final Color? here;
+
+  /// Whether this draws its edge, over the rows, or what lies behind them.
+  final bool edge;
 
   @override
   void paint(Canvas canvas, Size size) {
     final top = at();
     if (top == null) return;
-    canvas.drawRRect(
-      Corners.row.toRRect(
-        Rect.fromLTWH(sides.left, top, size.width - sides.horizontal, extent),
-      ),
-      Paint()..color = colour,
+    final band = Corners.row.toRRect(
+      Rect.fromLTWH(sides.left, top, size.width - sides.horizontal, extent),
     );
+    if (here case final here?) {
+      (edge ? HereBand.paintEdge : HereBand.paintFill)(canvas, band, here);
+    } else if (!edge) {
+      canvas.drawRRect(band, Paint()..color = Palette.raised);
+    }
   }
 
   @override
   bool shouldRepaint(_BandPainter old) =>
       old.cursor != cursor ||
-      old.colour != colour ||
+      old.here != here ||
       old.extent != extent ||
       old.sides != sides;
 }

@@ -9,15 +9,18 @@ import 'palette.dart';
 /// The colours of the interface by what they are for.
 ///
 /// Everything drawn around the notes takes its colour from here, and every
-/// colour here is one of [Palette]'s, each kept to its job (ADR 68): nothing is
-/// mixed, chosen or let through.
+/// colour here is one of [Palette]'s, each kept to its job (ADR 68), but for
+/// [here], the person's own.
 @immutable
 class Tones extends ThemeExtension<Tones> {
-  const Tones({this.touched = false});
+  const Tones({this.touched = false, this.here = Palette.blue});
 
   /// Whether the window is worked by finger, as on a phone: nothing to touch
   /// in it is then smaller than [Sizes.touch].
   final bool touched;
+
+  /// The colour of where one is: the notebook's (ADR 71).
+  final Color here;
 
   /// The two sizes of the interface's words: a little larger for a finger.
   double get body => touched ? Lettering.touchBody : Lettering.body;
@@ -48,7 +51,7 @@ class Tones extends ThemeExtension<Tones> {
   Color get line => Palette.line;
 
   /// The edge of a field or a button with the keyboard on it.
-  Color get strongLine => Palette.blue;
+  Color get strongLine => here;
 
   /// What a button or a field is filled with.
   Color get control => Palette.raised;

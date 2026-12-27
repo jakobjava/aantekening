@@ -7,67 +7,73 @@ import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
 /// The colours the frame is drawn in, and nothing else, each with one job
-/// (grondwet 2.1).
+/// (grondwet 2.1): greys that lean to no colour, each a clear step from the
+/// next, and colours at their full strength (ADR 71).
 abstract final class Palette {
   /// What is read or worked in lies on this.
-  static const Color base = Color(0xFF30302E);
+  static const Color base = Color(0xFF303033);
 
   /// What lies round it: the pane beside a page, the bar.
-  static const Color side = Color(0xFF2B2B29);
+  static const Color side = Color(0xFF2A2A2C);
 
   /// What floats: panels, menus, labels.
-  static const Color float = Color(0xFF343431);
+  static const Color float = Color(0xFF38383C);
 
   /// A field, a button, what the pointer is over.
-  static const Color raised = Color(0xFF3B3B38);
+  static const Color raised = Color(0xFF45454A);
 
   /// The row picked, the open tab, what is pressed.
-  static const Color picked = Color(0xFF494944);
+  static const Color picked = Color(0xFF56565C);
 
   /// Hairlines; the empty part of a slider.
-  static const Color line = Color(0xFF42423D);
+  static const Color line = Color(0xFF4B4B51);
 
   /// The edge of what floats.
-  static const Color edge = Color(0xFF58584F);
+  static const Color edge = Color(0xFF6B6B73);
 
   /// What is off or cannot be used now: what nobody has to read.
-  static const Color dim = Color(0xFF908F85);
+  static const Color dim = Color(0xFF96969E);
 
   /// What is said about something: a date, a count.
-  static const Color quiet = Color(0xFFB6B5AB);
+  static const Color quiet = Color(0xFFC0C0C6);
 
   /// Text.
-  static const Color text = Color(0xFFECEBE4);
+  static const Color text = Color(0xFFF4F4F5);
 
   /// Text over a picture.
   static const Color white = Color(0xFFFFFFFF);
 
   /// Errors; removed by an agent; stop.
-  static const Color red = Color(0xFFEF9A83);
+  static const Color red = Color(0xFFF0623F);
 
   /// To look at; what a search found; select mode.
-  static const Color yellow = Color(0xFFE6C677);
+  static const Color yellow = Color(0xFFF2B632);
 
   /// Added by an agent; normal mode.
-  static const Color green = Color(0xFF9CCF9F);
+  static const Color green = Color(0xFF4CC76A);
 
-  /// Links, tags and places; what has the focus; insert mode.
-  static const Color blue = Color(0xFF9DB8F8);
+  /// Insert mode, and where one is while that is in no notebook.
+  static const Color blue = Color(0xFF5E94FF);
 
   /// Names of functions.
-  static const Color purple = Color(0xFFC9B0F0);
+  static const Color purple = Color(0xFF9B6BF2);
 
   /// Results; draw mode.
-  static const Color pink = Color(0xFFEBA6C6);
+  static const Color pink = Color(0xFFEE5FA0);
+
+  /// Two of them where they are words, or a key's letter, and small: lighter,
+  /// to be read on what floats. Links, tags and places; and what went wrong.
+  static const Color blueWords = Color(0xFFA3C3FF);
+  static const Color redWords = Color(0xFFFF9C82);
 
   /// What tells the person's own things apart: a notebook each.
   static const List<Color> things = <Color>[
-    Color(0xFF6F9BF5),
-    Color(0xFFEF8F6B),
-    Color(0xFF58C29A),
-    Color(0xFFB592EE),
-    Color(0xFFE0B84F),
-    Color(0xFFE78FB8),
+    Color(0xFF5E94FF),
+    Color(0xFFF0623F),
+    Color(0xFF4CC76A),
+    Color(0xFF9B6BF2),
+    Color(0xFFF2B632),
+    Color(0xFFEE5FA0),
   ];
 }
 
@@ -275,8 +281,20 @@ abstract final class Corners {
   /// A row, a button, a field.
   static const BorderRadius row = BorderRadius.all(Radius.circular(7));
 
-  /// A sheet of paper.
+  /// A pane of the layer; what stands on a page.
   static const BorderRadius sheet = BorderRadius.all(Radius.circular(8));
+
+  /// A page in the window: one of several beside each other; and one alone,
+  /// which goes on past the window's other sides, on the side it comes [from]
+  /// the bar on, going [inward].
+  static const Radius _page = Radius.circular(12);
+  static const BorderRadius page = BorderRadius.all(_page);
+  static BorderRadius pageBy(AxisDirection inward) => switch (inward) {
+    AxisDirection.down => const BorderRadius.vertical(top: _page),
+    AxisDirection.up => const BorderRadius.vertical(bottom: _page),
+    AxisDirection.right => const BorderRadius.horizontal(left: _page),
+    AxisDirection.left => const BorderRadius.horizontal(right: _page),
+  };
 
   /// What floats; and what comes up from the foot of a phone.
   static const BorderRadius float = BorderRadius.all(Radius.circular(10));

@@ -15,6 +15,7 @@ import '../editor/text/text_box_controller.dart';
 import '../editor/text/text_styles.dart';
 import '../files/bin_view.dart' show binProvider;
 import '../files/page_picture.dart';
+import '../look/band.dart';
 import '../look/palette.dart';
 import '../look/thing_icons.dart';
 import '../providers.dart';
@@ -81,7 +82,7 @@ class WhereSight extends ConsumerWidget {
             ),
           ),
           notebook.title,
-          Palette.quiet,
+          context.aside.color!,
         ),
         if (section != null)
           line(
@@ -145,7 +146,7 @@ class PageSight extends ConsumerWidget {
           ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: Lettering.aside,
+          style: context.aside,
         ),
       ),
     ],
@@ -186,21 +187,23 @@ class Said extends StatelessWidget {
     words,
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
-    style: Lettering.aside,
+    style: context.aside,
   );
 }
 
 /// A small ground to say something on.
 class SightChip extends StatelessWidget {
-  const SightChip(this.child, {this.colour = Palette.raised, super.key});
+  const SightChip(this.child, {super.key});
 
   final Widget child;
-  final Color colour;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-    decoration: BoxDecoration(color: colour, borderRadius: Corners.tab),
+    decoration: BoxDecoration(
+      color: Palette.text.withValues(alpha: 0.12),
+      borderRadius: Corners.tab,
+    ),
     child: child,
   );
 }
@@ -225,7 +228,7 @@ class TextSight extends StatelessWidget {
               font ?? 'Sans',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Lettering.aside.copyWith(
+              style: context.aside.copyWith(
                 fontFamily: font,
                 fontFamilyFallback: font == null
                     ? null
@@ -237,7 +240,7 @@ class TextSight extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           '${points.toStringAsFixed(points % 1 == 0 ? 0 : 1)} pt',
-          style: Lettering.aside,
+          style: context.aside,
         ),
       ],
     );
@@ -261,7 +264,7 @@ class InkSight extends StatelessWidget {
       const SizedBox(width: 6),
       Text(
         '${pen.width.toStringAsFixed(pen.width % 1 == 0 ? 0 : 1)} pt',
-        style: Lettering.aside,
+        style: context.aside,
       ),
     ],
   );
@@ -307,11 +310,11 @@ class FormulasSight extends StatelessWidget {
   const FormulasSight({super.key});
 
   @override
-  Widget build(BuildContext context) => const MathView(
+  Widget build(BuildContext context) => MathView(
     source: r'\Sigma\ \sqrt{\ }\ \int',
     mode: MathMode.latex,
     displayStyle: false,
-    textStyle: TextStyle(fontSize: 12, color: Palette.quiet),
+    textStyle: TextStyle(fontSize: 12, color: context.aside.color),
   );
 }
 
@@ -335,13 +338,13 @@ class TagsSight extends ConsumerWidget {
                 '#$tag',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Lettering.label(color: Palette.blue),
+                style: Lettering.label(color: Palette.blueWords),
               ),
             ),
           ),
           const SizedBox(width: 5),
         ],
-        if (more > 0) Text('+$more', style: Lettering.aside),
+        if (more > 0) Text('+$more', style: context.aside),
       ],
     );
   }
@@ -367,7 +370,7 @@ class ViewSight extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 6),
-      Text('${(zoom * 100).round()} %', style: Lettering.aside),
+      Text('${(zoom * 100).round()} %', style: context.aside),
     ],
   );
 }

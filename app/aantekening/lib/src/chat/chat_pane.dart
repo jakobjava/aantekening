@@ -426,7 +426,7 @@ class _ItemView extends ConsumerWidget {
         final ChatQuestion question => _Question(question: question),
         ChatDone() => const SizedBox.shrink(),
         ChatProblem(:final message) => Callout(
-          colour: Palette.red,
+          colour: Palette.redWords,
           padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
           child: Text(
             message,
@@ -495,7 +495,7 @@ class _ToolLine extends StatelessWidget {
             ToolStatus.failed => const Mark(
               MarkShape.close,
               size: 10,
-              color: Palette.red,
+              color: Palette.redWords,
             ),
           },
         ),

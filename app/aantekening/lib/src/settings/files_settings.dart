@@ -269,7 +269,7 @@ class _NotesFolderSectionState extends ConsumerState<_NotesFolderSection> {
               Text(
                 state,
                 style: Lettering.label(
-                  color: problem == null ? tones.muted : Palette.red,
+                  color: problem == null ? tones.muted : Palette.redWords,
                 ),
               ),
             ],
@@ -353,7 +353,9 @@ class _BackupsSection extends ConsumerWidget {
                         : 'Last backed up '
                               '${timeSaid(last.millisecondsSinceEpoch)}.'),
                 style: Lettering.label(
-                  color: settings.problem == null ? tones.muted : Palette.red,
+                  color: settings.problem == null
+                      ? tones.muted
+                      : Palette.redWords,
                 ),
               ),
             ],

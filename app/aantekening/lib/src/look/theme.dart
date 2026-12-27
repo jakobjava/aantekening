@@ -16,7 +16,8 @@ import 'tones.dart';
 abstract final class AppTheme {
   /// The theme for a pointer and a keyboard, and the one for a finger, in
   /// which nothing to touch is smaller than [Sizes.touch].
-  static ThemeData desk() => build();
+  /// For a window in which where one is has the colour [here].
+  static ThemeData desk({Color here = Palette.blue}) => build(here: here);
   static ThemeData phone() => build(touched: true);
 
   /// What is pressed or typed in, and what is small.
@@ -27,9 +28,9 @@ abstract final class AppTheme {
     borderRadius: Corners.tab,
   );
 
-  static ThemeData build({bool touched = false}) {
+  static ThemeData build({bool touched = false, Color here = Palette.blue}) {
     final rowSize = Size(0, touched ? Sizes.touch : Sizes.panelRow);
-    final tones = Tones(touched: touched);
+    final tones = Tones(touched: touched, here: here);
     final scheme = _scheme(tones);
     final text = _textTheme(tones);
     final floating = RoundedRectangleBorder(
@@ -74,9 +75,9 @@ abstract final class AppTheme {
       shadowColor: Colors.transparent,
       iconTheme: IconThemeData(color: tones.text, size: Sizes.icon),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: Palette.blue,
-        selectionColor: Palette.blue.withValues(alpha: 0.3),
-        selectionHandleColor: Palette.blue,
+        cursorColor: tones.here,
+        selectionColor: tones.here.withValues(alpha: 0.3),
+        selectionHandleColor: tones.here,
       ),
       dividerTheme: DividerThemeData(space: 1, thickness: 1, color: tones.line),
       listTileTheme: ListTileThemeData(
@@ -244,7 +245,7 @@ abstract final class AppTheme {
         helperStyle: TextStyle(color: tones.muted, fontSize: Lettering.small),
         helperMaxLines: 3,
         errorStyle: const TextStyle(
-          color: Palette.red,
+          color: Palette.redWords,
           fontSize: Lettering.small,
         ),
         filled: true,
@@ -343,7 +344,7 @@ abstract final class AppTheme {
   /// How far along something is: a line of 3.
   static ProgressIndicatorThemeData _progress(Tones tones) =>
       ProgressIndicatorThemeData(
-        color: Palette.blue,
+        color: tones.here,
         linearTrackColor: tones.line,
         circularTrackColor: Colors.transparent,
         linearMinHeight: 3,
@@ -376,7 +377,7 @@ abstract final class AppTheme {
   /// widget left to the theme's colours is drawn in them too.
   static ColorScheme _scheme(Tones tones) => ColorScheme(
     brightness: Brightness.dark,
-    primary: Palette.blue,
+    primary: tones.here,
     onPrimary: Palette.base,
     primaryContainer: tones.selection,
     onPrimaryContainer: tones.emphasis,

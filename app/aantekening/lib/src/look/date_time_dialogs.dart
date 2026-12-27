@@ -7,11 +7,11 @@ import 'package:flutter/services.dart';
 import 'controls.dart';
 import 'dates.dart';
 import 'fields.dart';
+import 'here.dart';
 import 'marks.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'panel_dialog.dart';
-import 'tones.dart';
 
 /// Asks for a day, from [initial]: a click on one picks it.
 Future<DateTime?> askForDate(BuildContext context, DateTime initial) =>
@@ -70,7 +70,7 @@ class _DateDialogState extends State<_DateDialog> {
             height: Sizes.panelRow,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: day == _day ? context.tones.selection : null,
+              color: day == _day ? context.hereBand : null,
               borderRadius: Corners.tab,
             ),
             child: ExcludeSemantics(
@@ -78,7 +78,7 @@ class _DateDialogState extends State<_DateDialog> {
                 '$number',
                 style: TextStyle(
                   fontFeatures: Lettering.lining,
-                  color: day == today ? Palette.blue : null,
+                  color: day == today ? Palette.blueWords : null,
                   fontWeight: day == today ? FontWeight.w700 : null,
                 ),
               ),
@@ -226,7 +226,7 @@ class _TimeDialogState extends State<_TimeDialog> {
       autofocus: true,
       // Said where it was typed, once it was taken for one.
       trailing: _wrong
-          ? Text('not a time', style: Lettering.label(color: Palette.red))
+          ? Text('not a time', style: Lettering.label(color: Palette.redWords))
           : null,
       onChanged: (_) {
         if (_wrong) setState(() => _wrong = false);

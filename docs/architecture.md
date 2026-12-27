@@ -69,19 +69,20 @@ three of them. Dependencies point in one direction only.
   ported, and a checker that runs it in an isolate of its own (ADR 12). It
   depends on nothing else here.
 * **`app/aantekening`** — the window, navigation, and the wiring between them:
-  `look/` the visual language (that of grondwet, ADRs 66 and 68: `palette.dart`
-  has every colour, size, style of type and length of a movement, `tones.dart`
-  the job each colour does, `thing_icons.dart` the icons beside things in
-  lists, and the rest what every part is made of: headings, rows and how they
-  move, fields, tabs, buttons, drop-downs, panels and dialogs),
-  `commands/` every command with a shortcut, the palette that finds them, the
-  keys that run them and those of typing in a field, `modes/` the modes, their
-  layers of keys and the catching of keys ahead of the focus, so none typed fast
-  is lost (ADR 40), `layer/` the one layer that Space opens beside the bar, what
-  shows in it and where the page goes meanwhile (ADR 70), `shell/` the status
-  line, the picker and the split window, `library/` the library of notes, files and chats
-  in a tab (ADR 63), `timeline/` the pages' tags and dates (ADR 55), `plotter/`
-  the plotter (ADR 56), and `settings/` the settings window.
+  `look/` the visual language (that of grondwet, ADRs 66, 68 and 71:
+  `palette.dart` has every colour, size, style of type and length of a movement,
+  `tones.dart` the job each colour does, `here.dart` the colour of where one is,
+  which is the notebook's, `thing_icons.dart` the icons beside things in lists,
+  and the rest what every part is made of: headings, rows and how they move,
+  fields, tabs, buttons, drop-downs, panels and dialogs), `commands/` every
+  command with a shortcut, the palette that finds them, the keys that run them
+  and those of typing in a field, `modes/` the modes, their layers of keys and
+  the catching of keys ahead of the focus, so none typed fast is lost (ADR 40),
+  `layer/` the one layer that Space opens beside the bar, what shows in it and
+  where the page goes meanwhile (ADR 70), `shell/` the status line, the picker
+  and the split window, `library/` the library of notes, files and chats in a
+  tab (ADR 63), `timeline/` the pages' tags and dates (ADR 55), `plotter/` the
+  plotter (ADR 56), and `settings/` the settings window.
 
 The reason for the split is not tidiness. `_core` having no Flutter dependency
 is what lets the model be tested exhaustively and moved onto an isolate. The

@@ -5,6 +5,7 @@ library;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
+import 'here.dart';
 import 'motion.dart';
 import 'palette.dart';
 
@@ -23,6 +24,14 @@ class OnCursorBand extends InheritedWidget {
 
   @override
   bool updateShouldNotify(OnCursorBand old) => old.there != there;
+}
+
+extension AsideAccess on BuildContext {
+  /// How something is said about a row: quietly, but on the coloured band of
+  /// the cursor as brightly as the rest of it, to be read there.
+  TextStyle get aside => OnCursorBand.of(this)
+      ? Lettering.label(color: Palette.text)
+      : Lettering.aside;
 }
 
 class Band extends StatefulWidget {
@@ -64,7 +73,11 @@ class _BandState extends State<Band> {
     final tap = widget.onTap;
     final over = _over && !OnCursorBand.of(context);
     final shown = widget.lit || (tap != null && (_down || over));
-    final colour = widget.lit || _down ? Palette.picked : Palette.raised;
+    final colour = widget.lit
+        ? context.hereBand
+        : _down
+        ? Palette.picked
+        : Palette.raised;
     return Semantics(
       button: tap != null,
       child: MouseRegion(

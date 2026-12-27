@@ -51,7 +51,8 @@ final activePageProvider = NotifierProvider<ActivePage, PageHandle?>(
 );
 
 /// The page's part of the status line: the pen in hand while drawing, a
-/// save under way, and the zoom, which a click puts back to actual size.
+/// save under way, and the zoom while that is not the actual size, which a
+/// click puts it back to.
 class PageStatus extends ConsumerWidget {
   const PageStatus({this.upright = false, super.key});
 
@@ -136,7 +137,14 @@ class _InHand extends StatelessWidget {
                   children: <Widget>[
                     _Ink(color: pen.color),
                     const SizedBox(width: Sizes.barNear),
-                    Text('$width pt', style: _quiet(context)),
+                    Flexible(
+                      child: Text(
+                        '$width pt',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _quiet(context),
+                      ),
+                    ),
                   ],
                 ),
             ],
@@ -220,19 +228,21 @@ class _Zoom extends StatelessWidget {
   Widget build(BuildContext context) => CanvasSelect<int>(
     canvas: canvas,
     select: () => (canvas.viewport.zoom * 100).round(),
-    builder: (context, percent) => withTooltip(
-      'Back to actual size',
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onActualSize,
-        child: SizedBox(
-          height: Sizes.click,
-          child: Center(
-            widthFactor: 1,
-            child: Text('$percent %', style: _quiet(context)),
+    builder: (context, percent) => percent == 100
+        ? const SizedBox.shrink()
+        : withTooltip(
+            'Back to actual size',
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onActualSize,
+              child: SizedBox(
+                height: Sizes.click,
+                child: Center(
+                  widthFactor: 1,
+                  child: Text('$percent %', style: _quiet(context)),
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
-    ),
   );
 }

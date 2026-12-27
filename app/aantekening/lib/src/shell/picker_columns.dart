@@ -46,7 +46,7 @@ extension _Columns on _PickerState {
       _Column.pages,
       LayerPane(
         title: 'Notebooks',
-        aside: _asideOf(_column),
+        aside: _asideOf(_Column.notebooks),
         keys: true,
         fills: true,
         child: rows.isEmpty
@@ -288,7 +288,7 @@ class _PickerRow extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         borderRadius: Corners.row,
-        hoverColor: OnCursorBand.of(context) ? tones.lift : tones.veil,
+        hoverColor: OnCursorBand.of(context) ? context.hereBand : tones.veil,
         onTap: onTap,
         onSecondaryTap: onMenu,
         onLongPress: onMenu,
@@ -340,7 +340,7 @@ class _PickerRow extends StatelessWidget {
               ),
               if (said.isNotEmpty) ...<Widget>[
                 const SizedBox(width: Sizes.band),
-                Text(said, style: Lettering.aside),
+                Text(said, style: context.aside),
               ],
             ],
           ),

@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../editor/page_title.dart';
 import '../look/dates.dart';
 import '../look/palette.dart';
+import '../look/thing_icons.dart';
 import '../providers.dart';
 import 'page_printer.dart';
 
@@ -84,6 +85,10 @@ class PagePictures {
     final wide = sheets == null ? _wide : sheets.bandOf(0).width;
     final region = Aabb(left, 0, left + wide, wide * shape);
     final made = DateTime.fromMillisecondsSinceEpoch(page.createdAt);
+    final section = await store.library.findSection(page.sectionId);
+    final notebook = section == null
+        ? null
+        : await store.library.findNotebook(section.notebookId);
     final printer = PagePrinter(store);
     try {
       final strip = (await printer.draw(
@@ -102,6 +107,7 @@ class PagePictures {
           child: PrintedTitle(
             title: page.title,
             date: <String>[dayOf(made), timeOf(made)],
+            colour: notebook == null ? null : notebookColour(notebook),
           ),
         ),
       )).first;
