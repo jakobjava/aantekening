@@ -386,6 +386,13 @@ class TabsController extends Notifier<TabsState> {
     }
   }
 
+  /// Remembers [pageId] as the page the tab showing came from, for one opened
+  /// by [replacing] that is to stay.
+  void cameFrom(String pageId) {
+    final tab = state.notes;
+    _step(tab, pageId, tab.pageId);
+  }
+
   /// Remembers that the tab showing is leaving [from] for [to], unless it is
   /// going back or forward.
   void _step(NoteTab tab, String? from, String? to) {

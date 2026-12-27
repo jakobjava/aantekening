@@ -53,12 +53,25 @@ final activePageProvider = NotifierProvider<ActivePage, PageHandle?>(
 /// The page's part of the status line: the pen in hand while drawing, a
 /// save under way, and the zoom, which a click puts back to actual size.
 class PageStatus extends ConsumerWidget {
-  const PageStatus({super.key});
+  const PageStatus({this.upright = false, super.key});
+
+  /// Whether the bar stands upright, with room for little beside each other.
+  final bool upright;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final page = ref.watch(activePageProvider);
     if (page == null) return const SizedBox.shrink();
+    if (upright) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _InHand(canvas: page.canvas, upright: true),
+          _Saving(saving: page.saving),
+          _Zoom(canvas: page.canvas, onActualSize: page.onActualSize),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -83,9 +96,12 @@ TextStyle _quiet(BuildContext context) => TextStyle(
 /// The tool in hand, while it is one that draws: its name, and the colour
 /// and width of its ink.
 class _InHand extends StatelessWidget {
-  const _InHand({required this.canvas});
+  const _InHand({required this.canvas, this.upright = false});
 
   final CanvasController canvas;
+
+  /// Whether its ink stands beneath its name, for a bar that is narrow.
+  final bool upright;
 
   @override
   Widget build(BuildContext context) => CanvasSelect<(CanvasTool, PenSettings)>(
@@ -107,6 +123,26 @@ class _InHand extends StatelessWidget {
           ? ''
           : '  ${pen.strokeLine.label.toLowerCase()}';
       final fill = pen.shapeFill;
+      if (upright) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 5),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(name, style: _quiet(context)),
+              if (inked)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    _Ink(color: pen.color),
+                    const SizedBox(width: Sizes.barNear),
+                    Text('$width pt', style: _quiet(context)),
+                  ],
+                ),
+            ],
+          ),
+        );
+      }
       return Padding(
         padding: _apart,
         child: Row(
@@ -168,7 +204,7 @@ class _Saving extends StatelessWidget {
     builder: (context, saving, _) => saving
         ? Padding(
             padding: _apart,
-            child: Text('saving …', style: _quiet(context)),
+            child: Text('saving …', maxLines: 1, style: _quiet(context)),
           )
         : const SizedBox.shrink(),
   );

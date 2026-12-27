@@ -47,7 +47,8 @@ thousands of pages instant.
   library that shows the notes, files and chats together as a table of
   contents beside what happened recently, and a graph of it all.
 - **Worked from the keyboard.** Modes as in vim — normal, insert, draw
-  and select — and a menu a key away that shows what every key does.
+  and select — and a menu a key away, with everything there is to do and
+  the pages last open.
   Nothing but the page and a bar along its top until something is asked
   for.
 - **Fast to navigate.** Ranked full-text search with the matches marked on

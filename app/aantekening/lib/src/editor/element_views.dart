@@ -6,8 +6,8 @@ import 'package:aantekening_math/aantekening_math.dart';
 import 'package:aantekening_plot/aantekening_plot.dart';
 import 'package:flutter/material.dart';
 
+import '../look/size_reporter.dart';
 import 'media_views.dart';
-import 'text/block_widgets.dart';
 import 'text/text_styles.dart';
 
 /// Renders one free-standing element of a page.

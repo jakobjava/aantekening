@@ -99,17 +99,33 @@ extension _Rows on _PickerState {
     if (rows.isEmpty) return;
     final at = rows.indexWhere((row) => row.node.id == _cursorOf(_column));
     _put(_column, rows[(at + by).clamp(0, rows.length - 1)].node.id);
+    _lookAt(_column);
   }
 
   void _toEnd({required bool last}) {
     final rows = _rowsOf(_column);
     if (rows.isEmpty) return;
     _put(_column, (last ? rows.last : rows.first).node.id);
+    _lookAt(_column);
   }
 
   void _step(int by) {
     final to = (_column.index + by).clamp(0, _Column.values.length - 1);
     _update(() => _column = _Column.values[to]);
+    _lookAt(_column);
+  }
+
+  /// Shows the page the cursor of [column] is on, if that is a page's.
+  void _lookAt(_Column column) {
+    if (column != _Column.pages) return;
+    final notebook = _cursorOf(_Column.notebooks);
+    if (_nodeAt(column) case final PageRef page when notebook != null) {
+      _look.at(
+        notebookId: notebook,
+        sectionId: page.sectionId,
+        pageId: page.id,
+      );
+    }
   }
 
   /// Enter: a page opens; a notebook or a section goes on to what is in it.
@@ -130,13 +146,13 @@ extension _Rows on _PickerState {
     }
     final notebook = _cursorOf(_Column.notebooks);
     if (node is! PageRef || notebook == null) return;
-    ref
-        .read(libraryActionsProvider)
-        .openPage(
-          notebookId: notebook,
-          sectionId: node.sectionId,
-          pageId: node.id,
-        );
+    _look.at(
+      notebookId: notebook,
+      sectionId: node.sectionId,
+      pageId: node.id,
+      now: true,
+    );
+    _layer.close();
   }
 
   /// Folds away what is beneath the row the cursor is on, or unfolds it.

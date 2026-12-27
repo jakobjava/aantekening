@@ -313,6 +313,32 @@ void main() {
       expect(notebooks[0].position, lessThan(notebooks[1].position));
     });
 
+    test(
+      'counts the pages of each section, without what is in the bin',
+      () async {
+        final notebook = await store.library.createNotebook(title: 'Physics');
+        final waves = await store.library.createSection(
+          notebookId: notebook.id,
+          title: 'Waves',
+        );
+        final empty = await store.library.createSection(
+          notebookId: notebook.id,
+          title: 'Optics',
+        );
+        final kept = await store.pages.createPage(sectionId: waves.id);
+        final binned = await store.pages.createPage(sectionId: waves.id);
+        expect(await store.library.pageCounts(), <String, int>{waves.id: 2});
+
+        await store.pages.deletePage(binned.id);
+        final counts = await store.library.pageCounts();
+        expect(counts[waves.id], 1, reason: 'only ${kept.id}');
+        expect(counts[empty.id], isNull);
+
+        await store.library.deleteNotebook(notebook.id);
+        expect(await store.library.pageCounts(), isEmpty);
+      },
+    );
+
     test('nests sections to arbitrary depth', () async {
       final book = await store.library.createNotebook(title: 'Physics');
       final top = await store.library.createSection(

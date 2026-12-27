@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:aantekening/src/editor/page_editor.dart';
+import 'package:aantekening/src/layer/layer_path.dart';
 import 'package:aantekening/src/library/library_contents.dart';
 import 'package:aantekening/src/library/library_pane.dart';
 import 'package:aantekening/src/library/library_rows.dart';
@@ -692,7 +693,13 @@ void main() {
       await showLibrary(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyO, character: 'O');
       await tester.pumpAndSettle();
-      expect(find.text('Order of the pages'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(LayerPath),
+          matching: find.text('Order of the pages'),
+        ),
+        findsOneWidget,
+      );
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
 

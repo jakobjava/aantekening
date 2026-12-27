@@ -43,10 +43,9 @@ class LayoutSettings extends ConsumerWidget {
         SettingsSection(
           title: 'Panes',
           description:
-              'The menu, the notebooks, the search and the rest float over the '
-              'page: each is moved by its top and sized by its edges, and '
-              'stays where it is left. A double-click on its top edge puts '
-              'it back.',
+              'The search, the plotter and the rest float over the page: each '
+              'is moved by its top and sized by its edges, and stays where it '
+              'is left. A double-click on its top edge puts it back.',
           children: <Widget>[
             if (moved.isEmpty)
               const SettingBlock(

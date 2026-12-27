@@ -125,6 +125,19 @@ class LibraryRepository {
           str(row, 'id'): integer(row, 'changed'),
       };
 
+  /// How many pages not in the bin each section not in the bin has, by
+  /// section: those with none are left out.
+  Future<Map<String, int>> pageCounts() async => <String, int>{
+    for (final row in _db.select(
+      'SELECT p.section_id AS id, COUNT(*) AS pages FROM pages p '
+      'JOIN sections s ON s.id = p.section_id '
+      'JOIN notebooks n ON n.id = s.notebook_id '
+      'WHERE p.deleted_at IS NULL AND s.deleted_at IS NULL '
+      'AND n.deleted_at IS NULL GROUP BY p.section_id',
+    ))
+      str(row, 'id'): integer(row, 'pages'),
+  };
+
   /// Renames a notebook.
   Future<void> renameNotebook(String id, String title) async {
     _db.run(

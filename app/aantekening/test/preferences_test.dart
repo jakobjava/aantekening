@@ -26,7 +26,7 @@ void main() {
         'tabs.share': 0.3,
         'recent.pages': <Object?>['b', 'a'],
         'library.collapsed': <Object?>['s1'],
-        'pane.picker': <String, Object?>{'x': 10, 'y': 20},
+        'pane.search': <String, Object?>{'x': 10, 'y': 20},
       }),
     );
 
@@ -41,7 +41,7 @@ void main() {
     expect(container.read(splitShareProvider), 0.3);
     expect(container.read(recentPagesProvider), <String>['b', 'a']);
     expect(container.read(collapsedRowsProvider), <String>{'s1'});
-    expect(container.read(panePlacementProvider(Pane.picker)), (
+    expect(container.read(panePlacementProvider(Pane.search)), (
       at: const Offset(10, 20),
       size: null,
     ));
@@ -58,7 +58,7 @@ void main() {
     container.read(splitShareProvider.notifier).set(0.25);
     container.read(recentPagesProvider.notifier).visit('p');
     container.read(collapsedRowsProvider.notifier).toggle('s');
-    container.read(panePlacementProvider(Pane.picker).notifier).place((
+    container.read(panePlacementProvider(Pane.search).notifier).place((
       at: const Offset(1, 2),
       size: const Size(3, 4),
     ));
@@ -67,7 +67,7 @@ void main() {
     expect(preferences['tabs.share'], 0.25);
     expect(preferences['recent.pages'], <String>['p']);
     expect(preferences['library.collapsed'], <String>['s']);
-    expect(preferences['pane.picker'], <String, Object?>{
+    expect(preferences['pane.search'], <String, Object?>{
       'x': 1.0,
       'y': 2.0,
       'width': 3.0,
@@ -79,12 +79,12 @@ void main() {
         .choose(ListOrder.arranged);
     container.read(splitShareProvider.notifier).set(SplitShare.even);
     container.read(collapsedRowsProvider.notifier).toggle('s');
-    container.read(panePlacementProvider(Pane.picker).notifier).reset();
+    container.read(panePlacementProvider(Pane.search).notifier).reset();
     for (final key in <String>[
       'library.order.notebooks',
       'tabs.share',
       'library.collapsed',
-      'pane.picker',
+      'pane.search',
     ]) {
       expect(preferences[key], isNull, reason: key);
     }

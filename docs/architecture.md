@@ -76,9 +76,10 @@ three of them. Dependencies point in one direction only.
   move, fields, tabs, buttons, drop-downs, panels and dialogs),
   `commands/` every command with a shortcut, the palette that finds them, the
   keys that run them and those of typing in a field, `modes/` the modes, their
-  layers of keys, the guide that shows them and the catching of keys ahead of
-  the focus, so none typed fast is lost (ADR 40), `shell/` the status line, the
-  picker and the split window, `library/` the library of notes, files and chats
+  layers of keys and the catching of keys ahead of the focus, so none typed fast
+  is lost (ADR 40), `layer/` the one layer that Space opens beside the bar, what
+  shows in it and where the page goes meanwhile (ADR 70), `shell/` the status
+  line, the picker and the split window, `library/` the library of notes, files and chats
   in a tab (ADR 63), `timeline/` the pages' tags and dates (ADR 55), `plotter/`
   the plotter (ADR 56), and `settings/` the settings window.
 

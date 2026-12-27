@@ -61,11 +61,9 @@ Map<AppCommand, CommandAction> windowCommands(
 
   /// Splits the window; a new tab beside the page, with nothing chosen
   /// yet, has the picker open on it to choose a page.
-  Future<void> split({required bool stacked}) async {
+  void split({required bool stacked}) {
     tabs().split(stacked: stacked);
-    if (tab().pageId == null && context.mounted) {
-      await showPicker(context, ref);
-    }
+    if (tab().pageId == null) showPicker(ref);
   }
 
   Future<void> savePdf() async {
@@ -128,12 +126,8 @@ Map<AppCommand, CommandAction> windowCommands(
       enabled: () => tabs().canReopen,
     ),
     AppCommand.nextTab: CommandAction(() => tabs().step(1)),
-    AppCommand.splitSideBySide: CommandAction(
-      () => unawaited(split(stacked: false)),
-    ),
-    AppCommand.splitStacked: CommandAction(
-      () => unawaited(split(stacked: true)),
-    ),
+    AppCommand.splitSideBySide: CommandAction(() => split(stacked: false)),
+    AppCommand.splitStacked: CommandAction(() => split(stacked: true)),
     AppCommand.unsplit: CommandAction(
       () => tabs().unsplit(),
       enabled: () => ref.read(tabsProvider).beside != null,
@@ -145,11 +139,9 @@ Map<AppCommand, CommandAction> windowCommands(
     AppCommand.previousTab: CommandAction(() => tabs().step(-1)),
     // The picker of what has the keys: the chats', in the chat.
     AppCommand.notebooks: CommandAction(
-      () => unawaited(
-        ref.read(tabsProvider).current.chat
-            ? pickChat(context, ref)
-            : showPicker(context, ref),
-      ),
+      () => ref.read(tabsProvider).current.chat
+          ? unawaited(pickChat(context, ref))
+          : showPicker(ref),
       enabled: notesThere,
     ),
     AppCommand.library: CommandAction(

@@ -1,10 +1,10 @@
-/// A menu of commands, as a right-click or a long press opens one: the
-/// guide, at the point pressed, each command a key away.
+/// A menu of commands, as a right-click or a long press opens one: in the
+/// layer, each command a key away.
 library;
 
 import 'package:flutter/material.dart';
 
-import 'modes/key_guide.dart';
+import 'layer/layer.dart';
 import 'modes/mode_keys.dart';
 
 /// One command in a menu; greyed out without [onSelected].
@@ -44,14 +44,14 @@ class MenuExtras extends InheritedWidget {
       !identical(extras, oldWidget.extras);
 }
 
-/// Shows [groups] of commands in the guide, after them any [MenuExtras] —
+/// Shows [groups] of commands in the layer, after them any [MenuExtras] —
 /// each command on a key of a letter of its name — and runs the one taken.
 Future<void> showCommandMenu(
   BuildContext context,
   List<List<MenuCommand>> groups,
 ) async {
   final extras = MenuExtras.of(context);
-  openKeyGuide(
+  openKeyLayer(
     context,
     pressed: 'Menu',
     atOnce: true,
@@ -94,5 +94,5 @@ KeyLayer commandLayer(
               KeyAction('·', command.label, run: () {}, enabled: false),
         ]),
     if (extras.isNotEmpty) KeyGroup(extras),
-  ]);
+  ], keepsPlace: false);
 }

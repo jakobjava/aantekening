@@ -18,6 +18,7 @@ import 'package:flutter/services.dart';
 import '../../command_menu.dart';
 import '../../commands/editor_keys.dart';
 import '../../look/palette.dart';
+import '../../look/size_reporter.dart';
 import '../../look/tones.dart';
 import '../../spelling/proofreader.dart';
 import '../note_clipboard.dart';
@@ -39,16 +40,16 @@ import 'text_box_input.dart';
 import 'text_styles.dart';
 import 'undo_steps.dart';
 
-part 'text_box_typing.dart';
+part 'text_box_clipboard.dart';
 part 'text_box_formulas.dart';
 part 'text_box_input_method.dart';
-part 'text_box_clipboard.dart';
 part 'text_box_keyboard.dart';
-part 'text_box_movement.dart';
 part 'text_box_layout.dart';
 part 'text_box_menu.dart';
+part 'text_box_movement.dart';
 part 'text_box_pointer.dart';
 part 'text_box_reading.dart';
+part 'text_box_typing.dart';
 part 'text_box_view.dart';
 
 /// Called with a text box's new contents. [recordUndo] is true when the change

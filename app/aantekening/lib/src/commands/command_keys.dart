@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../layer/layer.dart';
 import '../modes/key_catch.dart';
 import 'key_chord.dart';
 import 'shortcuts.dart';
@@ -47,9 +48,10 @@ class _CommandKeysState extends ConsumerState<CommandKeys> {
   }
 
   bool _onKey(KeyEvent event) {
-    // Not while the guide, the picker or labels take the keys themselves.
+    // Not while labels or a line to type in take the keys themselves.
+    final layer = ref.read(layerProvider).isOpen;
     if (event is KeyUpEvent ||
-        KeyCatch.active ||
+        (KeyCatch.active && !layer) ||
         !(ModalRoute.of(context)?.isCurrent ?? true)) {
       return false;
     }
@@ -57,6 +59,8 @@ class _CommandKeysState extends ConsumerState<CommandKeys> {
     if (chord == null || !caughtAnywhere(chord) || TypingKeys.takes(chord)) {
       return false;
     }
+    // The layer goes, for what was asked for to be seen.
+    if (layer) ref.read(layerProvider.notifier).close();
     if (widget.onChord?.call(chord) ?? false) return true;
     final command = ref.read(shortcutsProvider).commandFor(chord);
     return command != null && ref.read(commandHandlersProvider).run(command);

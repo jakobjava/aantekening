@@ -1,5 +1,6 @@
-/// The bar: one line along the top of the window, saying what mode the keys
-/// are in, which tabs are open, and what the page has in hand.
+/// The bar: along the side of the window chosen for it, saying what mode the
+/// keys are in, which tabs are open, and what the page has in hand; and, the
+/// layer open, the way to where one is in that.
 library;
 
 import 'dart:async';
@@ -13,7 +14,12 @@ import '../command_menu.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
 import '../editor/page_status.dart';
+import '../files/page_picture.dart';
+import '../layer/bar_choices.dart';
+import '../layer/layer.dart';
+import '../layer/layer_path.dart';
 import '../look/controls.dart';
+import '../look/line_icon.dart';
 import '../look/marks.dart';
 import '../look/motion.dart' show moving;
 import '../look/palette.dart';
@@ -24,35 +30,82 @@ import 'tab_titles.dart';
 import 'tabs.dart';
 
 /// The mode, the tabs, and what the page with the keys has in hand — the
-/// pen, the zoom, a save under way — on a bar along the top of the window,
-/// the whole width of it (ADR 68): the page beneath it, never behind it.
-class StatusLine extends StatelessWidget {
+/// pen, the zoom, a save under way — on a bar along a side of the window, the
+/// whole length of it (ADR 68, ADR 70): the page beside it, never behind it.
+///
+/// At the left or the right it stands upright: nothing on it is turned, each
+/// tab is its page drawn small, its name beneath.
+class StatusLine extends ConsumerWidget {
   const StatusLine({super.key});
 
-  /// How tall it is.
+  /// How tall it is, and how wide upright.
   static const double height = Sizes.bar;
+  static const double width = 88;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final upright = ref.watch(barSideProvider).upright;
     return ColoredBox(
       color: context.tones.pane,
-      child: const Material(
+      child: Material(
         type: MaterialType.transparency,
-        child: SizedBox(
-          height: height,
-          child: Row(
-            children: <Widget>[
-              SizedBox(width: 12),
-              _Mode(),
-              SizedBox(width: Sizes.barGap - 4),
-              Expanded(child: _Tabs()),
-              SizedBox(width: 8),
-              PageStatus(),
-              SizedBox(width: 12),
-            ],
-          ),
-        ),
+        child: upright
+            ? const SizedBox(
+                width: width,
+                child: Column(
+                  children: <Widget>[
+                    SizedBox(height: 40, child: Center(child: _Mode())),
+                    Expanded(child: _Tabs(upright: true)),
+                    SizedBox(height: 8),
+                    PageStatus(upright: true),
+                    SizedBox(height: 8),
+                  ],
+                ),
+              )
+            : const SizedBox(
+                height: height,
+                child: Row(
+                  children: <Widget>[
+                    Expanded(child: _ModeOrPath()),
+                    SizedBox(width: 8),
+                    PageStatus(),
+                    SizedBox(width: 12),
+                  ],
+                ),
+              ),
       ),
+    );
+  }
+}
+
+/// The mode and the tabs; or while the layer shows, the way to where one is
+/// in it.
+class _ModeOrPath extends ConsumerWidget {
+  const _ModeOrPath();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layer = ref.watch(
+      layerProvider.select((layer) => layer.showing != null),
+    );
+    return AnimatedSwitcher(
+      duration: moving(context, Motion.leave),
+      child: layer
+          ? const Padding(
+              key: ValueKey<String>('path'),
+              // Over the names of the panes beneath it.
+              padding: EdgeInsets.only(left: 28),
+              child: Align(alignment: Alignment.centerLeft, child: LayerPath()),
+            )
+          : const Row(
+              key: ValueKey<String>('mode'),
+              children: <Widget>[
+                SizedBox(width: 12),
+                _Mode(),
+                SizedBox(width: Sizes.barGap - 4),
+                Expanded(child: _Tabs()),
+              ],
+            ),
     );
   }
 }
@@ -81,22 +134,31 @@ class _Mode extends ConsumerWidget {
 /// on a band, each shown by a click, closed by a middle-click or the cross on
 /// it, and moved by dragging it along the line.
 class _Tabs extends ConsumerWidget {
-  const _Tabs();
+  const _Tabs({this.upright = false});
+
+  final bool upright;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(tabsProvider);
-    return _FairRow(
-      children: <Widget>[
-        for (var i = 0; i < state.tabs.length; i++)
-          _Tab(
-            key: ValueKey<int>(state.tabs[i].id),
-            index: i,
-            tab: state.tabs[i],
-            showing: i == state.active,
-            beside: i == state.beside,
-          ),
-      ],
+    final tabs = <Widget>[
+      for (var i = 0; i < state.tabs.length; i++)
+        _Tab(
+          key: ValueKey<int>(state.tabs[i].id),
+          index: i,
+          tab: state.tabs[i],
+          showing: i == state.active,
+          beside: i == state.beside,
+          upright: upright,
+        ),
+    ];
+    if (!upright) return _FairRow(children: tabs);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: tabs,
+      ),
     );
   }
 }
@@ -229,8 +291,12 @@ class _Tab extends ConsumerStatefulWidget {
     required this.tab,
     required this.showing,
     required this.beside,
+    required this.upright,
     super.key,
   });
+
+  /// Whether it is its page drawn small, on a bar that stands upright.
+  final bool upright;
 
   final int index;
   final NoteTab tab;
@@ -291,69 +357,71 @@ class _TabState extends ConsumerState<_Tab> {
         .watch(shortcutsProvider)
         .tooltip(AppCommand.closeTab);
 
-    final body = MouseRegion(
-      onEnter: (_) => setState(() => _hovering = true),
-      onExit: (_) => setState(() => _hovering = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _tabs.activate(widget.index),
-        onTertiaryTapUp: (_) => _tabs.close(widget.index),
-        onSecondaryTap: _showMenu,
-        child: Container(
-          height: StatusLine.height,
-          alignment: Alignment.center,
-          child: Stack(
-            alignment: Alignment.centerLeft,
-            children: <Widget>[
-              AnimatedContainer(
-                duration: moving(context, Motion.arrive),
-                height: TabWords.height,
-                constraints: const BoxConstraints(minWidth: 40),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: showing
-                      ? tones.selection
-                      : _hovering
-                      ? tones.hover
-                      : tones.hover.withValues(alpha: 0),
-                  borderRadius: Corners.tab,
+    final body = widget.upright
+        ? _upright(context, closeTooltip)
+        : MouseRegion(
+            onEnter: (_) => setState(() => _hovering = true),
+            onExit: (_) => setState(() => _hovering = false),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _tabs.activate(widget.index),
+              onTertiaryTapUp: (_) => _tabs.close(widget.index),
+              onSecondaryTap: _showMenu,
+              child: Container(
+                height: StatusLine.height,
+                alignment: Alignment.center,
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: <Widget>[
+                    AnimatedContainer(
+                      duration: moving(context, Motion.arrive),
+                      height: TabWords.height,
+                      constraints: const BoxConstraints(minWidth: 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: showing
+                            ? tones.selection
+                            : _hovering
+                            ? tones.hover
+                            : tones.hover.withValues(alpha: 0),
+                        borderRadius: Corners.tab,
+                      ),
+                      child: Center(widthFactor: 1, child: title),
+                    ),
+                    // Over the end of the name, and only under the pointer: the
+                    // name stands in the middle of its tab.
+                    if (_hovering)
+                      Positioned(
+                        right: 0,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: Corners.tab,
+                            gradient: LinearGradient(
+                              colors: <Color>[
+                                ground.withValues(alpha: 0),
+                                ground,
+                                ground,
+                              ],
+                              stops: const <double>[0, 0.35, 1],
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 10),
+                            child: MarkButton(
+                              MarkShape.close,
+                              tooltip: closeTooltip,
+                              size: TabWords.height,
+                              markSize: 9,
+                              onPressed: () => _tabs.close(widget.index),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                child: Center(widthFactor: 1, child: title),
               ),
-              // Over the end of the name, and only under the pointer: the
-              // name stands in the middle of its tab.
-              if (_hovering)
-                Positioned(
-                  right: 0,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: Corners.tab,
-                      gradient: LinearGradient(
-                        colors: <Color>[
-                          ground.withValues(alpha: 0),
-                          ground,
-                          ground,
-                        ],
-                        stops: const <double>[0, 0.35, 1],
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 10),
-                      child: MarkButton(
-                        MarkShape.close,
-                        tooltip: closeTooltip,
-                        size: TabWords.height,
-                        markSize: 9,
-                        onPressed: () => _tabs.close(widget.index),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
+            ),
+          );
 
     return DragTarget<int>(
       onWillAcceptWithDetails: (details) => details.data != widget.index,
@@ -363,11 +431,11 @@ class _TabState extends ConsumerState<_Tab> {
         children: <Widget>[
           Draggable<int>(
             data: widget.index,
-            axis: Axis.horizontal,
-            affinity: Axis.horizontal,
+            axis: widget.upright ? Axis.vertical : Axis.horizontal,
+            affinity: widget.upright ? Axis.vertical : Axis.horizontal,
             feedback: Panel(
               child: SizedBox(
-                width: 180,
+                width: widget.upright ? StatusLine.width - 12 : 180,
                 height: StatusLine.height,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -380,8 +448,106 @@ class _TabState extends ConsumerState<_Tab> {
           ),
           // Where a tab dragged here will go.
           if (candidates.isNotEmpty)
-            Container(width: 2, height: 16, color: tones.emphasis),
+            widget.upright
+                ? Positioned(
+                    top: 0,
+                    left: 8,
+                    right: 8,
+                    child: Container(height: 2, color: tones.emphasis),
+                  )
+                : Container(width: 2, height: 16, color: tones.emphasis),
         ],
+      ),
+    );
+  }
+
+  /// How tall the page is drawn on a bar that stands upright.
+  static const double _pictured = 42;
+
+  Widget _upright(BuildContext context, String closeTooltip) {
+    final tones = context.tones;
+    final showing = widget.showing;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _tabs.activate(widget.index),
+        onTertiaryTapUp: (_) => _tabs.close(widget.index),
+        onSecondaryTap: _showMenu,
+        child: AnimatedContainer(
+          duration: moving(context, Motion.arrive),
+          margin: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 5),
+          decoration: BoxDecoration(
+            color: showing
+                ? tones.selection
+                : _hovering
+                ? tones.hover
+                : tones.hover.withValues(alpha: 0),
+            borderRadius: Corners.row,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SizedBox(
+                height: _pictured,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    Opacity(
+                      // Paper is bright: those not showing are held back.
+                      opacity: showing || widget.beside ? 1 : 0.72,
+                      child: _picture(),
+                    ),
+                    if (_hovering)
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: tones.selection,
+                            borderRadius: Corners.tab,
+                          ),
+                          child: MarkButton(
+                            MarkShape.close,
+                            tooltip: closeTooltip,
+                            size: 20,
+                            markSize: 8,
+                            onPressed: () => _tabs.close(widget.index),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              _TabTitle(
+                tab: widget.tab,
+                showing: showing,
+                beside: widget.beside,
+                upright: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// What the tab shows, drawn small: its page, or what it has in place of
+  /// one.
+  Widget _picture() {
+    final tab = widget.tab;
+    if (!tab.chat && !tab.library) return PagePicture(tab.pageId);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Palette.float,
+        border: Border.all(color: Palette.line),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Center(
+        child: LineIconView(tab.chat ? LineIcon.chat : LineIcon.pages),
       ),
     );
   }
@@ -394,7 +560,11 @@ class _TabTitle extends ConsumerWidget {
     required this.tab,
     required this.showing,
     this.beside = false,
+    this.upright = false,
   });
+
+  /// Whether it stands beneath its page, over two lines if it is long.
+  final bool upright;
 
   final NoteTab tab;
   final bool showing;
@@ -408,15 +578,66 @@ class _TabTitle extends ConsumerWidget {
 
     // The one showing, and the one beside it, in the text's colour.
     final colour = showing || beside ? Palette.text : Palette.quiet;
-    return Text(
-      title,
+    final style = TextStyle(
+      fontSize: Lettering.small,
+      height: Lettering.smallHeight,
+      color: colour,
+    );
+    Text line(String words, [TextAlign? align]) => Text(
+      words,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: Lettering.small,
-        height: Lettering.smallHeight,
-        color: colour,
+      textAlign: align,
+      style: style,
+    );
+    if (!upright) return line(title);
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (final words in _twoLines(
+            context,
+            title,
+            style,
+            constraints.maxWidth,
+          ))
+            line(words, TextAlign.center),
+        ],
       ),
     );
+  }
+
+  /// [title] over two lines [width] wide, parted between words: a word too
+  /// long for a line is cut short at the end of it, never taken apart.
+  static List<String> _twoLines(
+    BuildContext context,
+    String title,
+    TextStyle style,
+    double width,
+  ) {
+    final painter = TextPainter(
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    );
+    final whole = DefaultTextStyle.of(context).style.merge(style);
+    bool fits(String words) {
+      painter
+        ..text = TextSpan(text: words, style: whole)
+        ..layout();
+      return painter.width <= width;
+    }
+
+    final words = title.split(' ');
+    var first = 1;
+    while (first < words.length && fits(words.take(first + 1).join(' '))) {
+      first++;
+    }
+    painter.dispose();
+    return <String>[
+      words.take(first).join(' '),
+      if (first < words.length) words.skip(first).join(' '),
+    ];
   }
 }

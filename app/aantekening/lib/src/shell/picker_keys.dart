@@ -22,8 +22,8 @@ extension _Keys on _PickerState {
     ]);
   }
 
-  /// The picker's keys: what they do, and what the guide and the foot call
-  /// them.
+  /// The picker's keys: what they do, and what they are called where keys are
+  /// named.
   KeyLayer _keys() {
     final pages = _column == _Column.pages;
     return KeyLayer('Picker', <KeyGroup>[
@@ -67,16 +67,7 @@ extension _Keys on _PickerState {
           run: _enter,
           also: const <String>['o'],
         ),
-        KeyAction(
-          't',
-          'In a new tab',
-          run: () {
-            if (_nodeAt(_Column.pages) case final PageRef page) {
-              unawaited(ref.read(libraryActionsProvider).openInNewTab(page));
-            }
-          },
-          enabled: pages,
-        ),
+        KeyAction('t', 'In a new tab', run: _openInNewTab, enabled: pages),
         KeyAction(
           'v',
           'Beside',
@@ -123,16 +114,9 @@ extension _Keys on _PickerState {
           ':',
           'Commands …',
           run: () {
-            final commands = ref.read(commandHandlersProvider);
-            Navigator.of(context).pop();
-            commands.run(AppCommand.commands);
+            _layer.close();
+            ref.read(commandHandlersProvider).run(AppCommand.commands);
           },
-        ),
-        KeyAction('?', 'These keys', layer: _keys),
-        KeyAction(
-          ModeKey.escape,
-          'Close',
-          run: () => Navigator.of(context).maybePop(),
         ),
       ]),
     ]);
@@ -146,10 +130,7 @@ extension _Keys on _PickerState {
 
   /// Takes a key, saying whether it did.
   bool _press(String pressed) {
-    // Under a dialog it opened — naming a notebook — the keys are its.
-    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) {
-      return false;
-    }
+    if (!mounted) return false;
     if (_count.take(pressed)) return true;
     final action = _keys().actionFor(pressed);
     if (action == null || !action.enabled) {
@@ -158,7 +139,7 @@ extension _Keys on _PickerState {
     }
     if (action.layer case final next?) {
       _count.clear();
-      openKeyGuide(
+      openKeyLayer(
         context,
         pressed: pressed,
         layer: next,

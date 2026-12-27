@@ -16,6 +16,7 @@ import '../commands/fuzzy.dart';
 import '../commands/shortcuts.dart';
 import '../look/chooser.dart';
 import '../look/colour_picker.dart';
+import '../look/line_icon.dart';
 import '../look/marks.dart';
 import '../look/palette.dart';
 import '../look/tones.dart';
@@ -54,6 +55,11 @@ class PageLayers {
     AppCommand command, {
     String? label,
     List<String> also = const <String>[],
+    LineIcon? icon,
+    Widget? note,
+    Widget? detail,
+    String? field,
+    bool listed = true,
   }) {
     final action = ref.read(commandHandlersProvider)[command];
     return KeyAction(
@@ -62,6 +68,11 @@ class PageLayers {
       run: () => ref.read(commandHandlersProvider).run(command),
       also: also,
       enabled: action?.isEnabled ?? false,
+      icon: icon,
+      note: note,
+      detail: detail,
+      field: field,
+      listed: listed,
     );
   }
 

@@ -7,18 +7,17 @@ import 'package:aantekening/src/editor/text/block_paragraph.dart';
 import 'package:aantekening/src/files/bin_view.dart';
 import 'package:aantekening/src/graph/graph_panel.dart';
 import 'package:aantekening/src/graph/note_graph.dart';
+import 'package:aantekening/src/layer/keys_view.dart';
 import 'package:aantekening/src/look/controls.dart';
 import 'package:aantekening/src/look/dates.dart';
 import 'package:aantekening/src/look/marks.dart';
 import 'package:aantekening/src/look/palette.dart';
-import 'package:aantekening/src/look/panel.dart';
 import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/look/thing_icons.dart';
 import 'package:aantekening/src/look/tones.dart';
 import 'package:aantekening/src/look/tree_row.dart';
 import 'package:aantekening/src/modes/key_catch.dart';
-import 'package:aantekening/src/modes/key_guide.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/search/search_line.dart';
@@ -26,6 +25,7 @@ import 'package:aantekening/src/shell/home_shell.dart';
 import 'package:aantekening/src/shell/library_actions.dart';
 import 'package:aantekening/src/shell/new_page_dialog.dart';
 import 'package:aantekening/src/shell/picker.dart';
+import 'package:aantekening/src/shell/recent_pages.dart';
 import 'package:aantekening/src/shell/status_line.dart';
 import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening/src/shell/tree_rows.dart';
@@ -94,7 +94,7 @@ Finder inPanes(Finder finder) =>
     find.descendant(of: find.byType(Picker), matching: finder);
 
 /// The row of the menu showing named [label].
-Finder inMenu(String label) => find.widgetWithText(KeyGuideRow, label);
+Finder inMenu(String label) => find.widgetWithText(LayerKey, label);
 
 /// The tab on the status line named [title].
 Finder tabNamed(String title) =>
@@ -195,11 +195,8 @@ void main() {
       expect(find.text('Notebooks and pages'), findsOneWidget);
 
       await showPanes(tester);
-      expect(
-        find.widgetWithText(HeadingWords, 'Notebooks and pages'),
-        findsOneWidget,
-      );
-      expect(find.text('No notebooks yet — n makes one'), findsOneWidget);
+      expect(find.byType(Picker), findsOneWidget);
+      expect(find.text('No notebooks yet: n makes one'), findsOneWidget);
     });
 
     testWidgets('keeps its keys when the notes cannot be opened', (
@@ -240,17 +237,12 @@ void main() {
         LogicalKeyboardKey.shiftLeft,
         LogicalKeyboardKey.keyE,
       ];
-      const escape = <LogicalKeyboardKey>[LogicalKeyboardKey.escape];
 
-      // The picker summoned as the notes open, which then fail to: Esc
-      // takes it away.
+      // The pages summoned as the notes open, which then fail to.
       await press(notebooks);
       opening.completeError(const NotesInUse());
       await tester.pumpAndSettle();
       expect(find.text('aantekening is open already'), findsOneWidget);
-      expect(find.byType(Picker), findsOneWidget);
-      await press(escape);
-      await tester.pumpAndSettle();
       expect(find.byType(Picker), findsNothing);
       expect(KeyCatch.active, isFalse, reason: 'nothing takes the keys');
 
@@ -441,11 +433,11 @@ void main() {
       await tester.pumpAndSettle();
       await showPanes(tester);
 
-      await tester.tap(find.text('Analysis'));
+      await tester.tap(inPanes(find.text('Analysis')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Series'));
+      await tester.tap(inPanes(find.text('Series')));
       await tester.pumpAndSettle();
-      expect(find.text('Convergence tests'), findsOneWidget);
+      expect(inPanes(find.text('Convergence tests')), findsOneWidget);
     });
 
     testWidgets('creates a notebook with n', (tester) async {
@@ -481,42 +473,87 @@ void main() {
   });
 
   group('the picker', () {
-    testWidgets('is sized by its corner, and opens again as it was left', (
-      tester,
-    ) async {
-      final preferences = Preferences.inMemory();
+    testWidgets('shows the page the cursor is on, which Enter stays at and '
+        'Esc leaves again', (tester) async {
+      final first = await openPage(tester);
+      final second = await store.pages.createPage(
+        sectionId: first.sectionId,
+        title: 'Lecture 2',
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HomeShell)),
+      );
+      container.read(libraryRevisionProvider.notifier).bump();
+      await tester.pumpAndSettle();
+      String? open() => container.read(selectedPageProvider);
+      List<String> recent() => container.read(recentPagesProvider);
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpAndSettle();
+      }
+
+      await showPanes(tester);
+      await press(LogicalKeyboardKey.keyJ);
+      expect(open(), second.id, reason: 'shown at once');
+      expect(find.byType(Picker), findsOneWidget, reason: 'to go on from');
+      expect(recent().first, first.id, reason: 'only looked at');
+      await press(LogicalKeyboardKey.escape);
+      expect(open(), first.id, reason: 'back where one was');
+      expect(find.byType(Picker), findsNothing);
+      expect(container.read(tabsProvider.notifier).canGoBack, isFalse);
+
+      await showPanes(tester);
+      await press(LogicalKeyboardKey.keyJ);
+      await press(LogicalKeyboardKey.enter);
+      expect(open(), second.id);
+      expect(find.byType(Picker), findsNothing);
+      expect(recent().first, second.id);
+      expect(
+        container.read(tabsProvider.notifier).goBack(),
+        first.id,
+        reason: 'one step back, however many pages were gone past',
+      );
+    });
+
+    testWidgets('is where it was after a menu over it', (tester) async {
       final notebook = await store.library.createNotebook(title: 'Physics');
-      await store.library.createSection(
-        notebookId: notebook.id,
-        title: 'Mechanics',
-      );
+      for (final title in <String>['Mechanics', 'Waves']) {
+        await store.library.createSection(
+          notebookId: notebook.id,
+          title: title,
+        );
+      }
       useSurface(tester, wideWindow);
-      await tester.pumpWidget(shellWith(store, preferences: preferences));
+      await tester.pumpWidget(shellWith(store));
       await tester.pumpAndSettle();
       await showPanes(tester);
-      Rect picker() => tester.getRect(
-        find.descendant(of: find.byType(Picker), matching: find.byType(Panel)),
-      );
-
-      final before = picker();
-      await tester.dragFrom(
-        before.bottomRight - const Offset(3, 3),
-        const Offset(-200, 120),
-        kind: PointerDeviceKind.mouse,
-      );
+      for (final key in <LogicalKeyboardKey>[
+        LogicalKeyboardKey.keyL,
+        LogicalKeyboardKey.keyJ,
+        LogicalKeyboardKey.space,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+      expect(inMenu('Rename'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
       await tester.pumpAndSettle();
-      final sized = picker();
-      expect(sized.topLeft, before.topLeft);
-      // Its edges land on the grid panes are sized on, the nearest to
-      // where they were let go.
-      expect(sized.width, closeTo(before.width - 200, 4.5));
-      expect(sized.height, closeTo(before.height + 120, 4.5));
-      expect(preferences['pane.picker'], containsPair('width', sized.width));
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
       await tester.pumpAndSettle();
-      await showPanes(tester);
-      expect(picker(), sized);
+      expect(
+        tester
+            .widget<TextField>(
+              find.descendant(
+                of: find.byType(PanelDialog),
+                matching: find.byType(TextField),
+              ),
+            )
+            .controller!
+            .text,
+        'Waves',
+        reason: 'the cursor still on it',
+      );
     });
 
     testWidgets('holds still as notebooks of more or fewer sections are '
@@ -537,9 +574,7 @@ void main() {
       await tester.pumpWidget(shellWith(store));
       await tester.pumpAndSettle();
       await showPanes(tester);
-      Rect picker() => tester.getRect(
-        find.descendant(of: find.byType(Picker), matching: find.byType(Panel)),
-      );
+      Rect picker() => tester.getRect(find.byType(Picker));
 
       await tester.tap(inPanes(find.text('Long')));
       await tester.pumpAndSettle();
@@ -564,15 +599,11 @@ void main() {
       await tester.pumpAndSettle();
       await showPanes(tester);
 
-      expect(
-        find.widgetWithText(HeadingWords, 'Notebooks and pages'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Pocket'));
+      await tester.tap(inPanes(find.text('Pocket')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Notes'));
+      await tester.tap(inPanes(find.text('Notes')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Shopping'));
+      await tester.tap(inPanes(find.text('Shopping')));
       await tester.pumpAndSettle();
 
       expect(find.byType(Picker), findsNothing);
@@ -797,12 +828,12 @@ void main() {
         'Rename',
         'Delete',
       ];
-      // As read: down each column, the columns left to right.
+      // As read: along each row, the rows from the top.
       final places = <Offset>[
         for (final label in labels) tester.getTopLeft(inMenu(label)),
       ];
       int reading(Offset a, Offset b) =>
-          a.dx == b.dx ? a.dy.compareTo(b.dy) : a.dx.compareTo(b.dx);
+          a.dy == b.dy ? a.dx.compareTo(b.dx) : a.dy.compareTo(b.dy);
       expect(places, orderedEquals(List<Offset>.of(places)..sort(reading)));
     });
 
@@ -828,16 +859,16 @@ void main() {
       await openPage(tester);
       await showPanes(tester);
 
-      await rightClick(tester, find.text('Mechanics'));
+      await rightClick(tester, inPanes(find.text('Mechanics')));
       await tester.tap(inMenu('Delete'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Mechanics'), findsNothing);
-      expect(find.text('No sections yet — n makes one'), findsOneWidget);
+      expect(inPanes(find.text('Mechanics')), findsNothing);
+      expect(find.text('No sections yet: n makes one'), findsOneWidget);
       expect(find.text('“Mechanics” is in the bin'), findsOneWidget);
       expect((await store.bin.list()).single.title, 'Mechanics');
 
-      // Its message lies beneath the picker, put away to reach it.
+      // The window's own message, with the pages open or without.
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       await tester.tap(
@@ -855,7 +886,7 @@ void main() {
       await openPage(tester);
       await showPanes(tester);
 
-      await rightClick(tester, find.text('Mechanics'));
+      await rightClick(tester, inPanes(find.text('Mechanics')));
       await tester.tap(inMenu('Delete'));
       await tester.pumpAndSettle();
       expect(find.text('“Mechanics” is in the bin'), findsOneWidget);
@@ -889,7 +920,7 @@ void main() {
         'once asked', (tester) async {
       Future<void> deleteMechanics() async {
         await showPanes(tester);
-        await rightClick(tester, find.text('Mechanics'));
+        await rightClick(tester, inPanes(find.text('Mechanics')));
         await tester.tap(inMenu('Delete'));
         await tester.pumpAndSettle();
       }
@@ -1118,7 +1149,7 @@ void main() {
       await tester.pumpWidget(shellWith(store));
       await tester.pumpAndSettle();
       await showPanes(tester);
-      await tester.tap(find.text('Physics'));
+      await tester.tap(inPanes(find.text('Physics')));
       await tester.pumpAndSettle();
       Rect optics() => tester.getRect(inPanes(find.text('Optics')));
       final before = optics();
@@ -1146,7 +1177,7 @@ void main() {
       await tester.pumpWidget(shellWith(store));
       await tester.pumpAndSettle();
       await showPanes(tester);
-      await tester.tap(find.text('Physics'));
+      await tester.tap(inPanes(find.text('Physics')));
       await tester.pumpAndSettle();
       TreeRow rowOf(String name) => tester.widget<TreeRow>(
         find.ancestor(
@@ -1257,7 +1288,7 @@ void main() {
       await tester.pumpWidget(shellWith(store, preferences: preferences));
       await tester.pumpAndSettle();
       await showPanes(tester);
-      await tester.tap(find.text('Physics'));
+      await tester.tap(inPanes(find.text('Physics')));
       await tester.pumpAndSettle();
       expect(find.text('Waves'), findsOneWidget);
 

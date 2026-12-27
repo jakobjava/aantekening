@@ -5,6 +5,8 @@ library;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../look/line_icon.dart';
+
 /// A key as the modes read it: the character typed — so `G` is Shift and
 /// g, on whatever layout gives it — or the name of a key that types none,
 /// such as `Space`, `Enter` or `Esc`, or a letter with Ctrl: `Ctrl+r`.
@@ -78,6 +80,11 @@ class KeyAction {
     this.waits = false,
     this.written,
     this.counted = false,
+    this.icon,
+    this.note,
+    this.detail,
+    this.field,
+    this.listed = true,
   }) : assert(
          (run == null) != (layer == null),
          'A key runs something or opens a layer, not both',
@@ -137,22 +144,74 @@ class KeyAction {
   /// The keys as they are written, where they are more than [key].
   final String? written;
 
+  /// The icon it is found by.
+  final LineIcon? icon;
+
+  /// A word on it, said quietly at its end: how many sheets, which agent.
+  final Widget? note;
+
+  /// What there is to see of it without opening it: the pen in hand, the
+  /// pages opened last.
+  final Widget? detail;
+
+  /// What it asks for, where it is a line to type into.
+  final String? field;
+
+  /// Whether it is shown; a key can be there for the hand that knows it.
+  final bool listed;
+
+  /// This, not shown.
+  KeyAction get unlisted => KeyAction(
+    key,
+    label,
+    run: run,
+    layer: layer,
+    also: also,
+    enabled: enabled,
+    stays: stays,
+    waits: waits,
+    counted: counted,
+    listed: false,
+  );
+
   bool answers(String pressed) => key == pressed || also.contains(pressed);
 }
 
 /// Keys that belong together in a layer, under a name.
 @immutable
 class KeyGroup {
-  const KeyGroup(this.actions, {this.title});
+  const KeyGroup(
+    this.actions, {
+    this.title,
+    this.aside,
+    this.cards = false,
+    this.share = 1,
+  });
 
   final String? title;
+
+  /// What is said beside [title]: what the group is about.
+  final String? aside;
   final List<KeyAction> actions;
+
+  /// Whether its actions are shown as cards, what there is to see of each
+  /// beneath its name.
+  final bool cards;
+
+  /// How much of the width it takes, beside the others.
+  final double share;
 }
 
 /// A layer of keys: those that do something after the keys pressed so far.
 @immutable
 class KeyLayer {
-  const KeyLayer(this.title, this.groups, {this.tiles = false});
+  const KeyLayer(
+    this.title,
+    this.groups, {
+    this.tiles = false,
+    this.keepsPlace = true,
+    this.start,
+  });
 
   /// One layer of [actions], in one group.
   KeyLayer.of(String title, List<KeyAction> actions, {bool tiles = false})
@@ -166,6 +225,14 @@ class KeyLayer {
   /// Whether its actions are shown as tiles of what they give — colours,
   /// shapes, formulas — rather than as a list of names.
   final bool tiles;
+
+  /// Whether the cursor comes back to where it was left in it: not in a menu
+  /// of what can be done with one thing or another.
+  final bool keepsPlace;
+
+  /// The key of the action the cursor starts on, where it is not the first or
+  /// the one chosen.
+  final String? start;
 
   Iterable<KeyAction> get actions => groups.expand((group) => group.actions);
 

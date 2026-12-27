@@ -188,6 +188,13 @@ final sectionTreeProvider = FutureProvider.autoDispose
       );
     });
 
+/// How many pages each section has, by section; those with none left out.
+final pageCountsProvider = FutureProvider<Map<String, int>>((ref) async {
+  ref.watch(libraryRevisionProvider);
+  final store = await ref.watch(storeProvider.future);
+  return store.library.pageCounts();
+});
+
 /// One section.
 final sectionProvider = FutureProvider.autoDispose.family<Section?, String>((
   ref,

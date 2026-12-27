@@ -2,10 +2,10 @@ import 'package:aantekening/src/editor/jump_labels.dart';
 import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/text/math_templates.dart';
 import 'package:aantekening/src/editor/text/typefaces.dart';
+import 'package:aantekening/src/layer/keys_view.dart';
+import 'package:aantekening/src/layer/layer_path.dart';
 import 'package:aantekening/src/look/chooser.dart';
-import 'package:aantekening/src/look/panel.dart';
 import 'package:aantekening/src/modes/editor_mode.dart';
-import 'package:aantekening/src/modes/key_guide.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
@@ -27,14 +27,17 @@ EditorMode _mode(WidgetTester tester) =>
         .read(editorModeProvider);
 
 /// The guide's row for [label].
-KeyGuideRow _row(WidgetTester tester, String label) => tester.widget(
-  find.ancestor(of: find.text(label), matching: find.byType(KeyGuideRow)),
+LayerKey _row(WidgetTester tester, String label) => tester.widget(
+  find.ancestor(of: find.text(label), matching: find.byType(LayerKey)),
 );
 
 /// The guide's title, as it shows it.
 Finder _guideTitled(String title) => find.descendant(
-  of: find.byWidgetPredicate(
-    (widget) => widget is Semantics && (widget.properties.header ?? false),
+  of: find.descendant(
+    of: find.byType(LayerPath),
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Semantics && (widget.properties.header ?? false),
+    ),
   ),
   matching: find.text(title),
 );
@@ -136,7 +139,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
     expect(canvas.tool, CanvasTool.eraser);
-    expect(find.byType(KeyGuideRow), findsNothing, reason: 'closed');
+    expect(find.byType(LayerKey), findsNothing, reason: 'closed');
     await press(tester, LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
 
@@ -147,89 +150,6 @@ void main() {
     expect(_mode(tester), EditorMode.insert);
   });
 
-  testWidgets('the menu opens in the middle, wherever the pointer is, and '
-      'holds still as its layers open', (tester) async {
-    await openEditor(tester, store, pageId);
-    Rect guide() => tester.getRect(
-      find
-          .ancestor(
-            of: find.byType(KeyGuideRow).first,
-            matching: find.byType(Panel),
-          )
-          .first,
-    );
-
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(mouse.removePointer);
-    await mouse.addPointer(location: const Offset(100, 600));
-    await press(tester, LogicalKeyboardKey.space);
-    await tester.pumpAndSettle();
-    final menu = guide();
-    expect(menu.center.dx, closeTo(600, 1), reason: 'the middle');
-
-    // A smaller layer opened from it leaves it where it was, as large.
-    await typeKeys(tester, 'w');
-    expect(_guideTitled('Window'), findsOneWidget);
-    expect(guide(), menu);
-    await press(tester, LogicalKeyboardKey.backspace);
-    await tester.pumpAndSettle();
-    expect(guide(), menu);
-  });
-
-  testWidgets('the menu is moved by its title and sized by its edge, opens '
-      'again where it was left, and a double-click puts it back', (
-    tester,
-  ) async {
-    await openEditor(tester, store, pageId);
-    Rect menu() => tester.getRect(
-      find
-          .ancestor(
-            of: find.byType(KeyGuideRow).first,
-            matching: find.byType(Panel),
-          )
-          .first,
-    );
-    Future<void> open() async {
-      await press(tester, LogicalKeyboardKey.space);
-      await tester.pumpAndSettle();
-    }
-
-    await open();
-    final before = menu();
-    await tester.dragFrom(
-      tester.getCenter(_guideTitled('Menu')),
-      const Offset(-120, 80),
-      kind: PointerDeviceKind.mouse,
-    );
-    await tester.pumpAndSettle();
-    expect(menu().topLeft, before.topLeft + const Offset(-120, 80));
-
-    final moved = menu();
-    await tester.dragFrom(
-      Offset(moved.right - 2, moved.center.dy),
-      const Offset(-150, 0),
-      kind: PointerDeviceKind.mouse,
-    );
-    await tester.pumpAndSettle();
-    // Its edge lands on the grid panes are sized on, the nearest to where
-    // it was let go.
-    expect(menu().width, closeTo(moved.width - 150, 4.5));
-    expect(find.byType(KeyGuideRow), findsWidgets, reason: 'still all there');
-    final sized = menu();
-
-    await press(tester, LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    await open();
-    expect(menu(), sized);
-
-    final strip = Offset(menu().center.dx, menu().top + 9);
-    await tester.tapAt(strip, kind: PointerDeviceKind.mouse);
-    await tester.pump(const Duration(milliseconds: 60));
-    await tester.tapAt(strip, kind: PointerDeviceKind.mouse);
-    await tester.pumpAndSettle();
-    expect(menu(), before);
-  });
-
   testWidgets('Space opens the menu, whose keys open layers and run what '
       'they name; Backspace goes back a layer', (tester) async {
     await openEditor(tester, store, pageId);
@@ -237,22 +157,26 @@ void main() {
 
     await press(tester, LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
-    expect(_guideTitled('Menu'), findsOneWidget);
+    expect(_guideTitled('Space'), findsOneWidget);
     await typeKeys(tester, 'd');
     expect(_guideTitled('Draw'), findsOneWidget);
     await press(tester, LogicalKeyboardKey.backspace);
     await tester.pumpAndSettle();
-    expect(_guideTitled('Menu'), findsOneWidget);
+    expect(_guideTitled('Space'), findsOneWidget);
+    expect(_guideTitled('Draw'), findsNothing);
 
     await typeKeys(tester, 'de');
-    expect(find.byType(KeyGuideRow), findsNothing, reason: 'closed');
+    expect(find.byType(LayerKey), findsNothing, reason: 'closed');
     expect(canvas.tool, CanvasTool.eraser);
 
-    // A key a layer has nothing for closes it, doing nothing.
+    // A key it has nothing for does nothing: it stays, for the right one.
     await press(tester, LogicalKeyboardKey.space);
     await typeKeys(tester, 'Q');
-    expect(find.byType(KeyGuideRow), findsNothing);
+    expect(_guideTitled('Space'), findsOneWidget);
     expect(canvas.tool, CanvasTool.eraser);
+    await press(tester, LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(LayerKey), findsNothing);
   });
 
   testWidgets('Space held moves the page with the pointer, and opens no '
@@ -281,20 +205,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(canvas.viewport.origin, isNot(before));
-    expect(find.byType(KeyGuideRow), findsNothing);
+    expect(find.byType(LayerKey), findsNothing);
   });
 
   testWidgets('g waits before showing what comes after it', (tester) async {
     await openEditor(tester, store, pageId);
     await typeKey(tester, 'g');
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(KeyGuideRow), findsNothing, reason: 'not yet');
+    expect(find.byType(LayerKey), findsNothing, reason: 'not yet');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(_guideTitled('Go'), findsOneWidget, reason: 'once the keys pause');
     await press(tester, LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.byType(KeyGuideRow), findsNothing);
+    expect(find.byType(LayerKey), findsNothing);
   });
 
   testWidgets('Ctrl+Space opens the menu while typing, and the caret is '
@@ -307,7 +231,7 @@ void main() {
 
     await press(tester, LogicalKeyboardKey.space, control: true);
     await tester.pumpAndSettle();
-    expect(_guideTitled('Menu'), findsOneWidget);
+    expect(_guideTitled('Space'), findsOneWidget);
     await typeKeys(tester, 'fb');
     expect(blocksOf(tester).single.runs.single.marks.bold, isTrue);
 
@@ -742,7 +666,7 @@ void main() {
     expect(marks().bold, isTrue);
     expect(marks().font, 'IBM Plex Mono');
     // The marks stay offered, for another; Esc is done with them.
-    expect(find.byType(KeyGuideRow), findsWidgets);
+    expect(find.byType(LayerKey), findsWidgets);
     await press(tester, LogicalKeyboardKey.escape);
 
     await choose('default');

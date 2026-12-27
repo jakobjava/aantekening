@@ -11,6 +11,7 @@ import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/system_clipboard.dart';
 import 'package:aantekening/src/editor/text/text_box_controller.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
+import 'package:aantekening/src/layer/layer_frame.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
@@ -81,7 +82,9 @@ Future<void> openEditor(
       child: MaterialApp(
         theme: AppTheme.desk(),
         home: CommandKeys(
-          child: Scaffold(body: PageEditor(pageId: pageId)),
+          child: Scaffold(
+            body: LayerFrame(child: PageEditor(pageId: pageId)),
+          ),
         ),
       ),
     ),

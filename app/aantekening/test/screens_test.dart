@@ -8,6 +8,7 @@ import 'package:aantekening/src/commands/shortcuts.dart';
 import 'package:aantekening/src/editor/printout_place.dart';
 import 'package:aantekening/src/editor/sheet_choices.dart';
 import 'package:aantekening/src/files/bin_view.dart';
+import 'package:aantekening/src/layer/bar_choices.dart';
 import 'package:aantekening/src/look/colour_picker.dart';
 import 'package:aantekening/src/look/date_time_dialogs.dart';
 import 'package:aantekening/src/look/theme.dart';
@@ -167,6 +168,58 @@ void main() {
     }, variant: platformFor(const Size(1100, 760)));
   }
 
+  // The layer that opens from Space, beside the bar at each side of the window.
+  for (final (side, gives) in <(BarSide, PageGives)>[
+    (BarSide.top, PageGives.moves),
+    (BarSide.top, PageGives.stays),
+    (BarSide.bottom, PageGives.stays),
+    (BarSide.left, PageGives.moves),
+    (BarSide.right, PageGives.stays),
+  ]) {
+    for (final MapEntry(key: place, value: keys) in _places.entries) {
+      final name =
+          'layer ${side.name}-${gives.name} ${place.replaceAll(' ', '-')}';
+      if (asked != '1' && !name.contains(asked)) continue;
+      testWidgets(name, (tester) async {
+        const window = Size(1440, 860);
+        await _openNotes(tester, store, window, side: side, gives: gives);
+        for (final key in keys) {
+          await tester.sendKeyEvent(key);
+          await tester.pumpAndSettle();
+        }
+        await _drawn(tester);
+        await _picture(tester, p.join(out.path, '$name.png'));
+      }, variant: platformFor(const Size(1440, 860)));
+    }
+  }
+
+  // With the keys named, and in a window with little room.
+  for (final (name, window, side, tips) in <(String, Size, BarSide, bool)>[
+    ('layer tips top', const Size(1440, 860), BarSide.top, true),
+    ('layer tips left', const Size(1440, 860), BarSide.left, true),
+    ('layer small top', const Size(820, 620), BarSide.top, false),
+    ('layer small left', const Size(820, 620), BarSide.left, false),
+  ]) {
+    if (asked != '1' && !name.contains(asked)) continue;
+    testWidgets(name, (tester) async {
+      await _openNotes(
+        tester,
+        store,
+        window,
+        side: side,
+        gives: PageGives.moves,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      if (tips) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '?');
+        await tester.pumpAndSettle();
+      }
+      await _drawn(tester);
+      await _picture(tester, p.join(out.path, '$name.png'));
+    }, variant: platformFor(window));
+  }
+
   for (final MapEntry(key: windowName, value: window) in windows.entries) {
     for (final MapEntry(key: pane, value: keys) in panes.entries) {
       if (asked != '1' && !pane.contains(asked)) continue;
@@ -177,6 +230,134 @@ void main() {
         await _picture(tester, p.join(out.path, '$name.png'));
       }, variant: platformFor(window));
     }
+  }
+}
+
+/// What is pressed on the page to come to each place of the layer.
+const Map<String, List<LogicalKeyboardKey>> _places =
+    <String, List<LogicalKeyboardKey>>{
+      'nothing': <LogicalKeyboardKey>[],
+      'menu': <LogicalKeyboardKey>[LogicalKeyboardKey.space],
+      'pages': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyP,
+        LogicalKeyboardKey.keyJ,
+      ],
+      'draw': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyD,
+      ],
+      'colours': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyD,
+        LogicalKeyboardKey.keyC,
+      ],
+      'insert': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyI,
+      ],
+    };
+
+/// The window on a few notebooks of pages, with three tabs.
+Future<void> _openNotes(
+  WidgetTester tester,
+  AantekeningStore store,
+  Size window, {
+  required BarSide side,
+  required PageGives gives,
+}) async {
+  const notes = <String, Map<String, List<String>>>{
+    'Theoretische natuurkunde': <String, List<String>>{
+      'Klassieke mechanica': <String>[
+        'De wetten van Newton',
+        'Behoudswetten',
+        'De slinger',
+        'Lagrange',
+      ],
+      'Golven': <String>['De golfvergelijking', 'Interferentie', 'Doppler'],
+      'Kwantummechanica': <String>['Dubbele spleet'],
+    },
+    'Wiskunde': <String, List<String>>{
+      'Analyse': <String>['Reeksen', 'Fourier'],
+    },
+    'Keuken': <String, List<String>>{
+      'Brood': <String>['Zuurdesem', 'Focaccia'],
+    },
+  };
+  final ids = <String, (String, String, String)>{};
+  for (final MapEntry(key: title, value: sections) in notes.entries) {
+    final notebook = await store.library.createNotebook(title: title);
+    for (final MapEntry(key: name, value: pages) in sections.entries) {
+      final section = await store.library.createSection(
+        notebookId: notebook.id,
+        title: name,
+      );
+      for (final page in pages) {
+        final made = await store.pages.createPage(
+          sectionId: section.id,
+          title: page,
+        );
+        await store.pages.saveDocument(made.id, richPage(made.id));
+        ids[page] = (notebook.id, section.id, made.id);
+      }
+    }
+  }
+  Map<String, Object?> tab(String page) {
+    final (notebook, section, id) = ids[page]!;
+    return <String, Object?>{
+      'notebook': notebook,
+      'section': section,
+      'page': id,
+    };
+  }
+
+  final (_, _, open) = ids['De slinger']!;
+  await store.tags.setTags(open, <String>['mechanica', 'tentamen']);
+  tester.view.physicalSize = window;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: windowKey,
+      child: ProviderScope(
+        overrides: [
+          storeProvider.overrideWith((ref) async => store),
+          preferencesProvider.overrideWith(
+            (ref) async => Preferences.inMemory(<String, Object?>{
+              'tabs': <Object?>[
+                tab('De slinger'),
+                tab('De golfvergelijking'),
+                tab('Zuurdesem'),
+              ],
+              'recent.pages': <String>[
+                open,
+                ids['De golfvergelijking']!.$3,
+                ids['Zuurdesem']!.$3,
+                ids['Fourier']!.$3,
+              ],
+              'bar.side': side.name,
+              'layer.page': gives.name,
+            }),
+          ),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.desk(),
+          home: const HomeShell(),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Waits for the pages to have been drawn small, which takes real time.
+Future<void> _drawn(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 60)),
+    );
+    await tester.pumpAndSettle();
   }
 }
 

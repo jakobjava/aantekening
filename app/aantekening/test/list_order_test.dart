@@ -9,7 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'app_test.dart' show shellWith, showPanes, useSurface, wideWindow;
+import 'app_test.dart'
+    show inPanes, shellWith, showPanes, useSurface, wideWindow;
 
 PageRef _page(String title, {int created = 0, int changed = 0}) => PageRef(
   id: title,
@@ -24,9 +25,9 @@ PageRef _page(String title, {int created = 0, int changed = 0}) => PageRef(
 List<String> _shown(WidgetTester tester, List<String> titles) =>
     <String>[...titles]..sort(
       (a, b) => tester
-          .getTopLeft(find.text(a))
+          .getTopLeft(inPanes(find.text(a)))
           .dy
-          .compareTo(tester.getTopLeft(find.text(b)).dy),
+          .compareTo(tester.getTopLeft(inPanes(find.text(b))).dy),
     );
 
 void main() {
@@ -131,9 +132,9 @@ void main() {
       await tester.pumpWidget(shellWith(store, preferences: preferences));
       await tester.pumpAndSettle();
       await showPanes(tester);
-      await tester.tap(find.text('Physik'));
+      await tester.tap(inPanes(find.text('Physik')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Wellen'));
+      await tester.tap(inPanes(find.text('Wellen')));
       await tester.pumpAndSettle();
     }
 
@@ -168,8 +169,9 @@ void main() {
     testWidgets('drag a page above another to arrange them', (tester) async {
       await openSection(tester, Preferences.inMemory());
 
-      final from = tester.getCenter(find.text('Gamma'));
-      final to = tester.getTopLeft(find.text('Beta')) + const Offset(10, 1);
+      final from = tester.getCenter(inPanes(find.text('Gamma')));
+      final to =
+          tester.getTopLeft(inPanes(find.text('Beta'))) + const Offset(10, 1);
       await tester.dragFrom(from, to - from, kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
 
@@ -185,8 +187,9 @@ void main() {
       await openSection(tester, preferences);
       expect(_shown(tester, titles), <String>['Alpha', 'Beta', 'Gamma']);
 
-      final from = tester.getCenter(find.text('Gamma'));
-      final to = tester.getTopLeft(find.text('Alpha')) + const Offset(10, 1);
+      final from = tester.getCenter(inPanes(find.text('Gamma')));
+      final to =
+          tester.getTopLeft(inPanes(find.text('Alpha'))) + const Offset(10, 1);
       await tester.dragFrom(from, to - from, kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
 
@@ -209,14 +212,12 @@ void main() {
       );
       await openSection(tester, Preferences.inMemory());
       // Gamma opened, and the picker summoned again over it.
-      await tester.tap(find.text('Gamma'));
+      await tester.tap(inPanes(find.text('Gamma')));
       await tester.pumpAndSettle();
       await showPanes(tester);
 
-      final from = tester.getCenter(
-        find.descendant(of: find.byType(Picker), matching: find.text('Gamma')),
-      );
-      final to = tester.getCenter(find.text('Licht'));
+      final from = tester.getCenter(inPanes(find.text('Gamma')));
+      final to = tester.getCenter(inPanes(find.text('Licht')));
       await tester.dragFrom(from, to - from, kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
 
@@ -237,19 +238,19 @@ void main() {
         title: 'Säuren',
       );
       await openSection(tester, Preferences.inMemory());
-      expect(find.text('Säuren'), findsNothing);
+      expect(inPanes(find.text('Säuren')), findsNothing);
 
       final drag = await tester.startGesture(
-        tester.getCenter(find.text('Gamma')),
+        tester.getCenter(inPanes(find.text('Gamma'))),
         kind: PointerDeviceKind.mouse,
       );
       await drag.moveBy(const Offset(-20, 5));
       await tester.pump();
-      await drag.moveTo(tester.getCenter(find.text('Chemie')));
+      await drag.moveTo(tester.getCenter(inPanes(find.text('Chemie'))));
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
-      expect(find.text('Säuren'), findsOneWidget);
-      await drag.moveTo(tester.getCenter(find.text('Säuren')));
+      expect(inPanes(find.text('Säuren')), findsOneWidget);
+      await drag.moveTo(tester.getCenter(inPanes(find.text('Säuren'))));
       await tester.pump();
       await drag.up();
       await tester.pumpAndSettle();
@@ -262,8 +263,8 @@ void main() {
       tester,
     ) async {
       await openSection(tester, Preferences.inMemory());
-      final from = tester.getCenter(find.text('Gamma'));
-      final to = tester.getCenter(find.text('Wellen'));
+      final from = tester.getCenter(inPanes(find.text('Gamma')));
+      final to = tester.getCenter(inPanes(find.text('Wellen')));
       await tester.dragFrom(from, to - from, kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
       expect(await stored(), titles);
@@ -339,8 +340,9 @@ void main() {
       );
       await openSection(tester, Preferences.inMemory());
 
-      final from = tester.getCenter(find.text('Licht'));
-      final to = tester.getTopLeft(find.text('Wellen')) + const Offset(10, 1);
+      final from = tester.getCenter(inPanes(find.text('Licht')));
+      final to =
+          tester.getTopLeft(inPanes(find.text('Wellen'))) + const Offset(10, 1);
       await tester.dragFrom(from, to - from, kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
 
@@ -359,9 +361,10 @@ void main() {
       await store.library.createNotebook(title: 'Chemie');
       await openSection(tester, Preferences.inMemory());
 
-      final from = tester.getCenter(find.text('Physik'));
+      final from = tester.getCenter(inPanes(find.text('Physik')));
       final to =
-          tester.getBottomLeft(find.text('Chemie')) - const Offset(-10, 1);
+          tester.getBottomLeft(inPanes(find.text('Chemie'))) -
+          const Offset(-10, 1);
       await tester.dragFrom(from, to - from, kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
 

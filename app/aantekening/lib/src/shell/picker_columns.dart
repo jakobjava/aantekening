@@ -1,101 +1,207 @@
 part of 'picker.dart';
 
-/// What the picker shows of the notebooks: its views named along its top,
-/// the columns and their rows, and the keys it answers to most along its
-/// foot.
+/// What the picker shows of the notebooks: its columns, or its tree, and their
+/// rows.
 extension _Columns on _PickerState {
-  Widget _columns() {
-    final tones = context.tones;
-    final tab = ref.watch(tabsProvider.select((tabs) => tabs.notes));
-    final open = <String?>{tab.notebookId, tab.sectionId, tab.pageId};
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Narrow, the column the keys are in shows, and the one after it —
-        // or before it, from the last.
-        final shown = constraints.maxWidth < 640
-            ? _column == _Column.pages
-                  ? const <_Column>[_Column.sections, _Column.pages]
-                  : <_Column>[_column, _Column.values[_column.index + 1]]
-            : _Column.values;
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            for (final (index, column) in shown.indexed) ...<Widget>[
-              if (index > 0) VerticalDivider(width: 1, color: tones.line),
-              Expanded(
-                flex: switch (column) {
-                  _Column.notebooks => 3,
-                  _Column.sections => 4,
-                  _Column.pages => 5,
-                },
-                child: _ColumnView(
-                  // Its scroll its own, as the columns shown change.
-                  key: ValueKey<_Column>(column),
-                  label: column.label,
-                  active: column == _column,
-                  rows: _rowsOf(column),
-                  cursor: _cursorOf(column),
-                  open: open,
-                  order: ref.watch(listOrderProvider(_listOf(column))),
-                  empty: switch (column) {
-                    _Column.notebooks => 'No notebooks yet — n makes one',
-                    _Column.sections =>
-                      _cursorOf(_Column.notebooks) == null
-                          ? ''
-                          : 'No sections yet — n makes one',
-                    _Column.pages =>
-                      _cursorOf(_Column.sections) == null
-                          ? ''
-                          : 'No pages yet — n makes one',
-                  },
-                  onTap: (node) {
-                    // A click on a section shows what is in it, and one on
-                    // the section picked already folds that away again.
-                    if (node is Section) {
-                      final row = _rowsOf(column)
-                          .firstWhere((row) => row.node.id == node.id);
-                      final picked = _cursorOf(column) == node.id;
-                      if (switch (row.place.expanded) {
-                        null => false,
-                        final open => !open || picked,
-                      }) {
-                        ref
-                            .read(collapsedRowsProvider.notifier)
-                            .toggle(node.id);
-                      }
-                    }
-                    _update(() => _column = column);
-                    _put(column, node.id);
-                    _open(node);
-                  },
-                  onMenu: (node) {
-                    _put(column, node.id);
-                    unawaited(showLibraryMenu(context, ref, node));
-                  },
-                  onFold: ref.read(collapsedRowsProvider.notifier).toggle,
-                  into: _dropInto(column),
-                  onFilesDropped:
-                      column == _Column.pages &&
-                          _cursorOf(_Column.sections) != null
-                      ? (paths) => unawaited(
-                          runReported(
-                            context,
-                            'The files could not be added',
-                            () => addFiles(
-                              ref,
-                              _cursorOf(_Column.sections)!,
-                              paths,
-                            ),
-                          ),
-                        )
-                      : null,
-                ),
-              ),
-            ],
-          ],
-        );
-      },
+  Widget _columns() => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      for (final column in _Column.values) ...<Widget>[
+        if (column.index > 0) const SizedBox(width: paneGap),
+        Expanded(
+          flex: switch (column) {
+            _Column.notebooks => 4,
+            _Column.sections => 4,
+            _Column.pages => 5,
+          },
+          child: _takingFiles(
+            column,
+            LayerPane(
+              title: column.label,
+              aside: _asideOf(column),
+              keys: column == _column,
+              fills: true,
+              child: _rowsOf(column).isEmpty
+                  ? _nothing(column)
+                  : _list(
+                      <_Placed>[
+                        for (final row in _rowsOf(column))
+                          (column: column, row: row, level: row.place.depth),
+                      ],
+                      cursor: _cursorOf(column),
+                      active: column == _column,
+                    ),
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
+
+  /// The notebooks, in the one the cursor is on its sections, and in the
+  /// section it is on that one's pages.
+  Widget _tree() {
+    final rows = _treeRows();
+    return _takingFiles(
+      _Column.pages,
+      LayerPane(
+        title: 'Notebooks',
+        aside: _asideOf(_column),
+        keys: true,
+        fills: true,
+        child: rows.isEmpty
+            ? _nothing(_Column.notebooks)
+            : _list(rows, cursor: _cursorOf(_column), active: true),
+      ),
     );
+  }
+
+  List<_Placed> _treeRows() => <_Placed>[
+    for (final notebook in _rowsOf(_Column.notebooks)) ...<_Placed>[
+      (column: _Column.notebooks, row: notebook, level: 0),
+      if (notebook.node.id == _cursorOf(_Column.notebooks))
+        for (final section in _rowsOf(_Column.sections)) ...<_Placed>[
+          (
+            column: _Column.sections,
+            row: section,
+            level: 1 + section.place.depth,
+          ),
+          if (section.node.id == _cursorOf(_Column.sections))
+            for (final page in _rowsOf(_Column.pages))
+              (
+                column: _Column.pages,
+                row: page,
+                level: 2 + section.place.depth + page.place.depth,
+              ),
+        ],
+    ],
+  ];
+
+  /// How many there are in [column], and how they are ordered, where that is
+  /// not by hand.
+  String _asideOf(_Column column) {
+    final order = ref.watch(listOrderProvider(_listOf(column)));
+    final count = _rowsOf(column).length;
+    return order == ListOrder.arranged
+        ? '$count'
+        : '${order.label.toLowerCase()}  $count';
+  }
+
+  Widget _nothing(_Column column) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    child: Text(switch (column) {
+      _Column.notebooks => 'No notebooks yet: n makes one',
+      _Column.sections =>
+        _cursorOf(_Column.notebooks) == null
+            ? ''
+            : 'No sections yet: n makes one',
+      _Column.pages =>
+        _cursorOf(_Column.sections) == null ? '' : 'No pages yet: n makes one',
+    }, style: Lettering.aside),
+  );
+
+  /// [child], [column], adding files dropped on it from elsewhere on the
+  /// computer to the section whose pages it lists.
+  Widget _takingFiles(_Column column, Widget child) {
+    final section = _cursorOf(_Column.sections);
+    if (column != _Column.pages || section == null) return child;
+    return DropTarget(
+      onDragDone: (details) => unawaited(
+        runReported(
+          context,
+          'The files could not be added',
+          () => addFiles(ref, section, <String>[
+            for (final file in details.files) file.path,
+          ]),
+        ),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _list(
+    List<_Placed> rows, {
+    required String? cursor,
+    required bool active,
+  }) {
+    final at = rows.indexWhere((each) => each.row.node.id == cursor);
+    return CursorList(
+      cursor: at < 0 ? null : at,
+      active: active,
+      itemCount: rows.length,
+      itemExtent: _PickerRow.height,
+      keys: <String>[for (final each in rows) each.row.node.id],
+      itemBuilder: (context, index) => _row(rows[index]),
+    );
+  }
+
+  Widget _row(_Placed placed) {
+    final (:column, :row, :level) = placed;
+    final node = row.node;
+    final open = ref.watch(
+      tabsProvider.select((tabs) {
+        final tab = tabs.notes;
+        return node.id == tab.notebookId ||
+            node.id == tab.sectionId ||
+            node.id == tab.pageId;
+      }),
+    );
+    void fold() => ref.read(collapsedRowsProvider.notifier).toggle(node.id);
+    final shown = _PickerRow(
+      node: node,
+      place: row.place,
+      level: level,
+      cursor: node.id == _cursorOf(column),
+      active: column == _column,
+      open: open,
+      said: switch (node) {
+        final PageRef page => shortDay(
+          DateTime.fromMillisecondsSinceEpoch(page.updatedAt),
+          now: DateTime.now(),
+        ),
+        final FileRef file => fileKind(file),
+        Section() => '${ref.watch(pageCountsProvider).value?[node.id] ?? 0}',
+        _ => '',
+      },
+      onTap: () {
+        // A click on a section shows what is in it, and one on the section
+        // picked already folds that away again.
+        if (node is Section) {
+          final picked = _cursorOf(column) == node.id;
+          if (switch (row.place.expanded) {
+            null => false,
+            final open => !open || picked,
+          }) {
+            fold();
+          }
+        }
+        _update(() => _column = column);
+        _put(column, node.id);
+        _open(node);
+      },
+      onMenu: () {
+        _update(() => _column = column);
+        _put(column, node.id);
+        _layer.onTop(() => unawaited(showLibraryMenu(context, ref, node)));
+      },
+      onFold: fold,
+    );
+    Widget arrangeable<T extends TreeNode>(T node) => ArrangeableRow<T>(
+      item: node,
+      enabled: true,
+      accepts: (moved) => !_beneath(row, moved),
+      onArrange: (moved, {required above}) =>
+          arrangeReported(context, ref, moved, node, above: above),
+      child: shown,
+    );
+    final arranged = switch (node) {
+      final Notebook notebook => arrangeable(notebook),
+      final Section section => arrangeable(section),
+      final PageRef page => arrangeable(page),
+      final FileRef file => arrangeable(file),
+      _ => shown,
+    };
+    return _dropInto(column)?.call(row, arranged) ?? arranged;
   }
 
   /// What a page dragged over a row of [column] does: dropped on a section,
@@ -136,162 +242,14 @@ extension _Columns on _PickerState {
   };
 }
 
-/// The picker's head: its name, and the keys it answers to most.
-class _Head extends StatelessWidget {
-  const _Head();
-
-  @override
-  Widget build(BuildContext context) => const PaneHeader(
-    title: 'Notebooks and pages',
-    keys: <String>['Tab  the library', '?  keys', 'Esc  close'],
-  );
-}
-
-/// One column: its name, how it is ordered, and its rows — the cursor's
-/// marked in the accent while the keys are in the column, and what the tab
-/// has open marked along its edge.
-class _ColumnView extends ConsumerWidget {
-  const _ColumnView({
-    required this.label,
-    required this.active,
-    required this.rows,
-    required this.cursor,
-    required this.open,
-    required this.order,
-    required this.empty,
-    required this.onTap,
-    required this.onMenu,
-    required this.onFold,
-    this.into,
-    this.onFilesDropped,
-    super.key,
-  });
-
-  final String label;
-  final bool active;
-  final List<_Row> rows;
-  final String? cursor;
-  final Set<String?> open;
-  final ListOrder order;
-  final String empty;
-  final ValueChanged<TreeNode> onTap;
-  final ValueChanged<TreeNode> onMenu;
-  final ValueChanged<String> onFold;
-
-  /// Wraps a row in what can be dropped into it, if anything can.
-  final Widget Function(_Row row, Widget child)? into;
-
-  /// Adds the files at the paths dropped on the column from elsewhere on
-  /// the computer, if it takes them: the pages column, to its section.
-  final ValueChanged<List<String>>? onFilesDropped;
-
-  /// How tall a column is, but for its rows: its heading, and the space
-  /// at its foot.
-  static const double chrome = 8 + 36 + 6;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final dropped = onFilesDropped;
-    final column = _column(context, ref);
-    if (dropped == null) return column;
-    return DropTarget(
-      onDragDone: (details) =>
-          dropped(<String>[for (final file in details.files) file.path]),
-      child: column,
-    );
-  }
-
-  Widget _column(BuildContext context, WidgetRef ref) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          // Under the head's words, as the rows' are.
-          padding: const EdgeInsets.fromLTRB(
-            Sizes.panelPadding,
-            8,
-            Sizes.panelPadding,
-            0,
-          ),
-          child: Heading(
-            label,
-            aside: order == ListOrder.arranged ? '' : order.label,
-          ),
-        ),
-        Expanded(
-          child: rows.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Sizes.panelPadding,
-                  ),
-                  child: Text(empty, style: Lettering.aside),
-                )
-              : CursorList(
-                  cursor: switch (rows.indexWhere(
-                    (row) => row.node.id == cursor,
-                  )) {
-                    -1 => null,
-                    final index => index,
-                  },
-                  padding: const EdgeInsets.fromLTRB(
-                    Sizes.panelPadding - Sizes.band,
-                    0,
-                    Sizes.panelPadding - Sizes.band,
-                    6,
-                  ),
-                  active: active,
-                  itemCount: rows.length,
-                  itemExtent: _PickerRow.height,
-                  keys: <String>[for (final row in rows) row.node.id],
-                  itemBuilder: (context, index) {
-                    final (:node, :place) = rows[index];
-                    final row = _PickerRow(
-                      node: node,
-                      place: place,
-                      cursor: node.id == cursor,
-                      active: active,
-                      open: open.contains(node.id),
-                      onTap: () => onTap(node),
-                      onMenu: () => onMenu(node),
-                      onFold: () => onFold(node.id),
-                    );
-                    Widget arrangeable<T extends TreeNode>(T node) =>
-                        ArrangeableRow<T>(
-                          item: node,
-                          enabled: true,
-                          accepts: (moved) => !_beneath(rows[index], moved),
-                          onArrange: (moved, {required above}) =>
-                              arrangeReported(
-                                context,
-                                ref,
-                                moved,
-                                node,
-                                above: above,
-                              ),
-                          child: row,
-                        );
-                    final arranged = switch (node) {
-                      final Notebook notebook => arrangeable(notebook),
-                      final Section section => arrangeable(section),
-                      final PageRef page => arrangeable(page),
-                      final FileRef file => arrangeable(file),
-                      _ => row,
-                    };
-                    return into?.call(rows[index], arranged) ?? arranged;
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-}
-
 /// A row of the picker: its name, set in from the left as deep as it lies
 /// in its tree, with a chevron to fold what is beneath it.
 class _PickerRow extends StatelessWidget {
   const _PickerRow({
     required this.node,
     required this.place,
+    required this.level,
+    required this.said,
     required this.cursor,
     required this.active,
     required this.open,
@@ -302,6 +260,10 @@ class _PickerRow extends StatelessWidget {
 
   final TreeNode node;
   final TreePlace place;
+
+  /// How deep it is set in, and what is said at its end.
+  final int level;
+  final String said;
 
   /// Whether the cursor of its column is on it.
   final bool cursor;
@@ -336,7 +298,7 @@ class _PickerRow extends StatelessWidget {
             final Notebook notebook => notebookColour(notebook),
             _ => null,
           },
-          level: place.depth,
+          level: level,
           // A page keeps its icon, its chevron after its name.
           unfolded: node is PageRef ? null : unfolded,
           onFold: onFold,
@@ -376,54 +338,14 @@ class _PickerRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (node case final FileRef file) ...<Widget>[
+              if (said.isNotEmpty) ...<Widget>[
                 const SizedBox(width: Sizes.band),
-                Text(fileKind(file), style: Lettering.label()),
-              ] else if (node is! PageRef) ...<Widget>[
-                const SizedBox(width: Sizes.band),
-                Mark(MarkShape.chevronRight, size: 8, color: tones.faint),
+                Text(said, style: Lettering.aside),
               ],
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The keys the picker answers to most, along its foot.
-class _Footer extends StatelessWidget {
-  const _Footer({required this.layer, required this.most});
-
-  final KeyLayer layer;
-
-  /// The keys shown, and how they are written here with what they do, where
-  /// that is not the key's own name and the action's.
-  final List<(String, String?)> most;
-
-  /// The columns' keys shown.
-  static const List<(String, String?)> columns = <(String, String?)>[
-    ('j', 'j k  up and down'),
-    ('h', 'h l  between columns'),
-    (ModeKey.enter, null),
-    ('n', null),
-    ('r', null),
-    ('d', null),
-    (ModeKey.space, null),
-    ('/', null),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return KeyStrip(
-      children: <Widget>[
-        for (final (key, written) in most)
-          if (layer.actionFor(key) case final action?)
-            KeyHint(
-              written ??
-                  '${KeyCap.nameOf(action.written ?? key)}  ${action.label}',
-            ),
-      ],
     );
   }
 }

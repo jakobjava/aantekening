@@ -1,0 +1,265 @@
+/// The panes what is in the layer stands in: a ground with a hairline round
+/// it, its name along its top.
+library;
+
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+
+import '../look/palette.dart';
+import 'field_cursor.dart';
+
+/// Between one pane and the next.
+const double paneGap = 8;
+
+/// A pane of the layer, named [title], with what is said about it at the end of
+/// its head.
+class LayerPane extends StatelessWidget {
+  const LayerPane({
+    required this.title,
+    required this.child,
+    this.aside,
+    this.keys = false,
+    this.fills = false,
+    this.padding = const EdgeInsets.all(5),
+    super.key,
+  });
+
+  final String title;
+  final String? aside;
+  final Widget child;
+
+  /// Whether the keys are in this one, of several side by side.
+  final bool keys;
+
+  /// Whether [child] fills what height there is, rather than being as tall as
+  /// it is.
+  final bool fills;
+  final EdgeInsets padding;
+
+  /// How tall its head is.
+  static const double head = 28;
+
+  /// How much taller it is than what is in it.
+  static const double chrome = head + 2 * 5 + 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = Padding(padding: padding, child: child);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Palette.float,
+        border: Border.all(color: keys ? Palette.edge : Palette.line),
+        borderRadius: Corners.sheet,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(
+            height: head,
+            padding: const EdgeInsets.symmetric(horizontal: 13),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Palette.line)),
+            ),
+            child: Row(
+              children: <Widget>[
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: Lettering.label(color: Palette.text)
+                        .copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    aside ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: Lettering.aside,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (fills) Expanded(child: body) else body,
+        ],
+      ),
+    );
+  }
+}
+
+/// [LayerPane] about spots a cursor goes between, the band behind them drawn
+/// on it.
+class SpotPane extends StatelessWidget {
+  const SpotPane({
+    required this.title,
+    required this.child,
+    this.aside,
+    super.key,
+  });
+
+  final String title;
+  final String? aside;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayerPane(
+    title: title,
+    aside: aside,
+    child: BandGround(child: child),
+  );
+}
+
+/// Lays panes in as few rows as they fit in, each as wide as its share of its
+/// row, all of a row as tall as the tallest.
+class PaneRows extends StatelessWidget {
+  const PaneRows({required this.panes, super.key});
+
+  /// Each pane, its share of the width, and the least it can be.
+  final List<({Widget pane, double share, double least})> panes;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final rows = _rows(<double>[
+        for (final each in panes) each.least,
+      ], constraints.maxWidth);
+      var at = 0;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (final (index, count) in rows.indexed) ...<Widget>[
+            if (index > 0) const SizedBox(height: paneGap),
+            LevelRow(
+              gap: paneGap,
+              shares: <double>[
+                for (final each in panes.sublist(at, at + count)) each.share,
+              ],
+              children: <Widget>[
+                for (final each in panes.sublist(at, at += count)) each.pane,
+              ],
+            ),
+          ],
+        ],
+      );
+    },
+  );
+
+  /// How many of [least], in order, go in each row [width] wide: in as few
+  /// rows as will do, as even as they can be.
+  static List<int> _rows(List<double> least, double width) {
+    double wide(int from, int to) =>
+        least.sublist(from, to).fold(0.0, (sum, each) => sum + each) +
+        paneGap * (to - from - 1);
+    for (var rows = 1; rows < least.length; rows++) {
+      List<int>? best;
+      var narrowest = double.infinity;
+      void split(int from, List<int> counts, double widest) {
+        final left = rows - counts.length;
+        if (left == 0) {
+          if (from == least.length && widest < narrowest) {
+            narrowest = widest;
+            best = counts;
+          }
+          return;
+        }
+        for (var to = from + 1; to <= least.length - left + 1; to++) {
+          final row = wide(from, to);
+          if (row > width) break;
+          split(to, <int>[...counts, to - from], row > widest ? row : widest);
+        }
+      }
+
+      split(0, const <int>[], 0);
+      if (best case final found?) return found;
+    }
+    return List<int>.filled(least.length, 1);
+  }
+}
+
+/// [children] side by side, [gap] apart, each as wide as its share of the row
+/// and all as tall as the tallest: laid out once to see how tall that is, and
+/// once more to be it.
+class LevelRow extends MultiChildRenderObjectWidget {
+  const LevelRow({
+    required this.shares,
+    required this.gap,
+    required super.children,
+    super.key,
+  });
+
+  final List<double> shares;
+  final double gap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderLevelRow(shares, gap);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderLevelRow).setTo(shares, gap);
+}
+
+class _LevelData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderLevelRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _LevelData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _LevelData> {
+  _RenderLevelRow(this._shares, this._gap);
+
+  List<double> _shares;
+  double _gap;
+
+  void setTo(List<double> shares, double gap) {
+    if (listEquals(shares, _shares) && gap == _gap) return;
+    _shares = shares;
+    _gap = gap;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _LevelData) child.parentData = _LevelData();
+  }
+
+  @override
+  void performLayout() {
+    final whole = constraints.maxWidth;
+    final room = math.max(0.0, whole - _gap * (childCount - 1));
+    final shares = _shares.fold(0.0, (sum, share) => sum + share);
+    var tallest = 0.0;
+    var i = 0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      child.layout(
+        BoxConstraints.tightFor(width: room * _shares[i++] / shares),
+        parentUsesSize: true,
+      );
+      tallest = math.max(tallest, child.size.height);
+    }
+    var x = 0.0;
+    i = 0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      final width = room * _shares[i++] / shares;
+      child.layout(BoxConstraints.tightFor(width: width, height: tallest));
+      (child.parentData! as _LevelData).offset = Offset(x, 0);
+      x += width + _gap;
+    }
+    size = constraints.constrain(Size(whole, tallest));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+}

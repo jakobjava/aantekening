@@ -34,7 +34,7 @@ extension _Keys on _PageEditorState {
       // the menu's first key.
       _space = _SpaceHeld.rolledOver;
       _openMenu();
-      pressInKeyGuide(pressed);
+      ref.read(layerProvider.notifier).press(pressed);
       return KeyEventResult.handled;
     }
     // In draw mode the digits are colours.
@@ -56,7 +56,7 @@ extension _Keys on _PageEditorState {
     if (_space != null) _space = _SpaceHeld.withPointer;
   }
 
-  /// Runs [action], or opens its layer in the guide.
+  /// Runs [action], or opens its layer.
   void _take(String pressed, KeyAction action) {
     final layer = action.layer;
     if (layer == null) {
@@ -64,7 +64,7 @@ extension _Keys on _PageEditorState {
       return;
     }
     _count.clear();
-    openKeyGuide(
+    openKeyLayer(
       context,
       pressed: pressed,
       layer: layer,
@@ -100,7 +100,7 @@ extension _Keys on _PageEditorState {
   /// none.
   void _openMenu({bool clicked = false}) {
     if (!clicked) _menuPoint = null;
-    openKeyGuide(
+    openKeyLayer(
       context,
       pressed: clicked ? 'Menu' : ModeKey.space,
       layer: _menu,
@@ -173,112 +173,259 @@ extension _Keys on _PageEditorState {
     final background = !some && point != null
         ? _controller.backgroundAt(point)
         : null;
-    final go = KeyGroup(title: 'Go', <KeyAction>[
-      layers.command('p', AppCommand.notebooks, label: 'Pages'),
-      layers.command('P', AppCommand.goTo, label: 'A page by name …'),
-      layers.command('l', AppCommand.library),
-      layers.command('/', AppCommand.search),
-      layers.command('g', AppCommand.graph),
-      layers.command('o', AppCommand.timeline),
-      layers.command('c', AppCommand.chat),
-      layers.command(':', AppCommand.commands, label: 'Commands …'),
-      KeyAction('t', 'Tabs', layer: _tabKeys),
+    final tabs = ref.read(tabsProvider);
+    final before = ref.read(pagesBeforeProvider).firstOrNull;
+    final go = KeyGroup(title: 'Go', cards: true, share: 1.5, <KeyAction>[
+      layers.command(
+        '/',
+        AppCommand.search,
+        icon: LineIcon.find,
+        field: 'Find a page, or words in it',
+      ),
+      layers.command(
+        'p',
+        AppCommand.notebooks,
+        label: 'Pages',
+        icon: LineIcon.pages,
+        note: const PageCountSight(),
+        detail: const WhereSight(),
+      ),
+      layers.command(
+        'o',
+        AppCommand.timeline,
+        icon: LineIcon.recent,
+        detail: const RecentSight(),
+      ),
+      KeyAction(
+        't',
+        'Tabs',
+        layer: _tabKeys,
+        icon: LineIcon.tabs,
+        note: Said('${tabs.tabs.length}'),
+        detail: const TabsSight(),
+      ),
+      KeyAction(
+        ModeKey.space,
+        'The page before',
+        run: before == null
+            ? () {}
+            : () => unawaited(
+                ref.read(libraryActionsProvider).openPageId(before),
+              ),
+        enabled: before != null,
+        icon: LineIcon.before,
+        detail: before == null ? null : PageSight(before),
+      ),
+      layers.command(
+        'P',
+        AppCommand.goTo,
+        label: 'A page by name …',
+        listed: false,
+      ),
+      layers.command(
+        ':',
+        AppCommand.commands,
+        label: 'Commands …',
+        listed: false,
+      ),
     ]);
-    KeyGroup window({required bool page}) =>
-        KeyGroup(title: 'Window', <KeyAction>[
-          KeyAction('n', 'New', layer: _newKeys),
-          KeyAction('w', 'Window', layer: _windowKeys),
-          if (page) ...<KeyAction>[
-            KeyAction('z', 'View', layer: layers.view),
-            KeyAction('r', 'Spelling', layer: layers.spelling),
-          ],
-          layers.command(',', AppCommand.settings),
+    final beside = KeyGroup(title: 'Beside it', share: 0.72, <KeyAction>[
+      layers.command('g', AppCommand.graph, icon: LineIcon.graph),
+      layers.command(
+        'c',
+        AppCommand.chat,
+        icon: LineIcon.chat,
+        note: Said(ref.read(chatProvider).agent.label),
+      ),
+      KeyAction(
+        'w',
+        'Window',
+        layer: _windowKeys,
+        icon: LineIcon.window,
+        note: Said(tabs.beside == null ? 'one page' : 'two pages'),
+      ),
+    ]);
+    KeyGroup app({required bool page}) =>
+        KeyGroup(title: 'App', share: 0.72, <KeyAction>[
+          KeyAction(
+            'n',
+            'New',
+            layer: _newKeys,
+            icon: LineIcon.add,
+            note: const SectionSight(),
+          ),
+          layers.command(
+            'b',
+            AppCommand.bin,
+            icon: LineIcon.bin,
+            note: const BinSight(),
+          ),
+          if (page)
+            KeyAction(
+              'r',
+              'Spelling',
+              layer: layers.spelling,
+              icon: LineIcon.spelling,
+            ),
+          layers.command(',', AppCommand.settings, icon: LineIcon.settings),
           KeyAction(
             '?',
-            page ? 'Keys of ${_mode.label.toLowerCase()} mode' : 'These keys',
-            layer: page ? _modeKeys : _emptyKeys,
+            'Key tips',
+            run: ref.read(layerProvider.notifier).toggleTips,
+            stays: true,
+            icon: LineIcon.keys,
+            note: const TipsSaid(),
           ),
         ]);
+    // One opened by a click is of what was clicked, and is not come back to.
+    final clicked = point != null;
+    final title = clicked ? 'Menu' : 'Space';
     if (!_ready) {
-      return KeyLayer('Menu', <KeyGroup>[go, window(page: false)]);
+      return KeyLayer(title, <KeyGroup>[
+        go,
+        beside,
+        app(page: false),
+      ], start: 'p');
     }
-    return KeyLayer('Menu', <KeyGroup>[
-      go,
-      KeyGroup(title: 'Page', <KeyAction>[
-        KeyAction('i', 'Insert', layer: _insertKeys),
+    final sheets = _controller.document.canvas.sheetsShown;
+    final edit = KeyGroup(title: 'Edit', share: clicked ? 1 : 0.72, <KeyAction>[
+      KeyAction(
+        'x',
+        'Cut',
+        run: () => unawaited(_copySelection(cut: true)),
+        enabled: some,
+      ),
+      KeyAction(
+        'y',
+        'Copy',
+        run: () => unawaited(_copySelection()),
+        enabled: some || _pdfPick.value != null,
+      ),
+      KeyAction('v', 'Paste', run: () => unawaited(_paste())),
+      KeyAction(
+        'V',
+        'Paste text only',
+        run: () => unawaited(_paste(textOnly: true)),
+      ),
+      KeyAction(ModeKey.delete, 'Delete', run: _deleteSelection, enabled: some),
+      if (_controller.selectionHasInk) _inkPickedKey('I'),
+      if (picture is TikzElement)
         KeyAction(
-          'f',
-          'Text',
-          layer: layers.text,
-          enabled: _textController.hasTarget,
+          'T',
+          'Edit TikZ source',
+          run: () => unawaited(_editTikz(picture.id)),
         ),
-        KeyAction('d', 'Draw', layer: layers.draw),
-        KeyAction('m', 'Formulas', layer: layers.math),
-        KeyAction('s', 'Sheets', layer: layers.sheets),
-        layers.command('#', AppCommand.pageTags, label: 'Tags …'),
-        if (_controller.document.agentChanges.isNotEmpty)
-          layers.command(
-            'a',
-            AppCommand.agentChangeList,
-            label: 'Changes by agents …',
-          ),
-      ]),
-      KeyGroup(title: 'Edit', <KeyAction>[
+      if (selected.length == 1 && selected.single is PlotElement)
         KeyAction(
-          'x',
-          'Cut',
-          run: () => unawaited(_copySelection(cut: true)),
-          enabled: some,
+          'T',
+          'Edit plot',
+          run: () => unawaited(_editPlot(selected.single.id)),
         ),
+      if (pictures.isNotEmpty)
         KeyAction(
-          'c',
-          'Copy',
-          run: () => unawaited(_copySelection()),
-          enabled: some || _pdfPick.value != null,
+          'B',
+          pictures.length == selected.length
+              ? 'Set as background'
+              : 'Set pictures as background',
+          run: () => _controller.setAsBackground(pictures),
         ),
-        KeyAction('v', 'Paste', run: () => unawaited(_paste())),
+      if (background != null)
         KeyAction(
-          'V',
-          'Paste text only',
-          run: () => unawaited(_paste(textOnly: true)),
+          'B',
+          'Take out of the background',
+          run: () =>
+              _controller.setBackground(background.id, background: false),
         ),
-        KeyAction(
-          ModeKey.delete,
-          'Delete',
-          run: _deleteSelection,
-          enabled: some,
-        ),
-        if (_controller.selectionHasInk) _inkPickedKey('I'),
-        if (picture is TikzElement)
-          KeyAction(
-            'T',
-            'Edit TikZ source',
-            run: () => unawaited(_editTikz(picture.id)),
-          ),
-        if (selected.length == 1 && selected.single is PlotElement)
-          KeyAction(
-            'T',
-            'Edit plot',
-            run: () => unawaited(_editPlot(selected.single.id)),
-          ),
-        if (pictures.isNotEmpty)
-          KeyAction(
-            'B',
-            pictures.length == selected.length
-                ? 'Set as background'
-                : 'Set pictures as background',
-            run: () => _controller.setAsBackground(pictures),
-          ),
-        if (background != null)
-          KeyAction(
-            'B',
-            'Take out of the background',
-            run: () =>
-                _controller.setBackground(background.id, background: false),
-          ),
-      ]),
-      window(page: true),
     ]);
+    final edits = clicked || some || _pdfPick.value != null;
+    return KeyLayer(
+      title,
+      keepsPlace: !clicked,
+      start: clicked ? null : 'p',
+      <KeyGroup>[
+        if (clicked) edit,
+        go,
+        KeyGroup(
+          title: 'This page',
+          aside: ref.read(pageProvider(widget.pageId!)).value?.title,
+          <KeyAction>[
+            KeyAction(
+              'f',
+              'Text',
+              layer: layers.text,
+              enabled: _textController.hasTarget,
+              icon: LineIcon.text,
+              detail: _textController.hasTarget
+                  ? TextSight(_textController.state)
+                  : null,
+            ),
+            KeyAction(
+              'd',
+              'Draw',
+              layer: layers.draw,
+              icon: LineIcon.draw,
+              detail: InkSight(_commands.ink),
+            ),
+            KeyAction(
+              'm',
+              'Formulas',
+              layer: layers.math,
+              icon: LineIcon.math,
+              detail: const FormulasSight(),
+            ),
+            KeyAction(
+              'i',
+              'Insert',
+              layer: _insertKeys,
+              icon: LineIcon.insert,
+              note: const Said('picture, plot, sheet'),
+            ),
+            KeyAction(
+              's',
+              'Sheets',
+              layer: layers.sheets,
+              icon: LineIcon.sheets,
+              note: Said(switch (sheets?.count) {
+                null => 'one paper',
+                1 => 'one sheet',
+                final count => '$count sheets',
+              }),
+            ),
+            layers.command(
+              '#',
+              AppCommand.pageTags,
+              label: 'Tags',
+              icon: LineIcon.tags,
+              detail: TagsSight(widget.pageId!),
+            ),
+            KeyAction(
+              'z',
+              'View',
+              layer: layers.view,
+              icon: LineIcon.view,
+              detail: ViewSight(
+                paper: _controller.document.canvas.background.paperColor,
+                zoom: _controller.viewport.zoom,
+              ),
+            ),
+            if (_controller.document.agentChanges.isNotEmpty)
+              layers.command(
+                'a',
+                AppCommand.agentChangeList,
+                label: 'Changes by agents',
+                icon: LineIcon.changes,
+                note: Said('${_controller.document.agentChanges.length}'),
+              ),
+          ],
+        ),
+        // With nothing picked, its keys work unseen.
+        if (!clicked && edits) edit,
+        if (!edits)
+          KeyGroup(<KeyAction>[for (final each in edit.actions) each.unlisted]),
+        beside,
+        app(page: true),
+      ],
+    );
   }
 
   KeyLayer _insertKeys() {

@@ -100,6 +100,7 @@ Future<void> openLongLibrary(
   PageDocument Function(String pageId)? contents,
   bool reading = false,
   FakeAgent Function(AgentKind kind)? agent,
+  Map<String, Object?> settings = const <String, Object?>{},
 }) async {
   final notebook = await store.library.createNotebook(
     title: 'Theoretische natuurkunde en wiskundige methoden',
@@ -153,6 +154,7 @@ Future<void> openLongLibrary(
         'page': page.id,
       },
     ],
+    ...settings,
   });
   await tester.pumpWidget(
     RepaintBoundary(

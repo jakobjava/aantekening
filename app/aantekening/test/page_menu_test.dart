@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:aantekening/src/editor/media_views.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
+import 'package:aantekening/src/layer/keys_view.dart';
 import 'package:aantekening/src/look/panel_dialog.dart';
-import 'package:aantekening/src/modes/key_guide.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_math/aantekening_math.dart' show TikzView;
@@ -52,12 +52,12 @@ void main() {
   List<NoteElement> elementsOf(WidgetTester tester) =>
       canvasOf(tester).document.elements;
 
-  KeyGuideRow row(WidgetTester tester, String label) => tester.widget(
-    find.ancestor(of: find.text(label), matching: find.byType(KeyGuideRow)),
+  LayerKey row(WidgetTester tester, String label) => tester.widget(
+    find.ancestor(of: find.text(label), matching: find.byType(LayerKey)),
   );
 
   Finder menuItem(String label) =>
-      find.descendant(of: find.byType(KeyGuideRow), matching: find.text(label));
+      find.descendant(of: find.byType(LayerKey), matching: find.text(label));
 
   bool enabled(WidgetTester tester, String label) =>
       row(tester, label).action.enabled;
@@ -74,14 +74,14 @@ void main() {
 
     await press(tester, LogicalKeyboardKey.f10, shift: true);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(KeyGuideRow, 'Cut'), findsOneWidget);
-    await tester.tap(find.widgetWithText(KeyGuideRow, 'Cut'));
+    expect(find.widgetWithText(LayerKey, 'Cut'), findsOneWidget);
+    await tester.tap(find.widgetWithText(LayerKey, 'Cut'));
     await tester.pumpAndSettle();
     expect(textOf(tester), 'keep ');
 
     await press(tester, LogicalKeyboardKey.contextMenu);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(KeyGuideRow, 'Paste'), findsOneWidget);
+    expect(find.widgetWithText(LayerKey, 'Paste'), findsOneWidget);
   });
 
   testWidgets('a right-click on the paper opens the menu there, with '
@@ -91,13 +91,13 @@ void main() {
     await rightClick(tester, const Offset(600, 500));
 
     expect(find.text('Menu'), findsOneWidget, reason: 'named once');
-    expect(menuItem('Text …'), findsOneWidget);
+    expect(menuItem('Text'), findsOneWidget);
     expect(enabled(tester, 'Cut'), isFalse);
     expect(enabled(tester, 'Copy'), isFalse);
     expect(enabled(tester, 'Paste'), isTrue);
     expect(enabled(tester, 'Delete'), isFalse);
     final rows = find
-        .byType(KeyGuideRow)
+        .byType(LayerKey)
         .evaluate()
         .map((row) => tester.getRect(find.byWidget(row.widget)));
     expect(
@@ -554,7 +554,7 @@ void main() {
       tester,
       Offset(box.center.dx, box.top + TextBoxEditor.grabBand / 2),
     );
-    await tester.tap(menuItem('Text …'));
+    await tester.tap(menuItem('Text'));
     await tester.pumpAndSettle();
     await tester.tap(menuItem('Bold'));
     await tester.pumpAndSettle();

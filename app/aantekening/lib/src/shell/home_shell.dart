@@ -17,6 +17,10 @@ import '../commands/shortcuts.dart';
 import '../desktop_window.dart';
 import '../editor/page_editor.dart';
 import '../files/notes_keeper.dart';
+import '../layer/bar_choices.dart';
+import '../layer/layer.dart';
+import '../layer/layer_frame.dart';
+import '../layer/page_look.dart';
 import '../library/library_pane.dart';
 import '../look/control_warmup.dart';
 import '../look/controls.dart';
@@ -115,15 +119,24 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    // Go to offers the pages opened lately first.
-    ref.listen<String?>(selectedPageProvider, (_, pageId) {
-      if (pageId != null) ref.read(recentPagesProvider.notifier).visit(pageId);
-    });
-    // A search line summoned as the notes opened is never shown if they
-    // could not be: what was typed ahead for it lets the keys go again.
+    // The pages opened lately are offered first: those stayed at, not those
+    // passed through in the layer.
+    void visit() {
+      final pageId = ref.read(selectedPageProvider);
+      if (pageId == null || ref.read(pageLookProvider) != null) return;
+      ref.read(recentPagesProvider.notifier).visit(pageId);
+    }
+
+    ref
+      ..listen<String?>(selectedPageProvider, (_, _) => visit())
+      ..listen<String?>(pageLookProvider, (_, _) => visit());
+    // A search line or the layer summoned as the notes opened is never shown
+    // if they could not be: what was typed ahead for it lets the keys go
+    // again.
     ref.listen<AsyncValue<AantekeningStore>>(storeProvider, (_, next) {
       if (next.hasError && !next.isLoading) {
         ref.read(searchLineProvider.notifier).close();
+        ref.read(layerProvider.notifier).close();
       }
     });
     final store = ref.watch(storeProvider);
@@ -154,49 +167,39 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   ),
               ],
             ),
-            // The bar along the top, the whole width of the window; the
-            // pages, and what floats over them, in the rest.
-            data: (_) => Column(
-              children: <Widget>[
-                const StatusLine(),
-                Expanded(
-                  child: Stack(
-                    children: <Widget>[
-                      Positioned.fill(
-                        child: ColoredBox(
-                          color: context.tones.pane,
-                          child: const Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              Sizes.sheetGap,
-                              0,
-                              Sizes.sheetGap,
-                              Sizes.sheetGap,
-                            ),
-                            child: _Panes(),
-                          ),
+            // The bar along its side of the window; the pages, and what
+            // floats over them, in the rest; and between them, once it is
+            // asked for, the layer.
+            data: (_) => LayerFrame(
+              bar: const StatusLine(),
+              child: Stack(
+                children: <Widget>[
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: context.tones.pane,
+                      child: Padding(
+                        padding: _around(ref.watch(barSideProvider)),
+                        child: const _Panes(),
+                      ),
+                    ),
+                  ),
+                  if (ref.watch(searchLineProvider))
+                    Positioned.fill(
+                      child: Padding(
+                        padding: const EdgeInsets.all(_floatingMargin),
+                        child: FloatingPane(
+                          pane: Pane.search,
+                          natural: SearchLine.natural,
+                          // By the bar, growing down from it.
+                          position: (area, size) =>
+                              Offset((area.width - size.width) / 2, _searchGap),
+                          minSize: const Size(280, SearchLine.height),
+                          child: const SearchLine(),
                         ),
                       ),
-                      if (ref.watch(searchLineProvider))
-                        Positioned.fill(
-                          child: Padding(
-                            padding: const EdgeInsets.all(_floatingMargin),
-                            child: FloatingPane(
-                              pane: Pane.search,
-                              natural: SearchLine.natural,
-                              // By the bar, growing down from it.
-                              position: (area, size) => Offset(
-                                (area.width - size.width) / 2,
-                                _searchGap,
-                              ),
-                              minSize: const Size(280, SearchLine.height),
-                              child: const SearchLine(),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -204,6 +207,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     );
   }
 }
+
+/// Round the pages: nothing on the side of the bar, whose own room is round
+/// what is in it.
+EdgeInsets _around(BarSide side) => EdgeInsets.fromLTRB(
+  side == BarSide.left ? 0 : Sizes.sheetGap,
+  side == BarSide.top ? 0 : Sizes.sheetGap,
+  side == BarSide.right ? 0 : Sizes.sheetGap,
+  side == BarSide.bottom ? 0 : Sizes.sheetGap,
+);
 
 /// How far the search line opens from the bar.
 const double _searchGap = 2;

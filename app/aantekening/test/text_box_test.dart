@@ -11,9 +11,9 @@ import 'package:aantekening/src/editor/text/table_view.dart';
 import 'package:aantekening/src/editor/text/text_box_controller.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
 import 'package:aantekening/src/editor/text/text_styles.dart';
+import 'package:aantekening/src/layer/keys_view.dart';
 import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening/src/look/tones.dart';
-import 'package:aantekening/src/modes/key_guide.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/search/search_session.dart';
@@ -751,10 +751,10 @@ void main() {
       // Simple is not offered, and its key leaves it as it is.
       await press(tester, LogicalKeyboardKey.space, control: true);
       await typeKeys(tester, 'm');
-      final simple = tester.widget<KeyGuideRow>(
+      final simple = tester.widget<LayerKey>(
         find.ancestor(
           of: find.textContaining('switch to Simple'),
-          matching: find.byType(KeyGuideRow),
+          matching: find.byType(LayerKey),
         ),
       );
       expect(simple.action.enabled, isFalse);

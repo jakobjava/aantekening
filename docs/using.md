@@ -11,17 +11,27 @@ aantekening*, and marks it when an agent has finished, or asks something,
 while you are elsewhere. Nothing else is shown until it is asked for.
 
 **Space** — Ctrl+Space while typing, or a right-click — opens the **menu**
-in the middle of the window, always in the same place: everything that can be done, each a key or two
-away, each key named before what it does, as a click presses it as well;
-a key that opens a further layer is blue. It opens further
-layers: **Space f** formats text, **Space d** draws, **Space m** puts in
-formulas, **Space s** works on the sheets, **Space i** inserts, **Space z**
-is the view and **Space w** splits the window. Backspace goes back a layer
-and Esc closes it. Formatting a selected text box, rather than typing in it,
-formats all of it, and the marks stay on offer for the next: **Space f b
-i** is bold and italic. A right-click in a text box offers what is to be
-done there — a word spelled wrongly, a table, a link — and the text's and
-the formulas' layers after it.
+beside the bar: everything that can be done, each a key or two away. The page
+moves along to make room for it. All that is opened from the menu opens in that
+same place, and the bar names the way there; a click on a name goes back to
+it. The menu opens further layers: **Space f** formats text, **Space d** draws,
+**Space m** puts in formulas, **Space s** works on the sheets, **Space i**
+inserts, **Space z** is the view and **Space w** splits the window. Backspace
+goes back a layer; Esc, or a click on the page, closes it.
+
+Without knowing a key, **h j k l** or the arrows go to what stands beside, above
+or below, and Enter opens it. **?** names every key, until the menu closes.
+
+Formatting a selected text box, rather than typing in it, formats all of it,
+and the marks stay on offer for the next: **Space f b i** is bold and italic. A
+right-click in a text box offers what is to be done there — a word spelled
+wrongly, a table, a link — and the text's and the formulas' layers after it.
+
+**Settings → Appearance** has three choices about all this. **Bar** puts the bar,
+and the menu with it, at the top, the bottom, the left or the right; at a side,
+each tab is a small picture of its page. **Page** says whether the page moves
+along or stays in place under the menu. **Key tips** names the keys always, and
+not only after *?*.
 
 ### Modes
 
@@ -68,13 +78,15 @@ There are three ways to a page, each for its own need: **Space P**
 another in a place you know; and **Space l**, the library, to look round
 all of it — pages, files and chats.
 
-**Space p** (Ctrl+Shift+E) summons the **picker** over the page: the
+**Space p** (Ctrl+Shift+E) opens the **picker** where the menu is: the
 notebooks, the sections of the one the cursor is on and the pages of the
-section, in three columns, as a file manager has them. It opens on the page
-open; j and k (or the arrows) move up and down a column, h and l go between
+section, in three columns, as a file manager has them, or as one tree where
+there is no room for three. It opens on the page open, and the page beside it
+is the one the cursor is on: Enter stays there, Esc goes back to where you
+were. j and k (or the arrows) move up and down a column, h and l go between
 columns, gg and G to the first and the last, z folds away the subsections or
-subpages beneath a row or unfolds them, and Enter opens a page — or goes into
-a notebook or a section. A click on a section shows its subsections, and
+subpages beneath a row or unfolds them, and Enter goes into a notebook or a
+section. A click on a section shows its subsections, and
 another folds them away. t opens the page in a new tab, v in the split
 beside the page showing and s beneath it, as the library's do. In a column, n makes a
 new notebook, section or page, N a subsection or a subpage, r renames, dd
@@ -88,7 +100,7 @@ and over a folded section, its subsections. **O** orders the notebooks, the sect
 by when they were made, when they last changed or by name, either way round
 — or as you arranged them; moving one in a list ordered otherwise keeps the list as it
 is shown, as arranged from then on. b opens the bin, Tab gives way to
-the **library**, ? shows every key and Esc puts it away. It
+the **library** and ? names every key. The picker
 goes once a page is picked; a new page opens with the caret in its title.
 A title too long for one line goes on over more, pushing the date down.
 **Space P** (Ctrl+P) finds a page by a few letters of its name. In the
@@ -198,13 +210,12 @@ and undone from either.
 
 ### Moving and sizing what floats
 
-Everything that floats over the page but the status line — the menu, the
-picker, the search line, the cheat sheet, the page drawn small, Go to
-and Commands, the plotter, the settings — is moved by dragging its top edge or its head,
-and sized by dragging any edge or corner. Each opens again where it was left;
-a double-click on its top edge puts it back, and **Settings → Layout → Panes**
-puts back any or all of them. A menu made narrower sets its keys out in fewer
-columns.
+What floats over the page — the search line, the cheat sheet, the page drawn
+small, Go to and Commands, the plotter, the settings — is moved by dragging its
+top edge or its head, and sized by dragging any edge or corner. Each opens again
+where it was left; a double-click on its top edge puts it back, and
+**Settings → Layout → Panes** puts back any or all of them. The menu and the
+picker do not float: they are beside the bar.
 
 ### Typing in a field
 
@@ -219,7 +230,7 @@ everything, Ctrl+U underlines, Ctrl+E is code.
 
 The app looks as every app of its maker does, and as their desktop does: what
 that is, and why, is written down once for all of them, in
-[grondwet](https://github.com/jakobjava/grondwet) (ADRs 66 and 68). The app is
+[grondwet](https://github.com/jakobjava/grondwet) (ADRs 66, 68 and 70). The app is
 a warm dark grey, the page a white sheet on it with soft corners. The words of
 the app are in Source Sans 3, and so are pages made now; those made before are
 in Libertinus Sans, as they were. A few colours have one job each: blue for insert mode, for what has the keys, and for links
@@ -236,10 +247,8 @@ section holds, a panel comes up as it opens. None of it has to be waited for,
 and with **less movement** asked of the desktop or the phone there is none.
 Pages stay white paper; on them the same colours are made dark enough to read.
 
-The menu and the picker still open in the same place each time, and grow
-to fit more without shrinking back as they show less. **Settings →
-Appearance** sets the size of everything, the one thing about the look
-there is to choose.
+**Settings → Appearance** sets the size of everything, and where the bar and the
+menu are.
 
 A button with a small arrow down shows what is chosen of several things.
 Pressed, or with Enter or Space, it opens the rest under it: j and k or the

@@ -269,7 +269,7 @@ extension _Keys on _LibraryPaneState {
     }
     if (action.layer case final next?) {
       _count.clear();
-      openKeyGuide(
+      openKeyLayer(
         context,
         pressed: pressed,
         layer: next,
