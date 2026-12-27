@@ -192,7 +192,14 @@ void main() {
       useSurface(tester, wideWindow);
       await tester.pumpWidget(shellWith(store));
       await tester.pumpAndSettle();
-      expect(find.text('Notebooks and pages'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PageEditor),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+        reason: 'a tab with no page is empty',
+      );
 
       await showPanes(tester);
       expect(find.byType(Picker), findsOneWidget);
@@ -1466,7 +1473,14 @@ void main() {
       await pressWithControl(tester, LogicalKeyboardKey.keyT);
       expect(tabsOf(tester).tabs, hasLength(2));
       expect(tabNamed('New tab'), findsNothing, reason: 'named by its section');
-      expect(find.text('Notebooks and pages'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PageEditor),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+        reason: 'a tab with no page is empty',
+      );
 
       await searchFor(tester, 'Newtons');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);

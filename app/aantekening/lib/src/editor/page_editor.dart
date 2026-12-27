@@ -28,7 +28,6 @@ import '../files/import_flow.dart' show importNotes;
 import '../files/notes_keeper.dart';
 import '../files/notes_location.dart';
 import '../input_trace.dart';
-import '../layer/key_tips.dart';
 import '../layer/layer.dart';
 import '../layer/menu_sights.dart';
 import '../links/note_links.dart';
@@ -657,7 +656,11 @@ class _PageEditorState extends ConsumerState<PageEditor> {
           autofocus:
               widget.active && (ModalRoute.of(context)?.isCurrent ?? true),
           onKeyEvent: _onEmptyKey,
-          child: const _NoPageSelected(),
+          // Nothing but the ground, as a tab with no page has nothing to show.
+          child: ColoredBox(
+            color: context.tones.base,
+            child: const SizedBox.expand(),
+          ),
         ),
       );
     }
