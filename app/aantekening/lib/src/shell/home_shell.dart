@@ -231,11 +231,13 @@ class _PanesState extends ConsumerState<_Panes> {
         return Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            // Between the two the grey shows, over the shadow of both.
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.tones.pane,
-                borderRadius: Corners.pageBy(ref.watch(barSideProvider).inward),
+            // Between the two the grey shows, in the shadow of both.
+            CustomPaint(
+              painter: _Between(
+                grey: context.tones.pane,
+                corners: Corners.pageBy(ref.watch(barSideProvider).inward),
+                axis: axis,
+                at: firstExtent,
               ),
               child: Flex(
                 direction: axis,
@@ -284,6 +286,52 @@ class _PanesState extends ConsumerState<_Panes> {
       },
     );
   }
+}
+
+/// What lies under two windows beside each other, the first [at] long: the grey
+/// round them with the shadow of each, as the bar has it.
+class _Between extends CustomPainter {
+  const _Between({
+    required this.grey,
+    required this.corners,
+    required this.axis,
+    required this.at,
+  });
+
+  final Color grey;
+  final BorderRadius corners;
+  final Axis axis;
+  final double at;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final whole = Offset.zero & size;
+    final after = at + _SplitLine.thickness;
+    final (first, second) = axis == Axis.horizontal
+        ? (
+            Rect.fromLTRB(0, 0, at, size.height),
+            Rect.fromLTRB(after, 0, size.width, size.height),
+          )
+        : (
+            Rect.fromLTRB(0, 0, size.width, at),
+            Rect.fromLTRB(0, after, size.width, size.height),
+          );
+    canvas
+      ..save()
+      ..clipRRect(corners.toRRect(whole))
+      ..drawRect(whole, Paint()..color = grey);
+    for (final window in <Rect>[first, second]) {
+      Shadows.paint(canvas, Corners.page.toRRect(window), Shadows.window);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Between old) =>
+      old.grey != grey ||
+      old.corners != corners ||
+      old.axis != axis ||
+      old.at != at;
 }
 
 /// Where the line between two panes is taken hold of: a strip wider than

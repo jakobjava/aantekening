@@ -311,7 +311,7 @@ void main() {
       final decoration = box.decoration as BoxDecoration;
       expect(decoration.color, Palette.float);
       expect(decoration.borderRadius, Corners.float);
-      expect(decoration.boxShadow, floatShadow);
+      expect(decoration.boxShadow, Shadows.float);
       expect((decoration.border! as Border).top.color, Palette.edge);
       expect(
         find.descendant(

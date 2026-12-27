@@ -25,7 +25,7 @@ class Panel extends StatelessWidget {
         color: rule ? tones.glass : tones.base,
         borderRadius: rule ? Corners.float : null,
         border: rule ? Border.all(color: tones.frame) : null,
-        boxShadow: rule ? floatShadow : null,
+        boxShadow: rule ? Shadows.float : null,
       ),
       // What is on it is pressed and set as on any surface, and kept within
       // its corners.

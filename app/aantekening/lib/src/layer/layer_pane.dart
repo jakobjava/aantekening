@@ -120,11 +120,8 @@ class _PaneGround extends CustomPainter {
       end: Alignment.bottomCenter,
       colors: <Color>[from, to],
     ).createShader(light);
+    Shadows.paint(canvas, whole, Shadows.card);
     canvas
-      ..drawRRect(
-        whole.shift(const Offset(0, 2)),
-        const BoxShadow(color: Color(0x33000000), blurRadius: 7).toPaint(),
-      )
       ..drawRRect(
         whole,
         Paint()

@@ -309,15 +309,47 @@ abstract final class Corners {
   static const BorderRadius mark = BorderRadius.all(Radius.circular(3));
 }
 
-/// Under what floats, and under nothing else (grondwet 5).
-const List<BoxShadow> floatShadow = <BoxShadow>[
-  BoxShadow(
-    color: Color(0x73000000),
-    offset: Offset(0, 18),
-    // What CSS calls 50 wide.
-    blurRadius: 42,
-  ),
-];
+/// What a thing casts on what lies under it, the light coming from above: the
+/// higher it lies, the wider and deeper. Each has a close part, which draws its
+/// edge, and a wide one. Whatever else is drawn lies flat (ADR 75).
+abstract final class Shadows {
+  /// A card on the ground of its window: a pane of the layer.
+  static const List<BoxShadow> card = <BoxShadow>[
+    BoxShadow(color: Color(0x33000000), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(color: Color(0x33000000), offset: Offset(0, 2), blurRadius: 8),
+  ];
+
+  /// A window on the grey round it: a page, and what stands beside one. It is
+  /// cast to every side, as the bar may be at any.
+  static const List<BoxShadow> window = <BoxShadow>[
+    BoxShadow(color: Color(0x33000000), spreadRadius: 1),
+    BoxShadow(color: Color(0x66000000), blurRadius: 12),
+    BoxShadow(color: Color(0x44000000), blurRadius: 30),
+  ];
+
+  /// The same as it lies over the layer.
+  static const List<BoxShadow> windowLifted = <BoxShadow>[
+    BoxShadow(color: Color(0x44000000), spreadRadius: 1),
+    BoxShadow(color: Color(0x99000000), blurRadius: 18),
+    BoxShadow(color: Color(0x99000000), blurRadius: 52),
+  ];
+
+  /// What floats over a window: a dialog, a drop-down, a label.
+  static const List<BoxShadow> float = <BoxShadow>[
+    BoxShadow(color: Color(0x44000000), offset: Offset(0, 3), blurRadius: 10),
+    BoxShadow(color: Color(0x73000000), offset: Offset(0, 18), blurRadius: 42),
+  ];
+
+  /// Draws [shadows] of [shape] on [canvas].
+  static void paint(Canvas canvas, RRect shape, List<BoxShadow> shadows) {
+    for (final shadow in shadows) {
+      canvas.drawRRect(
+        shape.shift(shadow.offset).inflate(shadow.spreadRadius),
+        shadow.toPaint(),
+      );
+    }
+  }
+}
 
 /// How things move (grondwet 9.3): only as an answer, fast at first and then
 /// settling, and over before one looks for it.

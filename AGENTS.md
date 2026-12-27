@@ -15,8 +15,9 @@ app: ADRs [68](docs/adr/0068-a-look-with-depth-and-movement.md),
 [70](docs/adr/0070-one-layer-from-space.md),
 [71](docs/adr/0071-clean-greys-strong-colours-and-a-page-that-is-a-sheet.md),
 [72](docs/adr/0072-what-one-looks-for-is-shown-as-it-looks.md),
-[73](docs/adr/0073-boards-of-samples-and-sliders.md) and
-[74](docs/adr/0074-graph-and-settings-beside-the-page.md) hold for that.
+[73](docs/adr/0073-boards-of-samples-and-sliders.md),
+[74](docs/adr/0074-graph-and-settings-beside-the-page.md) and
+[75](docs/adr/0075-one-ladder-of-shadows.md) hold for that.
 
 ## Before you change something
 

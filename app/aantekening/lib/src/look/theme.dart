@@ -310,7 +310,7 @@ abstract final class AppTheme {
       color: tones.raised,
       borderRadius: Corners.row,
       border: Border.all(color: tones.frame),
-      boxShadow: floatShadow,
+      boxShadow: Shadows.float,
     ),
     textStyle: TextStyle(
       fontFamily: Lettering.sans,

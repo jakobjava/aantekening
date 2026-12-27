@@ -313,29 +313,16 @@ class _SheetShadow extends CustomPainter {
   /// How far out the layer is when the shadow is at its deepest.
   static const double _deep = 160;
 
-  static const List<BoxShadow> _resting = <BoxShadow>[
-    BoxShadow(color: Color(0x33000000), spreadRadius: 1),
-    BoxShadow(color: Color(0x66000000), blurRadius: 12),
-    BoxShadow(color: Color(0x44000000), blurRadius: 30),
-  ];
-  static const List<BoxShadow> _lifted = <BoxShadow>[
-    BoxShadow(color: Color(0x44000000), spreadRadius: 1),
-    BoxShadow(color: Color(0x99000000), blurRadius: 18),
-    BoxShadow(color: Color(0x99000000), blurRadius: 52),
-  ];
-
   @override
-  void paint(Canvas canvas, Size size) {
-    final sheet = _sheet(side, size, out);
-    final shadows = BoxShadow.lerpList(
-      _resting,
-      _lifted,
+  void paint(Canvas canvas, Size size) => Shadows.paint(
+    canvas,
+    _sheet(side, size, out),
+    BoxShadow.lerpList(
+      Shadows.window,
+      Shadows.windowLifted,
       (out / _deep).clamp(0.0, 1.0),
-    )!;
-    for (final shadow in shadows) {
-      canvas.drawRRect(sheet.inflate(shadow.spreadRadius), shadow.toPaint());
-    }
-  }
+    )!,
+  );
 
   @override
   bool shouldRepaint(_SheetShadow old) => old.side != side || old.out != out;

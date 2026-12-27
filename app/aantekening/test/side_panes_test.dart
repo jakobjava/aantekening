@@ -9,6 +9,7 @@ import 'package:aantekening/src/layer/bar_choices.dart';
 import 'package:aantekening/src/layer/key_tips.dart';
 import 'package:aantekening/src/layer/layer_path.dart';
 import 'package:aantekening/src/look/controls.dart';
+import 'package:aantekening/src/look/palette.dart';
 import 'package:aantekening/src/search/find_view.dart';
 import 'package:aantekening/src/settings/appearance_settings.dart';
 import 'package:aantekening/src/settings/pen_settings.dart';
@@ -18,6 +19,7 @@ import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +96,27 @@ void main() {
       expect(find.byType(GraphPane), findsOneWidget);
       expect(find.byType(SettingsPane), findsNothing);
       expect(find.byType(PageEditor), findsOneWidget);
+    });
+
+    testWidgets('lies in the grey as the page does, both casting a shadow '
+        'between them', (tester) async {
+      // Tests draw none otherwise.
+      debugDisableShadows = false;
+      await library.open(tester);
+      await space(tester, ',');
+      final page = tester.getRect(find.byType(PageEditor));
+      final layer =
+          RendererBinding.instance.renderViews.first.debugLayer! as OffsetLayer;
+      final seen = (await tester.runAsync(() async {
+        final image = await layer.toImage(
+          Rect.fromLTWH(page.right + Sizes.sheetGap / 2, page.center.dy, 1, 1),
+        );
+        final bytes = await image.toByteData();
+        image.dispose();
+        return bytes!.getUint8(0);
+      }))!;
+      debugDisableShadows = true;
+      expect(seen, lessThan((Palette.side.r * 255).round() - 8));
     });
 
     testWidgets('has the menu, Find and the commands as the page has', (

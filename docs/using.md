@@ -245,7 +245,7 @@ everything, Ctrl+U underlines, Ctrl+E is code.
 
 ### The look
 
-Why the app looks as it does is in ADRs 68 to 74. Its keys are those of every
+Why the app looks as it does is in ADRs 68 to 75. Its keys are those of every
 app of its maker, written down once for all of them in
 [grondwet](https://github.com/jakobjava/grondwet) (ADR 66); the look is to
 follow there. The app is dark grey, and the page a white sheet that lies over
