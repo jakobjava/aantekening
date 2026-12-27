@@ -497,11 +497,11 @@ void main() {
       }
     });
 
-    test('sets the interface in the Sans, and titles in the Serif', () {
+    test('sets the interface in the Sans, titles too', () {
       expect(Lettering.heading.fontFamily, Lettering.sans);
       expect(Lettering.heading.fontSize, Lettering.body);
       expect(Lettering.heading.fontWeight, FontWeight.w700);
-      expect(Lettering.title.fontFamily, Lettering.serif);
+      expect(Lettering.title.fontFamily, Lettering.sans);
       expect(Lettering.title.fontWeight, FontWeight.w600);
     });
   });

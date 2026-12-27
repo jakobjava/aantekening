@@ -10,34 +10,34 @@ import 'package:flutter/painting.dart';
 /// (grondwet 2.1).
 abstract final class Palette {
   /// What is read or worked in lies on this.
-  static const Color base = Color(0xFF1F1F1D);
+  static const Color base = Color(0xFF30302E);
 
   /// What lies round it: the pane beside a page, the bar.
-  static const Color side = Color(0xFF191917);
+  static const Color side = Color(0xFF2B2B29);
 
   /// What floats: panels, menus, labels.
-  static const Color float = Color(0xFF282825);
+  static const Color float = Color(0xFF343431);
 
   /// A field, a button, what the pointer is over.
-  static const Color raised = Color(0xFF2D2D2A);
+  static const Color raised = Color(0xFF3B3B38);
 
   /// The row picked, the open tab, what is pressed.
-  static const Color picked = Color(0xFF383833);
+  static const Color picked = Color(0xFF494944);
 
   /// Hairlines; the empty part of a slider.
-  static const Color line = Color(0xFF35352F);
+  static const Color line = Color(0xFF42423D);
 
   /// The edge of what floats.
-  static const Color edge = Color(0xFF44443D);
+  static const Color edge = Color(0xFF58584F);
 
   /// What is off or cannot be used now: what nobody has to read.
-  static const Color dim = Color(0xFF8D8B82);
+  static const Color dim = Color(0xFF908F85);
 
   /// What is said about something: a date, a count.
-  static const Color quiet = Color(0xFFA8A69D);
+  static const Color quiet = Color(0xFFB6B5AB);
 
   /// Text.
-  static const Color text = Color(0xFFEDECE7);
+  static const Color text = Color(0xFFECEBE4);
 
   /// Text over a picture.
   static const Color white = Color(0xFFFFFFFF);
@@ -115,49 +115,37 @@ abstract final class PaperPalette {
   static const Color shade = Color(0x0D1B1B19);
 }
 
-/// The type (grondwet 3): Libertinus Sans for the interface, the Serif for
-/// titles and what is read, the Mono for code.
+/// The type: Source Sans 3 for every word, Source Code Pro for code. Pages say
+/// for themselves what they are set in (ADR 69).
 abstract final class Lettering {
-  /// The interface; and the paper's text that names no typeface of its own.
-  static const String sans = 'Libertinus Sans';
-
-  /// Titles, and what is read as text.
-  static const String serif = 'Libertinus Serif';
+  /// Every word of the interface.
+  static const String sans = 'Source Sans 3';
 
   /// What is typed as code: a formula's LaTeX, TikZ.
-  static const String mono = 'Libertinus Mono';
+  static const String mono = 'Source Code Pro';
 
   /// Rows, buttons, sentences.
-  static const double body = 15;
+  static const double body = 14;
   static const double bodyHeight = 21 / body;
 
   /// What is said about a row, a date, a count.
-  static const double small = 13;
+  static const double small = 12;
   static const double smallHeight = 18 / small;
 
   /// The same two on a phone.
-  static const double touchBody = 17;
-  static const double touchSmall = 15;
+  static const double touchBody = 16;
+  static const double touchSmall = 14;
 
   /// The line typed into.
-  static const double line = 17;
+  static const double line = 16;
   static const double lineHeight = 24 / line;
 
   /// The name of what is open, and a number that is the answer.
-  static const double name = 27;
+  static const double name = 24;
   static const double nameHeight = 32 / name;
 
-  /// What is read as text.
-  static const double read = 17;
-  static const double readHeight = 24 / read;
-
   /// Code, in [mono].
-  static const double code = 14;
-
-  /// Figures as in a book, in what is read.
-  static const List<FontFeature> oldStyle = <FontFeature>[
-    FontFeature.oldstyleFigures(),
-  ];
+  static const double code = 13;
 
   /// Figures of one height and one width: the interface's.
   static const List<FontFeature> lining = <FontFeature>[
@@ -177,7 +165,7 @@ abstract final class Lettering {
 
   /// The name of what is open: a notebook, a chat, a page of the settings.
   static const TextStyle title = TextStyle(
-    fontFamily: serif,
+    fontFamily: sans,
     fontSize: name,
     height: nameHeight,
     leadingDistribution: even,

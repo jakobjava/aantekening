@@ -41,7 +41,11 @@ extension _Layout on TextBoxEditorState {
       _blocks[index].kind,
       RichTextStyles.base(context),
     );
-    final marks = RichTextStyles.runStyle(pending, link: PaperPalette.blue);
+    final marks = RichTextStyles.runStyle(
+      pending,
+      on: blockStyle,
+      link: PaperPalette.blue,
+    );
     return marks == null ? blockStyle : blockStyle.merge(marks);
   }
 

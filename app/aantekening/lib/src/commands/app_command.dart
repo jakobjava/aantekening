@@ -321,6 +321,14 @@ enum AppCommand {
         'moves',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyL, control: true, shift: true)],
   ),
+  pageTypeface(
+    'Set the page in Source Sans 3',
+    CommandGroup.view,
+    'What a page made before is set in, as new pages are: its lines may '
+        'break elsewhere, and handwriting beside them stays; again, or '
+        'undone, it is as it was',
+    <KeyChord>[],
+  ),
   pagePreview(
     'Page preview',
     CommandGroup.view,

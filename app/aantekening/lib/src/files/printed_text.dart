@@ -28,10 +28,14 @@ Future<List<PrintedLine>> printedText(
   CanvasHeader? header,
   List<String> path = const <String>[],
 }) async {
-  final laidOut = await layOutLines(<NoteElement>[
-    for (final element in document.elements)
-      if (element is TextElement) element,
-  ], header: header);
+  final laidOut = await layOutLines(
+    <NoteElement>[
+      for (final element in document.elements)
+        if (element is TextElement) element,
+    ],
+    typeface: document.canvas.typeface,
+    header: header,
+  );
   final linesOf = <String?, List<PrintedLine>>{};
   for (final line in laidOut) {
     (linesOf[line.elementId] ??= <PrintedLine>[]).add(line);

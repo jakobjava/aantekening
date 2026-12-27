@@ -86,15 +86,19 @@ class InterfaceScale extends StatelessWidget {
   }
 }
 
-/// Registers the licences of the typefaces the app carries: Libertinus,
-/// which the interface and the paper are set in, IBM Plex, for text set in
-/// it, Carlito, which text set in Calibri is drawn in, and Inconsolata,
-/// which text set in Consolas is.
+/// Registers the licences of the typefaces the app carries: Source Sans and
+/// Source Code, which the interface and new pages are set in, Libertinus,
+/// which older pages are, IBM Plex, for text set in it, Carlito, which text
+/// set in Calibri is drawn in, and Inconsolata, which text set in Consolas
+/// is.
 void registerFontLicence() => LicenseRegistry.addLicense(() async* {
   yield LicenseEntryWithLineBreaks(<String>[
     Lettering.sans,
-    Lettering.sans,
     Lettering.mono,
+  ], await rootBundle.loadString('fonts/Source-OFL.txt'));
+  yield LicenseEntryWithLineBreaks(<String>[
+    'Libertinus Sans',
+    'Libertinus Serif',
   ], await rootBundle.loadString('fonts/Libertinus-OFL.txt'));
   yield LicenseEntryWithLineBreaks(<String>[
     'IBM Plex Sans',

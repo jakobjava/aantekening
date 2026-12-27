@@ -68,6 +68,7 @@ final class LatexImporter implements NotesImporter {
     required int at,
   }) => PageDocument(
     id: id,
+    canvas: CanvasSettings.fresh,
     elements: <NoteElement>[
       if (latex.blocks.isNotEmpty)
         TextElement(

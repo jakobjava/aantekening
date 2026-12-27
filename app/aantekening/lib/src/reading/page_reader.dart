@@ -631,26 +631,30 @@ class PageReaderState extends ConsumerState<PageReader> {
         }
         if (!_ready) return const Loading();
         final first = _firstMatch(terms)?.id;
-        return InfiniteCanvas(
-          controller: _controller,
-          deskColor: context.tones.desk,
-          reading: CanvasReading(
-            onTap: (page, global) => unawaited(_tapped(page, global)),
-            onLongPress: (page) => unawaited(_held(page)),
-            onZooming: (zooming) => _zooming = zooming,
-            minZoom: _least,
-          ),
-          elementBuilder: (context, element) => _element(element, terms, first),
-          header: CanvasHeader(
-            frame: _titleFrame,
-            child: _ReadTitle(
-              pageId: widget.pageId,
-              onHeight: (height) {
-                final tall = math.max(PageTitle.frame.height, height);
-                if (tall == _titleHeight || !mounted) return;
-                setState(() => _titleHeight = tall);
-                _controller.confinedTo = _reach();
-              },
+        return PaperType.ofCanvas(
+          _controller,
+          child: InfiniteCanvas(
+            controller: _controller,
+            deskColor: context.tones.desk,
+            reading: CanvasReading(
+              onTap: (page, global) => unawaited(_tapped(page, global)),
+              onLongPress: (page) => unawaited(_held(page)),
+              onZooming: (zooming) => _zooming = zooming,
+              minZoom: _least,
+            ),
+            elementBuilder: (context, element) =>
+                _element(element, terms, first),
+            header: CanvasHeader(
+              frame: _titleFrame,
+              child: _ReadTitle(
+                pageId: widget.pageId,
+                onHeight: (height) {
+                  final tall = math.max(PageTitle.frame.height, height);
+                  if (tall == _titleHeight || !mounted) return;
+                  setState(() => _titleHeight = tall);
+                  _controller.confinedTo = _reach();
+                },
+              ),
             ),
           ),
         );
@@ -691,7 +695,7 @@ class _ReadTitle extends ConsumerWidget {
               ),
               child: Text(
                 pageTitleOrPlaceholder(page.title),
-                style: RichTextStyles.paperType.copyWith(
+                style: RichTextStyles.paperType(context).copyWith(
                   fontSize: PageTitle.titleSize,
                   color: RichTextStyles.ink,
                   height: 1.3,
@@ -703,7 +707,7 @@ class _ReadTitle extends ConsumerWidget {
               <String>[dayOf(date), ...tags].join('  ·  '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: RichTextStyles.paperType.copyWith(
+              style: RichTextStyles.paperType(context).copyWith(
                 fontSize: Lettering.small,
                 color: RichTextStyles.inkMuted,
               ),

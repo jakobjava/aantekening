@@ -402,7 +402,7 @@ class LibraryActions {
   Future<void> createPage({
     required String sectionId,
     String? parentId,
-    CanvasSettings canvas = CanvasSettings.defaults,
+    CanvasSettings canvas = CanvasSettings.fresh,
   }) async {
     final store = await _store;
     final section = await store.library.findSection(sectionId);

@@ -207,6 +207,7 @@ PageDocument richPage(String pageId) {
   const now = 0;
   return PageDocument(
     id: pageId,
+    canvas: CanvasSettings.fresh,
     elements: <NoteElement>[
       const TextElement(
         id: 'text',

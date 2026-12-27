@@ -110,6 +110,32 @@ void main() {
       expect(ink.strokes.single.pressureAt(1), closeTo(0.9, 1e-6));
     });
 
+    test('says what it is set in, unless it is of before pages did', () {
+      final made = PageDocument.empty(id: 'NEW');
+      expect(made.canvas.typeface, PageTypefaces.current);
+      expect(made.encode(), contains('"typeface":"Source Sans 3"'));
+      expect(
+        PageDocument.decode(made.encode()).canvas.typeface,
+        PageTypefaces.current,
+      );
+
+      final older = PageDocument.fromJson(<String, Object?>{
+        'id': 'OLD',
+        'canvas': <String, Object?>{'layout': 'canvas'},
+        'elements': <Object?>[],
+      });
+      expect(older.canvas.typeface, 'Libertinus Sans');
+      expect(
+        older.encode(),
+        isNot(contains('typeface')),
+        reason: 'written as it always was',
+      );
+      expect(
+        older.canvas.copyWith(layout: NoteLayout.pages).typeface,
+        older.canvas.typeface,
+      );
+    });
+
     test('reads a formula, a table or a group on the page by itself, from '
         'before text boxes held them, as what holds them now', () {
       Map<String, Object?> element(

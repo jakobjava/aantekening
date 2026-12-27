@@ -14,6 +14,7 @@ import '../editor/text/block_paragraph.dart';
 import '../editor/text/block_view.dart';
 import '../editor/text/block_widgets.dart';
 import '../editor/text/text_box_editor.dart';
+import '../editor/text/text_styles.dart';
 import '../look/theme.dart';
 
 /// Text boxes drawn as a picture, and where the pictures and PDF pages in
@@ -33,13 +34,18 @@ typedef LaidOutLine = ({String text, Aabb box, String? elementId});
 /// page units from the region's corner. A [header], if given, is drawn
 /// beneath them, as the page draws its title.
 ///
-/// Laid out and painted in a tree of its own, apart from the window's.
+/// The page is set in [typeface]. Laid out and painted in a tree of its own,
+/// apart from the window's.
 Future<TextLayer> drawTextBoxes(
   List<NoteElement> boxes, {
   required Rect region,
   required double scale,
+  required String typeface,
   CanvasHeader? header,
-}) => _offscreen(boxes, region: region, header: header, (root, boundary) async {
+}) => _offscreen(boxes, region: region, typeface: typeface, header: header, (
+  root,
+  boundary,
+) async {
   final objects = <(BlockEmbed, Rect)>[];
   void find(Element element) {
     if (element.widget case EmbedStandIn(:final embed)) {
@@ -62,9 +68,10 @@ Future<TextLayer> drawTextBoxes(
 /// The lines of [boxes] and of [header] as the page lays them out, each
 /// with where it lies: in each box, top down and each read across, the
 /// marks of its lists with the lines they mark, a formula as its LaTeX.
-/// Laid out alone, nothing drawn.
+/// The page is set in [typeface]. Laid out alone, nothing drawn.
 Future<List<LaidOutLine>> layOutLines(
   List<NoteElement> boxes, {
+  required String typeface,
   CanvasHeader? header,
 }) async {
   final frames = <Aabb>[
@@ -85,67 +92,71 @@ Future<List<LaidOutLine>> layOutLines(
     around.right,
     around.bottom,
   );
-  return _offscreen(boxes, region: region, header: header, paint: false, (
-    root,
-    boundary,
-  ) async {
-    final out = <LaidOutLine>[];
-    Aabb onPage(RenderBox box, Rect rect) {
-      final placed = MatrixUtils.transformRect(
-        box.getTransformTo(boundary),
-        rect,
-      );
-      return Aabb(
-        placed.left + region.left,
-        placed.top + region.top,
-        placed.right + region.left,
-        placed.bottom + region.top,
-      );
-    }
+  return _offscreen(
+    boxes,
+    region: region,
+    typeface: typeface,
+    header: header,
+    paint: false,
+    (root, boundary) async {
+      final out = <LaidOutLine>[];
+      Aabb onPage(RenderBox box, Rect rect) {
+        final placed = MatrixUtils.transformRect(
+          box.getTransformTo(boundary),
+          rect,
+        );
+        return Aabb(
+          placed.left + region.left,
+          placed.top + region.top,
+          placed.right + region.left,
+          placed.bottom + region.top,
+        );
+      }
 
-    void find(Element element, String? within) {
-      final widget = element.widget;
-      final id = widget.key is _BoxKey
-          ? (widget.key! as _BoxKey).value
-          : within;
-      if (widget is BlockParagraph) {
-        final render = element.renderObject;
-        if (render is RenderBlockParagraph && render.hasSize) {
-          for (final (text, rect) in _lines(render.paragraph, widget.view)) {
-            out.add((
-              text: text,
-              box: onPage(render.paragraph, rect),
-              elementId: id,
-            ));
+      void find(Element element, String? within) {
+        final widget = element.widget;
+        final id = widget.key is _BoxKey
+            ? (widget.key! as _BoxKey).value
+            : within;
+        if (widget is BlockParagraph) {
+          final render = element.renderObject;
+          if (render is RenderBlockParagraph && render.hasSize) {
+            for (final (text, rect) in _lines(render.paragraph, widget.view)) {
+              out.add((
+                text: text,
+                box: onPage(render.paragraph, rect),
+                elementId: id,
+              ));
+            }
           }
+          // What is in it — its formulas — is said by it.
+          return;
         }
-        // What is in it — its formulas — is said by it.
-        return;
-      }
-      final render = element.renderObject;
-      if (widget is RichText &&
-          render is RenderParagraph &&
-          render.hasSize &&
-          element.findAncestorWidgetOfExactType<BlockParagraph>() == null) {
-        for (final (text, rect) in _lines(render, null)) {
-          out.add((text: text, box: onPage(render, rect), elementId: id));
+        final render = element.renderObject;
+        if (widget is RichText &&
+            render is RenderParagraph &&
+            render.hasSize &&
+            element.findAncestorWidgetOfExactType<BlockParagraph>() == null) {
+          for (final (text, rect) in _lines(render, null)) {
+            out.add((text: text, box: onPage(render, rect), elementId: id));
+          }
+          return;
         }
-        return;
+        element.visitChildren((child) => find(child, id));
       }
-      element.visitChildren((child) => find(child, id));
-    }
 
-    root.visitChildren((child) => find(child, null));
-    // In each box, and in the title, top down and each read across:
-    // the mark of a list beside the line it marks.
-    final byBox = <String?, List<LaidOutLine>>{};
-    for (final line in out) {
-      (byBox[line.elementId] ??= <LaidOutLine>[]).add(line);
-    }
-    return <LaidOutLine>[
-      for (final lines in byBox.values) ...lines..sort(_readingOrder),
-    ];
-  });
+      root.visitChildren((child) => find(child, null));
+      // In each box, and in the title, top down and each read across:
+      // the mark of a list beside the line it marks.
+      final byBox = <String?, List<LaidOutLine>>{};
+      for (final line in out) {
+        (byBox[line.elementId] ??= <LaidOutLine>[]).add(line);
+      }
+      return <LaidOutLine>[
+        for (final lines in byBox.values) ...lines..sort(_readingOrder),
+      ];
+    },
+  );
 }
 
 /// Down, and across for what shares a line.
@@ -238,11 +249,13 @@ class _BoxKey extends ValueKey<String> {
 }
 
 /// [boxes] and [header] laid out in a tree of their own, in [region], and
-/// painted, unless not [paint]; then [use]d, and the tree taken down.
+/// painted, unless not [paint], as on a page set in [typeface]; then [use]d,
+/// and the tree taken down.
 Future<T> _offscreen<T>(
   List<NoteElement> boxes,
   Future<T> Function(Element root, RenderRepaintBoundary boundary) use, {
   required Rect region,
+  required String typeface,
   CanvasHeader? header,
   bool paint = true,
 }) async {
@@ -267,39 +280,42 @@ Future<T> _offscreen<T>(
       textDirection: TextDirection.ltr,
       child: Theme(
         data: AppTheme.desk(),
-        child: EmbedStandIns(
-          child: SizedBox.fromSize(
-            size: region.size,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                if (header != null)
-                  Positioned(
-                    left: header.frame.x - region.left,
-                    top: header.frame.y - region.top,
-                    width: header.frame.width,
-                    child: header.child,
-                  ),
-                for (final box in boxes)
-                  Positioned(
-                    key: _BoxKey(box.id),
-                    left: box.frame.x - region.left,
-                    top: box.frame.y - region.top,
-                    width: box.frame.width,
-                    height: box.frame.height,
-                    child: Transform.rotate(
-                      angle: box.frame.rotation,
-                      child: switch (box) {
-                        TextElement() => TextBoxEditor(
-                          element: box,
-                          isEditing: false,
-                          interactive: false,
-                        ),
-                        _ => CanvasElementView(element: box),
-                      },
+        child: PaperType(
+          typeface: typeface,
+          child: EmbedStandIns(
+            child: SizedBox.fromSize(
+              size: region.size,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  if (header != null)
+                    Positioned(
+                      left: header.frame.x - region.left,
+                      top: header.frame.y - region.top,
+                      width: header.frame.width,
+                      child: header.child,
                     ),
-                  ),
-              ],
+                  for (final box in boxes)
+                    Positioned(
+                      key: _BoxKey(box.id),
+                      left: box.frame.x - region.left,
+                      top: box.frame.y - region.top,
+                      width: box.frame.width,
+                      height: box.frame.height,
+                      child: Transform.rotate(
+                        angle: box.frame.rotation,
+                        child: switch (box) {
+                          TextElement() => TextBoxEditor(
+                            element: box,
+                            isEditing: false,
+                            interactive: false,
+                          ),
+                          _ => CanvasElementView(element: box),
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

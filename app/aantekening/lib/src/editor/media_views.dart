@@ -752,7 +752,7 @@ class AttachedFileView extends ConsumerWidget {
     final dot = name.lastIndexOf('.');
     final kind = dot > 0 ? name.substring(dot + 1).toUpperCase() : 'FILE';
     final size = asset == null ? '' : '  ·  ${fileSize(asset.byteSize)}';
-    final type = RichTextStyles.paperType;
+    final type = RichTextStyles.paperType(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -827,10 +827,8 @@ class MediaPlaceholder extends StatelessWidget {
     child: Text(
       label,
       textAlign: TextAlign.center,
-      style: RichTextStyles.paperType.copyWith(
-        fontSize: 11,
-        color: RichTextStyles.inkMuted,
-      ),
+      style: RichTextStyles.paperType(context)
+          .copyWith(fontSize: 11, color: RichTextStyles.inkMuted),
     ),
   );
 }

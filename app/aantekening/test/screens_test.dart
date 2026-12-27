@@ -27,8 +27,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-import 'fake_agent.dart';
 import 'editor_harness.dart' show mockClipboard;
+import 'fake_agent.dart';
 import 'shell_harness.dart';
 
 /// Pictures of the window, with each thing that floats over it open, in
@@ -397,9 +397,10 @@ Future<void> _loadTypefaces() async {
     final name = p.basename(file.path);
     if (!name.endsWith('.ttf') && !name.endsWith('.otf')) continue;
     final family = switch (name) {
+      _ when name.startsWith('SourceSans3') => 'Source Sans 3',
+      _ when name.startsWith('SourceCodePro') => 'Source Code Pro',
       _ when name.startsWith('LibertinusSerif') => 'Libertinus Serif',
       _ when name.startsWith('LibertinusSans') => 'Libertinus Sans',
-      _ when name.startsWith('LibertinusMono') => 'Libertinus Mono',
       _ when name.startsWith('IBMPlexSans') => 'IBM Plex Sans',
       _ when name.startsWith('IBMPlexMono') => 'IBM Plex Mono',
       _ when name.startsWith('Carlito') => 'Carlito',

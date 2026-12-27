@@ -2,12 +2,40 @@
 /// editor and every read-only rendering of rich text.
 library;
 
+import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../look/palette.dart';
 import 'typefaces.dart';
+
+/// Says to what is drawn on a page what that page is set in: for text that
+/// names no typeface of its own, its title, and what is said on it.
+class PaperType extends InheritedWidget {
+  const PaperType({required this.typeface, required super.child, super.key});
+
+  /// [child], on the page [canvas] shows, whatever that is set in by then.
+  static Widget ofCanvas(CanvasController canvas, {required Widget child}) =>
+      ListenableBuilder(
+        listenable: canvas.contents,
+        builder: (context, child) =>
+            PaperType(typeface: canvas.document.canvas.typeface, child: child!),
+        child: child,
+      );
+
+  final String typeface;
+
+  /// What the page [context] is on is set in, or a page made now where it is
+  /// on none.
+  static String of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PaperType>()?.typeface ??
+      PageTypefaces.current;
+
+  @override
+  bool updateShouldNotify(PaperType oldWidget) =>
+      typeface != oldWidget.typeface;
+}
 
 abstract final class RichTextStyles {
   /// Page units per typographic point: the page is laid out at 96 units per
@@ -20,8 +48,9 @@ abstract final class RichTextStyles {
   /// Body text size in page units.
   static const double bodySize = defaultPoints * unitsPerPoint;
 
-  /// Code, and the source of formulas: the platform's monospace face, and
-  /// those most systems have in case it has none.
+  /// Code, and the source of formulas, on a page of before pages said what
+  /// they are set in: the platform's monospace face, and those most systems
+  /// have in case it has none.
   static const TextStyle monospace = TextStyle(
     fontFamily: 'monospace',
     fontFamilyFallback: <String>[
@@ -31,6 +60,19 @@ abstract final class RichTextStyles {
       'Courier New',
     ],
   );
+
+  /// Code, and the source of formulas, on a page set in Source Sans 3: the
+  /// face drawn to go with it, which the app carries.
+  static const TextStyle sourceCode = TextStyle(
+    fontFamily: Typefaces.sourceCode,
+    fontFamilyFallback: <String>[],
+  );
+
+  /// What code is set in within text set as [text] is.
+  static TextStyle codeWithin(TextStyle text) => switch (text.fontFamily) {
+    PageTypefaces.current || Typefaces.sourceCode => sourceCode,
+    _ => monospace,
+  };
 
   /// The default text colour. The paper is white in light and dark mode alike,
   /// so text is black rather than following the interface's theme.
@@ -84,22 +126,34 @@ abstract final class RichTextStyles {
   /// Width reserved for a bullet, number or checkbox.
   static const double markerWidth = 22;
 
-  /// The type pages are set in: Libertinus Sans, which the app carries
-  /// (ADR 61), so a page reads, breaks its lines and prints the same on
-  /// every computer — never the interface's, nor whatever the computer has.
-  static final TextStyle paperType = () {
+  /// The type of the page [context] is on: the typeface that page is set in
+  /// ([PaperType]), which the app carries, so a page reads, breaks its lines
+  /// and prints the same on every computer — never the interface's, nor
+  /// whatever the computer has.
+  ///
+  /// The signs that typeface lacks are drawn in Libertinus Sans, which has
+  /// many, before the computer is asked for them.
+  static TextStyle paperType(BuildContext context) {
+    final typeface = PaperType.of(context);
+    return _paper.copyWith(
+      fontFamily: typeface,
+      fontFamilyFallback: const <String>[PageTypefaces.unsaid],
+      // The pages made before keep the room between letters they were made
+      // with, and so their lines.
+      letterSpacing: typeface == PageTypefaces.unsaid ? null : 0,
+    );
+  }
+
+  static final TextStyle _paper = () {
     final typography = Typography.material2021(platform: defaultTargetPlatform);
-    return typography.englishLike.bodyMedium!
-        .merge(typography.black.bodyMedium)
-        .copyWith(
-          fontFamily: Typefaces.pageDefault,
-          fontFamilyFallback: const <String>[],
-        );
+    return typography.englishLike.bodyMedium!.merge(
+      typography.black.bodyMedium,
+    );
   }();
 
   /// The style every text box starts from.
   static TextStyle base(BuildContext context) =>
-      paperType.copyWith(fontSize: bodySize, height: 1.4, color: ink);
+      paperType(context).copyWith(fontSize: bodySize, height: 1.4, color: ink);
 
   /// The size, in points, of text in [block] that has no size of its own:
   /// the body size, or a heading's.
@@ -130,7 +184,7 @@ abstract final class RichTextStyles {
         fontWeight: FontWeight.w600,
       ),
       TextBlockKind.code =>
-        base.merge(monospace).copyWith(fontSize: size * 0.92),
+        base.merge(codeWithin(base)).copyWith(fontSize: size * 0.92),
       TextBlockKind.quote => base.copyWith(fontStyle: FontStyle.italic),
       _ => base,
     };
@@ -154,10 +208,14 @@ abstract final class RichTextStyles {
     ..color = const Color(0xFFFFFFFF)
     ..blendMode = BlendMode.difference;
 
-  /// The style a run's marks add on top of its block's style, or null for an
-  /// unformatted run. Linked text with no colour of its own is drawn in
+  /// The style a run's marks add on top of its block's style, [on], or null
+  /// for an unformatted run. Linked text with no colour of its own is drawn in
   /// [link] — the interface's mark on paper, `Tones.paperEmphasis`.
-  static TextStyle? runStyle(TextMarks marks, {Color link = ink}) {
+  static TextStyle? runStyle(
+    TextMarks marks, {
+    required TextStyle on,
+    Color link = ink,
+  }) {
     if (marks.isEmpty) return null;
     final inverted = marks.color == NoteColors.inverse;
     final style = TextStyle(
@@ -187,7 +245,7 @@ abstract final class RichTextStyles {
         null => null,
       },
     );
-    return marks.code ? style.merge(monospace) : style;
+    return marks.code ? style.merge(codeWithin(on)) : style;
   }
 
   /// The typefaces text set in [font] is drawn in where [font] is not
@@ -272,7 +330,7 @@ abstract final class RichTextStyles {
         (marks.size != null ? marks.size! * unitsPerPoint : null) ??
         blockStyle.fontSize ??
         bodySize;
-    return monospace.copyWith(
+    return codeWithin(blockStyle).copyWith(
       fontSize: size,
       fontWeight: FontWeight.w400,
       fontStyle: FontStyle.normal,

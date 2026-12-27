@@ -200,10 +200,8 @@ class _PageTitleState extends ConsumerState<PageTitle> {
     _title.terms = widget.highlight;
 
     // On the paper, so in the page's type rather than the interface's.
-    final muted = RichTextStyles.paperType.copyWith(
-      fontSize: PageTitle.dateSize,
-      color: RichTextStyles.inkMuted,
-    );
+    final muted = RichTextStyles.paperType(context)
+        .copyWith(fontSize: PageTitle.dateSize, color: RichTextStyles.inkMuted);
     return _ReportsHeight(
       onHeight: (height) => widget.onFramed?.call(
         PageTitle.frame.copyWith(
@@ -261,7 +259,7 @@ class _PageTitleState extends ConsumerState<PageTitle> {
                       replacementString: ' ',
                     ),
                   ],
-                  style: RichTextStyles.paperType.copyWith(
+                  style: RichTextStyles.paperType(context).copyWith(
                     fontSize: PageTitle.titleSize,
                     color: RichTextStyles.ink,
                     height: 1.3,
@@ -573,7 +571,7 @@ class PrintedTitle extends StatelessWidget {
         ),
         child: Text(
           title,
-          style: RichTextStyles.paperType.copyWith(
+          style: RichTextStyles.paperType(context).copyWith(
             fontSize: PageTitle.titleSize,
             color: RichTextStyles.ink,
             height: 1.3,
@@ -590,7 +588,7 @@ class PrintedTitle extends StatelessWidget {
               padding: _DateButton.padding,
               child: Text(
                 part,
-                style: RichTextStyles.paperType.copyWith(
+                style: RichTextStyles.paperType(context).copyWith(
                   fontSize: PageTitle.dateSize,
                   color: RichTextStyles.inkMuted,
                 ),

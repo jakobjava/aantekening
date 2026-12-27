@@ -28,13 +28,14 @@ class NewPageChoice {
   /// The settings a page starts with, made as this says.
   CanvasSettings get canvas => layout == NoteLayout.pages
       ? CanvasSettings(
+          typeface: PageTypefaces.current,
           layout: NoteLayout.pages,
           sheets: Sheets(
             orientation: orientation,
             templates: <SheetTemplate>[template],
           ),
         )
-      : CanvasSettings.defaults;
+      : CanvasSettings.fresh;
 
   NewPageChoice copyWith({
     NoteLayout? layout,

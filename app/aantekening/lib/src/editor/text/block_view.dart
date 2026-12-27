@@ -174,7 +174,7 @@ class BlockView {
     if (!run.isMath) {
       return TextSpan(
         text: run.text,
-        style: RichTextStyles.runStyle(run.marks, link: mark),
+        style: RichTextStyles.runStyle(run.marks, on: blockStyle, link: mark),
       );
     }
     // A formula in the inverse of what is beneath is typeset white, and
@@ -182,6 +182,7 @@ class BlockView {
     final inverted = run.marks.color == NoteColors.inverse;
     final marks = RichTextStyles.runStyle(
       inverted ? run.marks.withColor(null) : run.marks,
+      on: blockStyle,
       link: mark,
     );
     final style = marks == null ? blockStyle : blockStyle.merge(marks);

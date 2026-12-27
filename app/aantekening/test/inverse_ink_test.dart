@@ -61,6 +61,7 @@ void main() {
   ) async {
     final style = RichTextStyles.runStyle(
       const TextMarks(color: NoteColors.inverse),
+      on: const TextStyle(),
     )!;
     // The test font draws every letter as a square filling its box.
     final drawn = await _drawnOverHalves(

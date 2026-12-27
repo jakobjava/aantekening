@@ -10,9 +10,10 @@ import 'settings_view.dart';
 List<String> madeWith() => <String>[
   'Free to use, change and share, under the MIT License or the Apache '
       'License 2.0, whichever you choose.',
-  'The interface and the pages are set in Libertinus Sans, Serif and '
-      'Mono, © The Libertinus Project Authors; text may be set in '
-      'IBM Plex, © IBM Corp. Both under the SIL Open Font License 1.1.',
+  'The interface and the pages are set in Source Sans and Source Code, '
+      '© Adobe; older pages in Libertinus, © The Libertinus Project '
+      'Authors; text may be set in IBM Plex, © IBM Corp. All under the SIL '
+      'Open Font License 1.1.',
 ];
 
 /// The about page of the settings.

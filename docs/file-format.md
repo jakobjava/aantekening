@@ -14,6 +14,8 @@ notes folder (see [The notes folder](#the-notes-folder)), the `body` blob of
     "background": { "kind": "grid", "spacing": 24,
                     "lineColor": 520093696, "paperColor": 4294967295 },
     "paperWidth": 816,                   // optional printable-width guide
+    "typeface": "Source Sans 3",         // what its text is set in; left out
+                                         //   for "Libertinus Sans"
     "layout": "pages",                   // optional: "canvas" (the default)
     "sheets": {                          // the sheets, once ever shown as pages
       "size": "a4",                      // "a4", or "letter" for older pages
@@ -38,6 +40,13 @@ it shows upright. On screen a narrower sheet lies in the middle under a
 wider one, but on the page every sheet starts at its left edge. Nothing in
 `elements` changes with `layout`; the sheets are kept when the page is
 shown as one paper again, to go back to (ADR 32).
+
+A page's `typeface` is what its title, and all text on it that names none of
+its own (`font`, below), is set in. A page that says nothing is set in
+Libertinus Sans, as every page was before it could say so (0.1.28 and before):
+a page never changes what it is set in by itself, for its lines and the ink
+beside them would part (ADR 69). A build that does not know it shows the page
+in Libertinus Sans, and leaves it out if it saves the page.
 
 ## Elements
 

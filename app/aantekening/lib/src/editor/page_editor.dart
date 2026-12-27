@@ -74,6 +74,7 @@ import 'text/math_syntax.dart';
 import 'text/math_templates.dart';
 import 'text/text_box_controller.dart';
 import 'text/text_box_editor.dart';
+import 'text/text_styles.dart';
 import 'trackpad.dart';
 
 part 'page_editor_chrome.dart';
@@ -230,6 +231,10 @@ class _PageEditorState extends ConsumerState<PageEditor> {
         ),
         AppCommand.pageLayout: CommandAction(
           _toggleLayout,
+          enabled: () => _pageShowing,
+        ),
+        AppCommand.pageTypeface: CommandAction(
+          _switchTypeface,
           enabled: () => _pageShowing,
         ),
         AppCommand.agentChangeList: CommandAction(
@@ -655,7 +660,13 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     return Column(
       children: <Widget>[
         if (_error case final error?) clear(_ErrorBanner(error: error)),
-        if (_ready) Expanded(child: _scrolled(_canvas(pageId, highlight))),
+        if (_ready)
+          Expanded(
+            child: PaperType.ofCanvas(
+              _controller,
+              child: _scrolled(_canvas(pageId, highlight)),
+            ),
+          ),
       ],
     );
   }

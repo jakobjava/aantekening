@@ -3,19 +3,20 @@ library;
 
 import 'dart:io';
 
+import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The typefaces offered for text: those that come with the app, and those
 /// installed on this computer.
 abstract final class Typefaces {
-  /// What text that names no typeface of its own is set in: Libertinus
-  /// Sans, carried by the app, so a page looks alike on every computer
-  /// (ADR 61).
-  static const String pageDefault = 'Libertinus Sans';
+  /// Code on a page set in [PageTypefaces.current], drawn to go with it.
+  static const String sourceCode = 'Source Code Pro';
 
   /// Those the app brings, which look the same on every computer.
   static const List<String> bundled = <String>[
-    pageDefault,
+    PageTypefaces.current,
+    sourceCode,
+    PageTypefaces.unsaid,
     'Libertinus Serif',
     'IBM Plex Sans',
     'IBM Plex Mono',

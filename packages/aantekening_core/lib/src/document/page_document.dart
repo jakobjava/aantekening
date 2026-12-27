@@ -69,6 +69,19 @@ class PageBackground {
   );
 }
 
+/// The typefaces the text of a page that names none of its own is set in.
+///
+/// A page names the one it is set in ([CanvasSettings.typeface]), so that a
+/// change of what new pages are set in leaves every line and all handwriting
+/// of an older one where they were.
+abstract final class PageTypefaces {
+  /// That of a page that says none: every page made before they said it.
+  static const String unsaid = 'Libertinus Sans';
+
+  /// That of a page made now.
+  static const String current = 'Source Sans 3';
+}
+
 /// Canvas-level settings for a page.
 class CanvasSettings {
   const CanvasSettings({
@@ -76,9 +89,16 @@ class CanvasSettings {
     this.paperWidth,
     this.layout = NoteLayout.canvas,
     this.sheets,
+    this.typeface = PageTypefaces.unsaid,
   });
 
+  /// Those of a page that says nothing of itself.
   static const CanvasSettings defaults = CanvasSettings();
+
+  /// Those a page made now begins with.
+  static const CanvasSettings fresh = CanvasSettings(
+    typeface: PageTypefaces.current,
+  );
 
   final PageBackground background;
 
@@ -98,6 +118,9 @@ class CanvasSettings {
   /// has those it had. Null for a page never shown as sheets.
   final Sheets? sheets;
 
+  /// What text that names no typeface of its own is set in.
+  final String typeface;
+
   /// The sheets the page is shown on, if it is shown as sheets.
   Sheets? get sheetsShown => layout == NoteLayout.pages ? sheets : null;
 
@@ -107,11 +130,13 @@ class CanvasSettings {
     bool clearPaperWidth = false,
     NoteLayout? layout,
     Sheets? sheets,
+    String? typeface,
   }) => CanvasSettings(
     background: background ?? this.background,
     paperWidth: clearPaperWidth ? null : (paperWidth ?? this.paperWidth),
     layout: layout ?? this.layout,
     sheets: sheets ?? this.sheets,
+    typeface: typeface ?? this.typeface,
   );
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -119,6 +144,7 @@ class CanvasSettings {
     if (paperWidth != null) 'paperWidth': paperWidth,
     if (layout != NoteLayout.canvas) 'layout': layout.name,
     if (sheets case final sheets?) 'sheets': sheets.toJson(),
+    if (typeface != PageTypefaces.unsaid) 'typeface': typeface,
   };
 
   static CanvasSettings fromJson(Map<String, Object?> json) {
@@ -138,6 +164,10 @@ class CanvasSettings {
       // Shown as sheets, a page always has some.
       layout: layout,
       sheets: layout == NoteLayout.pages ? sheets ?? Sheets() : sheets,
+      typeface: switch (readStringOrNull(json, 'typeface')) {
+        null || '' => PageTypefaces.unsaid,
+        final said => said,
+      },
     );
   }
 }
@@ -157,9 +187,10 @@ class PageDocument {
     this.agentLayer,
   });
 
-  /// Creates an empty page with a fresh identifier.
+  /// Creates an empty page as one made now is, with a fresh identifier
+  /// unless it has one.
   factory PageDocument.empty({String? id}) =>
-      PageDocument(id: id ?? Ulid.generate());
+      PageDocument(id: id ?? Ulid.generate(), canvas: CanvasSettings.fresh);
 
   /// The version of the on-disk format this build writes.
   ///

@@ -212,7 +212,11 @@ extension _Media on _PageEditorState {
           document: (id) {
             var document = PageDocument(
               id: id,
-              canvas: CanvasSettings(layout: NoteLayout.pages, sheets: sheets),
+              canvas: CanvasSettings(
+                typeface: PageTypefaces.current,
+                layout: NoteLayout.pages,
+                sheets: sheets,
+              ),
             );
             for (final element in _onSheets(
               printout,

@@ -575,6 +575,20 @@ class CanvasController extends ChangeNotifier {
     viewport = shown.copyWith(origin: shown.toView(kept) - middle / zoom);
   }
 
+  /// Sets the page in [typeface]: all its text that names none of its own.
+  /// A change to the page, which can be undone — its lines may break
+  /// elsewhere, and handwriting beside them does not follow.
+  void setTypeface(String typeface) {
+    final canvas = _document.canvas;
+    if (canvas.typeface == typeface) return;
+    _apply(
+      _document.copyWith(
+        revision: _document.revision + 1,
+        canvas: canvas.copyWith(typeface: typeface),
+      ),
+    );
+  }
+
   /// Adds a sheet printed with [template] before the one at [index] — after
   /// the last for [index] equal to how many there are — turned as
   /// [orientation], or as the sheet before it is; moving what lies on the

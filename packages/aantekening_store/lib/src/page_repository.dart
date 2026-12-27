@@ -92,7 +92,7 @@ class PageRepository {
     required String sectionId,
     String title = '',
     String? parentId,
-    CanvasSettings canvas = CanvasSettings.defaults,
+    CanvasSettings canvas = CanvasSettings.fresh,
   }) async {
     final now = _now;
     final page = PageRef(
@@ -761,7 +761,7 @@ class PageRepository {
     }
     final document = _readDocument(sourceId);
     // Whole, what agents hid on it too.
-    final body = document?.withId(copyId) ?? PageDocument(id: copyId);
+    final body = document?.withId(copyId) ?? PageDocument.empty(id: copyId);
     _writeBody(copyId, body);
     _reindex(copyId, title, body.extractSearchText());
     _syncAssets(copyId, body.referencedAssetIds);

@@ -186,6 +186,18 @@ void main() {
       );
     });
 
+    test('sets the page in another typeface, and undoes it', () {
+      final controller = laidOut(PageDocument(id: 'p'));
+      expect(controller.document.canvas.typeface, PageTypefaces.unsaid);
+
+      controller.setTypeface(PageTypefaces.current);
+      expect(controller.document.canvas.typeface, PageTypefaces.current);
+      expect(controller.document.revision, 1);
+
+      controller.undo();
+      expect(controller.document.canvas.typeface, PageTypefaces.unsaid);
+    });
+
     test('keeps the middle of the view where it was', () {
       final controller = laidOut(
         PageDocument(

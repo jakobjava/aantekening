@@ -1380,7 +1380,7 @@ void main() {
       expect(cut(long), isFalse);
       expect(cut('Lecture 1'), isFalse);
 
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 5; i++) {
         await pressWithControl(tester, LogicalKeyboardKey.keyT);
       }
       expect(cut(long), isTrue, reason: 'the widest gives way');

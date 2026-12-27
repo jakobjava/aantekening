@@ -206,6 +206,7 @@ final class _Converter {
     ];
     return PageDocument(
       id: Ulid.generate(),
+      canvas: CanvasSettings.fresh,
       elements: elements,
     ).withContentOnPage().copyWith(revision: 0);
   }

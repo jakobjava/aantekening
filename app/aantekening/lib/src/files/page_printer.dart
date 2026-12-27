@@ -273,6 +273,7 @@ class PagePrinter {
             region.bottom,
           ),
           scale: scale,
+          typeface: document.canvas.typeface,
           // The title beneath everything else on the page.
           header: title,
         );

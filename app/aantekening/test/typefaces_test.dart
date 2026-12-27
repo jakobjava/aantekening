@@ -2,11 +2,95 @@ import 'dart:io';
 
 import 'package:aantekening/src/editor/text/text_styles.dart';
 import 'package:aantekening/src/editor/text/typefaces.dart';
+import 'package:aantekening_core/aantekening_core.dart';
+import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'editor_harness.dart';
+
 void main() {
+  group('A page is set in', () {
+    late AantekeningStore store;
+    late String pageId;
+    useTestPage((made, page) {
+      store = made;
+      pageId = page;
+    });
+
+    /// The page, as [canvas] has it, with a box that says *Words*, *code*
+    /// in it, opened.
+    Future<void> open(WidgetTester tester, CanvasSettings canvas) async {
+      await tester.runAsync(
+        () => store.pages.saveDocument(
+          pageId,
+          PageDocument(
+            id: pageId,
+            canvas: canvas,
+            elements: const <NoteElement>[
+              TextElement(
+                id: 'box',
+                frame: Frame(x: 100, y: 200, width: 300, height: 60),
+                createdAt: 1,
+                updatedAt: 1,
+                blocks: <TextBlock>[
+                  TextBlock(
+                    runs: <TextRun>[
+                      TextRun('Words '),
+                      TextRun('code', TextMarks(code: true)),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await openEditor(tester, store, pageId);
+    }
+
+    /// The families *Words* and *code* are drawn in.
+    (String?, String?) families(WidgetTester tester) {
+      String? words;
+      String? code;
+      for (final text in tester.renderObjectList<RenderParagraph>(
+        find.byType(RichText),
+      )) {
+        void visit(InlineSpan span, TextStyle on) {
+          if (span is! TextSpan) return;
+          final style = on.merge(span.style);
+          if (span.text == 'Words ') words = style.fontFamily;
+          if (span.text == 'code') code = style.fontFamily;
+          for (final child in span.children ?? const <InlineSpan>[]) {
+            visit(child, style);
+          }
+        }
+
+        visit(text.text, const TextStyle());
+      }
+      return (words, code);
+    }
+
+    testWidgets('Source Sans 3 if it is new', (tester) async {
+      await open(tester, CanvasSettings.fresh);
+      expect(families(tester), ('Source Sans 3', 'Source Code Pro'));
+    });
+
+    testWidgets('Libertinus Sans if it says nothing, until it is set in the '
+        'other', (tester) async {
+      await open(tester, CanvasSettings.defaults);
+      expect(families(tester), ('Libertinus Sans', 'monospace'));
+
+      await typeKeys(tester, ' zt');
+      expect(families(tester), ('Source Sans 3', 'Source Code Pro'));
+
+      await typeKeys(tester, 'u');
+      expect(families(tester), ('Libertinus Sans', 'monospace'));
+    });
+  });
+
   testWidgets('text set in Consolas is drawn to its measure where it is '
       'not installed', (tester) async {
     await tester.runAsync(() async {

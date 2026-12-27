@@ -19,6 +19,18 @@ extension _Commands on _PageEditorState {
     );
   }
 
+  /// Sets the page as new pages are set, or, if it is, as the pages made
+  /// before are.
+  void _switchTypeface() {
+    _stopEditing();
+    final set = _controller.document.canvas.typeface;
+    _controller.setTypeface(
+      set == PageTypefaces.current
+          ? PageTypefaces.unsaid
+          : PageTypefaces.current,
+    );
+  }
+
   /// Asks what the sheet to add after the one at [after] is printed with,
   /// and which way up it is turned — as that one is, unless another is
   /// chosen — then adds it, and shows it.

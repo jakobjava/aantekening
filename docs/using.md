@@ -221,8 +221,8 @@ The app looks as every app of its maker does, and as their desktop does: what
 that is, and why, is written down once for all of them, in
 [grondwet](https://github.com/jakobjava/grondwet) (ADRs 66 and 68). The app is
 a warm dark grey, the page a white sheet on it with soft corners. The words of
-the app are in Libertinus Sans, names of places in the Serif. A few colours
-have one job each: blue for insert mode, for what has the keys, and for links
+the app are in Source Sans 3, and so are pages made now; those made before are
+in Libertinus Sans, as they were. A few colours have one job each: blue for insert mode, for what has the keys, and for links
 and tags; green for normal mode and what an agent added; yellow for select mode
 and what is to be looked at; pink for draw mode; red for what went wrong or an
 agent removed. What opens something more ends in "…". Beside each thing in a
@@ -382,8 +382,11 @@ dot as thick as the line, the highlighter's nib, the eraser's reach.
 the pen's colours, is no colour of its own but the opposite of what is
 beneath: black on the paper, white over a dark picture or highlight, so it
 can be read on either. **Space f f**, the font, sets text in the
-page's own typeface, Libertinus Sans, one the app brings — which looks the
-same on every computer — or any installed on this one. Text brought from OneNote in
+page's own typeface, one the app brings — which looks the same on every
+computer — or any installed on this one. The page's own is Source Sans 3, or
+Libertinus Sans on a page made before December 2026. **Space z t** sets such a
+page in Source Sans 3 whole: its lines may then break elsewhere, and
+handwriting between them stays where it is, so look it over; **u** undoes it. Text brought from OneNote in
 Calibri or Consolas keeps its lines where they were on a computer without
 those fonts: it is drawn in faces made to their measure, Carlito and
 Inconsolata.

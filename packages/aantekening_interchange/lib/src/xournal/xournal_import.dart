@@ -186,6 +186,7 @@ final class _Reader {
       document: PageDocument(
         id: Ulid.generate(),
         canvas: CanvasSettings(
+          typeface: PageTypefaces.current,
           background: background ?? PageBackground.defaults,
         ),
         elements: <NoteElement>[

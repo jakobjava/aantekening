@@ -620,6 +620,12 @@ class PageLayers {
       checked: _canvas.fold != null,
     ),
     KeyAction(
+      't',
+      'Set in Source Sans 3',
+      run: () => ref.read(commandHandlersProvider).run(AppCommand.pageTypeface),
+      checked: _canvas.document.canvas.typeface == PageTypefaces.current,
+    ),
+    KeyAction(
       'p',
       'Page preview',
       run: ref.read(minimapProvider.notifier).toggle,

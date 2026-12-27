@@ -3,7 +3,8 @@
 **Status:** accepted 26 December 2026. Follows
 [grondwet](https://github.com/jakobjava/grondwet), version 6. Supersedes the
 chalk look of ADR 61 and the icons of ADR 67; revises the colours, the
-measures and the stillness of ADR 66
+measures and the stillness of ADR 66. The typeface and the greys are
+[ADR 69](0069-source-sans-and-a-page-says-what-it-is-set-in.md)'s
 
 ## Context
 

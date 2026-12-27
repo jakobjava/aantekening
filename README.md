@@ -76,9 +76,9 @@ thousands of pages instant.
   TikZ pictures, physics, mhchem and siunitx.
 - **Read on a phone.** On Android the app shows the notes, their files and
   the chats kept with them, and never writes to them.
-- **Calm to look at.** A dark board round white paper, Libertinus, a few
-  colours each with one job, square corners and no animations. The look and
-  the keys are those of [grondwet](https://github.com/jakobjava/grondwet),
+- **Calm to look at.** Warm greys round white paper, Source Sans, a few
+  colours each with one job, and movement that shows where things go. The look
+  and the keys are those of [grondwet](https://github.com/jakobjava/grondwet),
   the same in every app of its maker.
 
 For how to use it, including shortcuts, formula syntax and connecting an
@@ -231,9 +231,8 @@ Riverpod, `pdfrx` and `pdfrx_engine`, `flutter_svg`, `archive`, `image` and
 (MIT/Apache-2.0), PDFium (BSD-3/Apache-2.0), and `file_selector`, `http`,
 `path`, `crypto`, `path_provider` and `url_launcher` (BSD-3), and
 `desktop_drop` (Apache-2.0). The fonts it
-brings — Libertinus, IBM Plex, Carlito, and Inconsolata set to Consolas's
-measure — are
-under the SIL Open Font Licence.
+brings — Source Sans, Source Code, Libertinus, IBM Plex, Carlito, and
+Inconsolata set to Consolas's measure — are under the SIL Open Font Licence.
 
 `aantekening_spell` is largely a port of [Hunspell](https://hunspell.github.io)
 1.7.3, and those files are under Hunspell's licence (MPL 1.1, GPL 2 or
