@@ -50,14 +50,22 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
 
   late final LayerController _layer = ref.read(layerProvider.notifier);
 
-  /// How far out it is going, and where it set out from.
+  /// How far out its edge is going, and where that set out from.
   double _from = 0;
   double _to = 0;
+
+  /// How far the layer itself is still behind the bar's side of the window, as
+  /// it comes over a page that stays in place, and as it goes. What opens in it
+  /// is in its place at once: only the edge goes to where it ends then.
+  double _behindFrom = 0;
+  double _behindTo = 0;
 
   /// What was last built of it, kept as it is while it goes.
   Widget? _shown;
 
-  double get _out => _from + (_to - _from) * Motion.ease.transform(_run.value);
+  double get _along => Motion.ease.transform(_run.value);
+  double get _out => _from + (_to - _from) * _along;
+  double get _behind => _behindFrom + (_behindTo - _behindFrom) * _along;
 
   ModalRoute<Object?>? _route;
 
@@ -89,7 +97,19 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
       if (!_run.isAnimating) _ran(AnimationStatus.completed);
       return;
     }
-    _from = _out;
+    final (out, behind) = (_out, _behind);
+    if (to == 0) {
+      // Back behind the bar by all it was out, its end along the page's edge.
+      _behindFrom = behind;
+      _behindTo = _to;
+    } else {
+      // Its end along the page's edge as it comes; and if it turns out longer
+      // on the way, on from where it is, the rest of it under the page.
+      final along = math.max(0.0, to - out);
+      _behindFrom = _to == 0 ? along : math.min(behind, along);
+      _behindTo = 0;
+    }
+    _from = out;
     _to = to;
     if (stillness(context)) {
       _run.value = 1;
@@ -172,12 +192,15 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
     }
     // How far out it is to be is known once it has been laid out; beside an
     // upright bar, at once.
-    void to(double extent) => WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _go(ref.read(layerProvider).showing == null ? 0 : extent);
-      }
-    });
-    if (place == null || upright) to(place == null ? 0 : width);
+    void to(double extent) {
+      if (mounted) _go(ref.read(layerProvider).showing == null ? 0 : extent);
+    }
+
+    if (place == null || upright) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => to(place == null ? 0 : width),
+      );
+    }
 
     final most = math.max(area.height * _most, area.height - 420);
     final layer = _shown == null
@@ -233,7 +256,7 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
                   child: Transform.translate(
                     // The page staying, it is the layer that comes; else it is
                     // there already, and the page gives it free.
-                    offset: moves ? Offset.zero : -_along(side, _to - out),
+                    offset: moves ? Offset.zero : -_towards(side, _behind),
                     child: layer,
                   ),
                 ),
@@ -244,7 +267,7 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
                 child: CustomPaint(painter: _SheetShadow(side, out)),
               ),
             if (moves)
-              Transform.translate(offset: _along(side, out), child: page)
+              Transform.translate(offset: _towards(side, out), child: page)
             else
               ClipRRect(clipper: _Beside(side, out), child: page),
           ],
@@ -253,7 +276,8 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
     );
   }
 
-  static Offset _along(BarSide side, double by) => switch (side.inward) {
+  /// [by] into the window from the [side] the bar is on.
+  static Offset _towards(BarSide side, double by) => switch (side.inward) {
     AxisDirection.down => Offset(0, by),
     AxisDirection.up => Offset(0, -by),
     AxisDirection.right => Offset(by, 0),
@@ -364,26 +388,22 @@ class _Layer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final place = places.last;
-    final body = _Arriving(
-      depth: places.length,
-      place: place,
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: <Widget>[
-          // A view something else was opened over is kept as it is, for coming
-          // back to; a layer of keys is made anew, for what they do by then.
-          for (final each in places)
-            if (each is ViewPlace || identical(each, place))
-              Offstage(
-                key: ObjectKey(each),
-                offstage: !identical(each, place),
-                child: TickerMode(
-                  enabled: identical(each, place),
-                  child: _placed(each),
-                ),
+    final body = Stack(
+      fit: StackFit.passthrough,
+      children: <Widget>[
+        // A view something else was opened over is kept as it is, for coming
+        // back to; a layer of keys is made anew, for what they do by then.
+        for (final each in places)
+          if (each is ViewPlace || identical(each, place))
+            Offstage(
+              key: ObjectKey(each),
+              offstage: !identical(each, place),
+              child: TickerMode(
+                enabled: identical(each, place),
+                child: _placed(each),
               ),
-        ],
-      ),
+            ),
+      ],
     );
     return Material(
       type: MaterialType.transparency,
@@ -437,65 +457,4 @@ class _Layer extends StatelessWidget {
     'Esc  to the page',
     '?  hides these',
   ]);
-}
-
-/// A place taking the stead of another: from the right if it is further on, and
-/// from the left if it is back.
-class _Arriving extends StatefulWidget {
-  const _Arriving({
-    required this.depth,
-    required this.place,
-    required this.child,
-  });
-
-  final int depth;
-  final LayerPlace place;
-  final Widget child;
-
-  @override
-  State<_Arriving> createState() => _ArrivingState();
-}
-
-class _ArrivingState extends State<_Arriving>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _run = AnimationController(
-    vsync: this,
-    duration: Motion.arrive,
-    value: 1,
-  );
-  double _side = 1;
-
-  @override
-  void didUpdateWidget(_Arriving old) {
-    super.didUpdateWidget(old);
-    if (identical(old.place, widget.place)) return;
-    _side = widget.depth < old.depth ? -1 : 1;
-    if (stillness(context)) {
-      _run.value = 1;
-    } else {
-      _run.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _run.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _run,
-    child: widget.child,
-    builder: (context, child) {
-      final there = Motion.ease.transform(_run.value);
-      return Opacity(
-        opacity: there,
-        child: Transform.translate(
-          offset: Offset(_side * 36 * (1 - there), 0),
-          child: child,
-        ),
-      );
-    },
-  );
 }

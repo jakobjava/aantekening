@@ -31,6 +31,10 @@ page all day for what is wanted for a moment.
   starts at what suits the side the bar is on: at the top and the left the page
   moves; at the bottom and the right, where the page's own beginning would go
   out of sight, it stays.
+* **It moves in one line, straight from the bar and back,** what is in it with
+  it. What opens in it is in its place at once: only the edge goes to where the
+  layer ends then. At first that came in from the right as well, as it does on a
+  phone, and the two together went aslant.
 * **The bar is at any of the four sides,** and the layer with it. At the left
   and the right it stands upright, each tab a small picture of its page with
   the name beneath. Text is never turned on its side.

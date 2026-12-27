@@ -87,6 +87,32 @@ void main() {
     await click(inSettings('With ?'));
   });
 
+  testWidgets('the pages do not say there is nothing before they are read', (
+    tester,
+  ) async {
+    await library.open(tester);
+    for (final key in <LogicalKeyboardKey>[
+      LogicalKeyboardKey.space,
+      LogicalKeyboardKey.keyP,
+      LogicalKeyboardKey.keyH,
+      LogicalKeyboardKey.keyH,
+      LogicalKeyboardKey.keyJ,
+      LogicalKeyboardKey.keyK,
+    ]) {
+      await tester.sendKeyEvent(key);
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          find.textContaining(' yet: n makes one'),
+          findsNothing,
+          reason: '${key.debugName}, frame $frame',
+        );
+      }
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Kitchen'), findsWidgets);
+  });
+
   group('from page to page', () {
     /// Puts so much on the page [title], far beneath what is in view, that it
     /// is read beside the window and is there only some frames later.

@@ -81,23 +81,26 @@ extension _Columns on _PickerState {
   /// not by hand.
   String _asideOf(_Column column) {
     final order = ref.watch(listOrderProvider(_listOf(column)));
-    final count = _rowsOf(column).length;
+    final listing = _listing(column);
+    final count = listing.from == null ? '' : '${listing.rows.length}';
     return order == ListOrder.arranged
-        ? '$count'
+        ? count
         : '${order.label.toLowerCase()}  $count';
   }
 
+  /// That [column] has nothing in it, once it is known.
   Widget _nothing(_Column column) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    child: Text(switch (column) {
-      _Column.notebooks => 'No notebooks yet: n makes one',
-      _Column.sections =>
-        _cursorOf(_Column.notebooks) == null
-            ? ''
-            : 'No sections yet: n makes one',
-      _Column.pages =>
-        _cursorOf(_Column.sections) == null ? '' : 'No pages yet: n makes one',
-    }, style: Lettering.aside),
+    child: Text(
+      _listing(column).from == null
+          ? ''
+          : switch (column) {
+              _Column.notebooks => 'No notebooks yet: n makes one',
+              _Column.sections => 'No sections yet: n makes one',
+              _Column.pages => 'No pages yet: n makes one',
+            },
+      style: Lettering.aside,
+    ),
   );
 
   /// [child], [column], adding files dropped on it from elsewhere on the

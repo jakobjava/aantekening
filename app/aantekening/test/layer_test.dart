@@ -131,6 +131,87 @@ void main() {
     });
   });
 
+  group('it comes and goes in one line, straight from the bar', () {
+    /// Where the layer is at each frame from now until all is still, by the
+    /// first of its panes; a frame without any left out.
+    Future<List<Offset>> film(WidgetTester tester) async {
+      final seen = <Offset>[];
+      for (var frame = 0; frame < 20; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final panes = find.byType(LayerPane);
+        if (panes.evaluate().isNotEmpty) {
+          seen.add(tester.getTopLeft(panes.first));
+        }
+      }
+      await tester.pumpAndSettle();
+      return seen;
+    }
+
+    for (final side in BarSide.values) {
+      for (final gives in PageGives.values) {
+        testWidgets('at the ${side.name}, the page '
+            '${gives == PageGives.moves ? 'moving' : 'staying'}', (
+          tester,
+        ) async {
+          await open(tester, side: side, gives: gives);
+          double across(Offset at) => side.upright ? at.dy : at.dx;
+          // How far it is from the bar's side of the window.
+          double out(Offset at) => switch (side.inward) {
+            AxisDirection.down => at.dy,
+            AxisDirection.up => -at.dy,
+            AxisDirection.right => at.dx,
+            AxisDirection.left => -at.dx,
+          };
+
+          for (final keys in <List<LogicalKeyboardKey>>[
+            <LogicalKeyboardKey>[LogicalKeyboardKey.space],
+            <LogicalKeyboardKey>[
+              LogicalKeyboardKey.space,
+              LogicalKeyboardKey.keyP,
+            ],
+          ]) {
+            for (final key in keys) {
+              await tester.sendKeyEvent(key);
+            }
+            // The first is laid out only, all of it under the page still.
+            final comes = (await film(tester)).skip(1).toList();
+            final there = tester.getTopLeft(find.byType(LayerPane).first);
+            expect(comes.map(across).toSet(), <double>{across(there)});
+            for (var at = 1; at < comes.length; at++) {
+              expect(out(comes[at]), greaterThanOrEqualTo(out(comes[at - 1])));
+            }
+            expect(out(comes.last), out(there));
+
+            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+            final goes = await film(tester);
+            expect(goes.map(across).toSet(), <double>{across(there)});
+            // It goes with the edge of the page, not at once.
+            expect(goes, hasLength(greaterThan(8)));
+            expect(out(goes.first), closeTo(out(there), 60));
+            for (var at = 1; at < goes.length; at++) {
+              expect(out(goes[at]), lessThanOrEqualTo(out(goes[at - 1])));
+            }
+          }
+
+          // What opens in it is in its place at once, and so is what it goes
+          // back to: only the layer's own edge moves.
+          await _press(tester, <LogicalKeyboardKey>[LogicalKeyboardKey.space]);
+          for (final key in <LogicalKeyboardKey>[
+            LogicalKeyboardKey.keyN,
+            LogicalKeyboardKey.backspace,
+            LogicalKeyboardKey.keyP,
+          ]) {
+            await tester.sendKeyEvent(key);
+            final seen = await film(tester);
+            expect(seen, hasLength(20));
+            final there = tester.getTopLeft(find.byType(LayerPane).first);
+            expect(seen.toSet(), <Offset>{there}, reason: key.debugName);
+          }
+        });
+      }
+    }
+  });
+
   testWidgets('names each place on the way, in the bar, and goes back to one '
       'clicked', (tester) async {
     await open(tester);
