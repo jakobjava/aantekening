@@ -186,7 +186,9 @@ class ShellApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: AppTheme.desk(here: ref.watch(hereColourProvider)),
+    theme: ref.watch(readingProvider)
+        ? AppTheme.phone(here: ref.watch(hereColourProvider))
+        : AppTheme.desk(here: ref.watch(hereColourProvider)),
     themeAnimationStyle: AnimationStyle.noAnimation,
     home: home,
   );

@@ -630,7 +630,13 @@ class PageReaderState extends ConsumerState<PageReader> {
             (_) => _fitTo(constraints.maxWidth),
           );
         }
-        if (!_ready) return const Loading();
+        // Paper, until what is on it is there.
+        if (!_ready) {
+          return const ColoredBox(
+            color: Tones.paper,
+            child: Loading(floats: true),
+          );
+        }
         final first = _firstMatch(terms)?.id;
         return PaperType.ofCanvas(
           _controller,

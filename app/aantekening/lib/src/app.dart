@@ -24,10 +24,10 @@ import 'shell/home_shell.dart';
 class AantekeningApp extends ConsumerWidget {
   const AantekeningApp({super.key});
 
-  /// The one look: for fingers; and for a mouse, once for each colour where one
+  /// The one look, for a mouse and for fingers, once for each colour where one
   /// is has, one for each notebook.
-  static final ThemeData _phone = AppTheme.phone();
   static final Map<Color, ThemeData> _desk = <Color, ThemeData>{};
+  static final Map<Color, ThemeData> _phone = <Color, ThemeData>{};
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,12 +37,10 @@ class AantekeningApp extends ConsumerWidget {
     final appearance = ref.watch(appearanceProvider);
     // On a phone the notes are only read (ADR 65).
     final reading = ref.watch(readingProvider);
+    final here = ref.watch(hereColourProvider);
     final theme = reading
-        ? _phone
-        : _desk.putIfAbsent(
-            ref.watch(hereColourProvider),
-            () => AppTheme.desk(here: ref.read(hereColourProvider)),
-          );
+        ? _phone.putIfAbsent(here, () => AppTheme.phone(here: here))
+        : _desk.putIfAbsent(here, () => AppTheme.desk(here: here));
     return MaterialApp(
       title: 'aantekening',
       debugShowCheckedModeBanner: false,

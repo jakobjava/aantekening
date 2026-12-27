@@ -2,12 +2,10 @@
 /// tree, with a line down beside what lies in something.
 library;
 
-import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/material.dart';
 
 import '../look/band.dart';
 import '../look/palette.dart';
-import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../look/tree_row.dart';
 import 'library_rows.dart';
@@ -20,7 +18,7 @@ class LibraryRowView extends StatelessWidget {
     required this.level,
     required this.onTap,
     this.lineFrom = 0,
-    this.onMenu,
+    this.lit = false,
     super.key,
   });
 
@@ -32,8 +30,8 @@ class LibraryRowView extends StatelessWidget {
   final int lineFrom;
   final VoidCallback? onTap;
 
-  /// Shows what can be done to it: a right-click.
-  final VoidCallback? onMenu;
+  /// Whether it is the page being read.
+  final bool lit;
 
   @override
   Widget build(BuildContext context) {
@@ -64,13 +62,9 @@ class LibraryRowView extends StatelessWidget {
     final untitled = row.title.isEmpty;
     return Band(
       onTap: onTap,
-      onMenu: onMenu,
+      lit: lit,
       child: TreeRow(
         thing: row.thing!,
-        colour: switch (row.node) {
-          final Notebook notebook => notebookColour(notebook),
-          _ => null,
-        },
         level: level,
         lineFrom: lineFrom,
         unfolded: row.kind == LibraryRowKind.section ? row.unfolded : null,
@@ -90,9 +84,6 @@ class LibraryRowView extends StatelessWidget {
                           fontSize: tones.body,
                           height: Lettering.bodyHeight,
                           color: untitled ? tones.muted : tones.text,
-                          fontWeight: row.kind == LibraryRowKind.notebook
-                              ? FontWeight.w700
-                              : FontWeight.w400,
                         ),
                       ),
                     ),

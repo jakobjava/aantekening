@@ -29,7 +29,8 @@ sealed class ReadingPlace {
   bool get isRead => this is ReadingPage || this is ReadingChat;
 }
 
-/// Every notebook.
+/// The way to everything: what was written lately, every notebook, and looking
+/// for words.
 final class ReadingShelf extends ReadingPlace {
   const ReadingShelf();
 }
@@ -80,57 +81,100 @@ final class ReadingChat extends ReadingPlace {
   int get hashCode => Object.hash(ReadingChat, id);
 }
 
+/// The chats that are in no notebook.
+final class ReadingLooseChats extends ReadingPlace {
+  const ReadingLooseChats();
+}
+
 /// Looking for words in all the notes.
 final class ReadingSearch extends ReadingPlace {
   const ReadingSearch();
 }
 
-/// The places gone through to where the person is, the last one showing:
-/// Android's back goes to the one before it. The first is always the
-/// library's list of notebooks.
+/// What is on the page being read, to go to.
+final class ReadingContents extends ReadingPlace {
+  const ReadingContents();
+}
+
+/// Where the person is: at what they read, and over it, while they look for
+/// something else to read, the way to that.
+@immutable
+class ReadingAt {
+  const ReadingAt({this.read, this.way});
+
+  /// The page or chat in view; null before the first is opened.
+  final ReadingPlace? read;
+
+  /// What the layer shows; null while it is away.
+  final ReadingPlace? way;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReadingAt && other.read == read && other.way == way;
+
+  @override
+  int get hashCode => Object.hash(read, way);
+}
+
+/// Where the person has been, the last being where they are: Android's back
+/// goes to the one before it, a step at a time.
 ///
-/// It starts at the page read last, its notebook behind it.
-class ReadingPlaces extends Notifier<List<ReadingPlace>> {
+/// It starts at the page read last; or before the first, at the way to one.
+class ReadingPlaces extends Notifier<List<ReadingAt>> {
   /// How many places are kept to go back through.
   static const int _kept = 50;
 
   @override
-  List<ReadingPlace> build() {
+  List<ReadingAt> build() {
     // The page read last is known once the preferences have been read.
     ref.watch(preferencesProvider.select((read) => read.isLoading));
     final tab = ref.read(tabsProvider).notes;
-    return <ReadingPlace>[
-      const ReadingShelf(),
-      if (tab.notebookId case final notebook?) ReadingNotebook(notebook),
+    return <ReadingAt>[
       if (tab.pageId case final page?)
-        ReadingPage(page, notebookId: tab.notebookId, sectionId: tab.sectionId),
+        ReadingAt(
+          read: ReadingPage(
+            page,
+            notebookId: tab.notebookId,
+            sectionId: tab.sectionId,
+          ),
+        )
+      else
+        const ReadingAt(way: ReadingShelf()),
     ];
   }
 
+  /// Goes to [place]: something to read, the layer going; or in the layer, over
+  /// what is being read.
   void go(ReadingPlace place) {
-    if (state.last == place) return;
-    if (place is ReadingShelf) {
-      state = const <ReadingPlace>[ReadingShelf()];
-      return;
-    }
-    state = <ReadingPlace>[
-      const ReadingShelf(),
-      ...state.skip(state.length >= _kept ? 2 : 1),
-      place,
-    ];
+    final at = state.last;
+    if (place.isRead && place == at.read) return putAway();
+    final next = place.isRead
+        ? ReadingAt(read: place)
+        : ReadingAt(read: at.read, way: place);
+    if (next == at) return;
+    state = <ReadingAt>[...state.skip(state.length >= _kept ? 1 : 0), next];
+  }
+
+  /// Puts the layer away, to what is being read. It is not gone back to then.
+  void putAway() {
+    final read = state.last.read;
+    if (read == null || state.last.way == null) return;
+    final before = state.lastIndexWhere((at) => at.way == null);
+    state = before >= 0 && state[before].read == read
+        ? state.sublist(0, before + 1)
+        : <ReadingAt>[ReadingAt(read: read)];
   }
 
   /// Goes to the place before this one; false at the first.
   bool back() {
     if (state.length == 1) return false;
+    final from = state.last.read;
     state = state.sublist(0, state.length - 1);
     // Back on a page, it is the page the tab shows: the one opened next
     // time.
-    if (state.last case ReadingPage(
-      :final id,
-      :final notebookId,
-      :final sectionId,
-    )) {
+    if (state.last.read
+        case ReadingPage(:final id, :final notebookId, :final sectionId)
+        when state.last.read != from) {
       ref
           .read(tabsProvider.notifier)
           .updateCurrent(
@@ -143,17 +187,11 @@ class ReadingPlaces extends Notifier<List<ReadingPlace>> {
     }
     return true;
   }
-
-  /// Goes up to the library: the contents of [notebookId], or every
-  /// notebook.
-  void toLibrary([String? notebookId]) => state = <ReadingPlace>[
-    const ReadingShelf(),
-    if (notebookId != null) ReadingNotebook(notebookId),
-  ];
 }
 
-final readingPlacesProvider =
-    NotifierProvider<ReadingPlaces, List<ReadingPlace>>(ReadingPlaces.new);
+final readingPlacesProvider = NotifierProvider<ReadingPlaces, List<ReadingAt>>(
+  ReadingPlaces.new,
+);
 
 /// Opening things while the notes are only read: as anywhere else, and the
 /// window goes to them. Links, chats and the library all open through it.

@@ -208,31 +208,12 @@ void main() {
       expect(shortDay(DateTime(2025, 11, 26), now: _now), '26 Nov 2025');
     });
 
-    test('list all the notebooks, and what they hold', () {
-      final rows = shelfRows(
-        ShelfContents(
-          notebooks: <NotebookSummary>[
-            (
-              notebook: const Notebook(
-                id: 'a',
-                title: 'Physics',
-                position: 0,
-                createdAt: 0,
-                updatedAt: 0,
-              ),
-              counts: const Counts(pages: 3, files: 1, chats: 2),
-            ),
-          ],
-          looseChats: <ChatRef>[_chat('A question of nothing', ChatNotes.none)],
-        ),
-        now: _now,
+    test('say what a notebook holds', () {
+      expect(
+        const Counts(pages: 3, files: 1, chats: 2).words,
+        '3 pages, 1 file, 2 chats',
       );
-      expect(titles(rows), <String>[
-        'Physics',
-        'Chats with no notebook',
-        'A question of nothing',
-      ]);
-      expect(rows.first.detail, '3 pages, 1 file, 2 chats');
+      expect(const Counts(chats: 1).words, '1 chat');
     });
   });
 }

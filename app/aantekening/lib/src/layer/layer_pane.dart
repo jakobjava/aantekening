@@ -8,7 +8,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../look/band.dart';
+import '../look/line_icon.dart';
 import '../look/palette.dart';
+import '../look/tones.dart';
 import 'field_cursor.dart';
 
 /// Between one pane and the next.
@@ -23,6 +26,9 @@ class LayerPane extends StatelessWidget {
     this.aside,
     this.keys = false,
     this.fills = false,
+    this.shrinks = false,
+    this.sign,
+    this.onHead,
     this.padding = const EdgeInsets.all(5),
     super.key,
   });
@@ -32,16 +38,27 @@ class LayerPane extends StatelessWidget {
   final String? aside;
   final Widget child;
 
+  /// What stands before its name: a notebook's colour, say.
+  final Widget? sign;
+
+  /// Goes to all there is of what is in it, by a press on its head.
+  final VoidCallback? onHead;
+
   /// Whether the keys are in this one, of several side by side.
   final bool keys;
 
   /// Whether [child] fills what height there is, rather than being as tall as
   /// it is.
   final bool fills;
+
+  /// Whether [child], a list, is no taller than there is room for, scrolling
+  /// what is left of it.
+  final bool shrinks;
   final EdgeInsets padding;
 
-  /// How tall its head is.
+  /// How tall its head is, and for a finger.
   static const double head = 28;
+  static const double touchHead = 42;
 
   /// How much taller it is than what is in it, and how much wider.
   static const double chrome = head + 2 * 5 + 2;
@@ -50,6 +67,10 @@ class LayerPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final body = Padding(padding: padding, child: child);
+    final touched = context.tones.touched;
+    final said = touched
+        ? Lettering.aside.copyWith(fontSize: Lettering.touchSmall)
+        : Lettering.aside;
     return CustomPaint(
       painter: _PaneGround(edge: keys ? Palette.edge : Palette.line),
       child: Column(
@@ -57,53 +78,82 @@ class LayerPane extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           if (title.isNotEmpty)
-            Container(
-              height: head,
-              padding: const EdgeInsets.symmetric(horizontal: 13),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Palette.line)),
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    flex: title.length < 8 ? 1 : 3,
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Lettering.label(color: Palette.text)
-                            .copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                  if (aside case final aside?) ...<Widget>[
-                    const SizedBox(width: 12),
-                    // A count is as wide as it is; words have what the name can
-                    // do without.
-                    if (aside.length < 6)
-                      Text(aside, style: Lettering.aside)
-                    else
-                      Expanded(
-                        flex: 2,
+            _pressed(
+              Container(
+                height: touched ? touchHead : head,
+                padding: const EdgeInsets.symmetric(horizontal: 13),
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: Palette.line)),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    if (sign case final sign?) ...<Widget>[
+                      sign,
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      flex: title.length < 8 ? 1 : 3,
+                      child: Semantics(
+                        header: true,
                         child: Text(
-                          aside,
+                          title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: Lettering.aside,
+                          style: Lettering.label(color: Palette.text).copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontSize: touched ? Lettering.touchSmall : null,
+                          ),
                         ),
                       ),
+                    ),
+                    if (aside case final aside?) ...<Widget>[
+                      const SizedBox(width: 12),
+                      // A count is as wide as it is; words have what the name can
+                      // do without.
+                      if (aside.length < 6)
+                        Text(aside, style: said)
+                      else
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            aside,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: said,
+                          ),
+                        ),
+                    ],
+                    if (onHead != null) ...const <Widget>[
+                      SizedBox(width: 8),
+                      LineIconView(
+                        LineIcon.on,
+                        colour: Palette.quiet,
+                        size: 14,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          if (fills) Expanded(child: body) else body,
+          if (fills)
+            Expanded(child: body)
+          else if (shrinks)
+            Flexible(child: body)
+          else
+            body,
         ],
       ),
     );
   }
+
+  Widget _pressed(Widget head) => onHead == null
+      ? head
+      : Band(
+          onTap: onHead,
+          corners: BorderRadius.vertical(top: Corners.sheet.topLeft),
+          child: head,
+        );
 }
 
 /// The ground of a pane, lit a little from above: its upper edge catches the

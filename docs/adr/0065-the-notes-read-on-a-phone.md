@@ -3,8 +3,9 @@
 **Status:** accepted 23 December 2026, and on a phone since the 24th: the notes
 come to it by Syncthing. Revises ADR 19 on Android's folders, and gives phones
 a window of their own beside that of ADR 40. Its double tap is gone, and its
-line at the foot is a bar of four words, by ADR 66; how it looks and moves is
-in ADR 68
+line at the foot is a bar of four words, by ADR 66. How the window is laid out
+is by [ADR 79](0079-the-phone-has-the-one-layer-too.md) now, with neither those
+words nor the library as a screen of its own
 
 ## Context
 

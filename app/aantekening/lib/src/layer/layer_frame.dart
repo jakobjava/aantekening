@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../look/frame.dart';
 import '../look/motion.dart';
 import '../look/palette.dart';
 import '../look/size_reporter.dart';
@@ -148,7 +149,7 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
     final bar = widget.bar;
     if (bar == null) return stage;
     return CustomPaint(
-      painter: const _Ground(),
+      painter: const FrameGround(),
       child: Flex(
         direction: side.upright ? Axis.horizontal : Axis.vertical,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -264,12 +265,14 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
             // Over the bar and the layer, whichever of the two has moved.
             if (widget.bar != null)
               IgnorePointer(
-                child: CustomPaint(painter: _SheetShadow(side, out)),
+                child: CustomPaint(
+                  painter: SheetShadow(BarSheet(side, out), out),
+                ),
               ),
             if (moves)
               Transform.translate(offset: _towards(side, out), child: page)
             else
-              ClipRRect(clipper: _Beside(side, out), child: page),
+              ClipRRect(clipper: SheetClip(BarSheet(side, out)), child: page),
           ],
         );
       },
@@ -285,86 +288,31 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
   };
 }
 
-/// What is behind the bar and the layer: the grey round the pages, a little
-/// lighter towards the top, as if lit from there (ADR 71).
-class _Ground extends CustomPainter {
-  const _Ground();
+/// What there is to see of the pages, the layer [out] from [side]: a sheet that
+/// goes on past the window's other sides, its corners soft on this one.
+class BarSheet extends SheetShape {
+  const BarSheet(this.side, this.out);
 
-  /// How far down the light reaches.
-  static const double _reach = 240;
+  final BarSide side;
+  final double out;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final whole = Offset.zero & size;
-    canvas.drawRect(
-      whole,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[
-            Color.lerp(Palette.side, Palette.white, 0.09)!,
-            Palette.side,
-          ],
-        ).createShader(whole.topLeft & Size(size.width, _reach)),
-    );
+  RRect within(Size size) {
+    final seen = switch (side) {
+      BarSide.top => Rect.fromLTRB(0, out, size.width, size.height),
+      BarSide.bottom => Rect.fromLTRB(0, 0, size.width, size.height - out),
+      BarSide.left => Rect.fromLTRB(out, 0, size.width, size.height),
+      BarSide.right => Rect.fromLTRB(0, 0, size.width - out, size.height),
+    };
+    return Corners.pageBy(side.inward).toRRect(seen);
   }
 
   @override
-  bool shouldRepaint(_Ground old) => false;
-}
-
-/// What there is to see of the pages, the layer [out] from [side]: a sheet that
-/// goes on past the window's other sides, its corners soft on this one.
-RRect _sheet(BarSide side, Size size, double out) {
-  final seen = switch (side) {
-    BarSide.top => Rect.fromLTRB(0, out, size.width, size.height),
-    BarSide.bottom => Rect.fromLTRB(0, 0, size.width, size.height - out),
-    BarSide.left => Rect.fromLTRB(out, 0, size.width, size.height),
-    BarSide.right => Rect.fromLTRB(0, 0, size.width - out, size.height),
-  };
-  return Corners.pageBy(side.inward).toRRect(seen);
-}
-
-/// The shadow of the pages on what lies under them: soft at rest, and deeper
-/// the further the layer is out, as they lie over that.
-class _SheetShadow extends CustomPainter {
-  const _SheetShadow(this.side, this.out);
-
-  final BarSide side;
-  final double out;
-
-  /// How far out the layer is when the shadow is at its deepest.
-  static const double _deep = 160;
+  bool operator ==(Object other) =>
+      other is BarSheet && other.side == side && other.out == out;
 
   @override
-  void paint(Canvas canvas, Size size) => Shadows.paint(
-    canvas,
-    _sheet(side, size, out),
-    BoxShadow.lerpList(
-      Shadows.window,
-      Shadows.windowLifted,
-      (out / _deep).clamp(0.0, 1.0),
-    )!,
-  );
-
-  @override
-  bool shouldRepaint(_SheetShadow old) => old.side != side || old.out != out;
-}
-
-/// The pages that stay in place, the layer [out] over them: cut to the sheet
-/// there is still to see of them.
-class _Beside extends CustomClipper<RRect> {
-  const _Beside(this.side, this.out);
-
-  final BarSide side;
-  final double out;
-
-  @override
-  RRect getClip(Size size) => _sheet(side, size, out);
-
-  @override
-  bool shouldReclip(_Beside old) => old.out != out || old.side != side;
+  int get hashCode => Object.hash(side, out);
 }
 
 /// What the layer shows: its way here, where the bar does not say it; the

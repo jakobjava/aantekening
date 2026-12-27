@@ -929,19 +929,29 @@ asks to be allowed to read the phone's files, and finds the notes by itself.
   left it.
 * A tap opens a link or an attached file. A long press on a text box or a PDF
   page shows its words, to pick from and copy.
-* The words along the foot go to each part, a blue line over the one you are
-  in. **Library** is the notebooks and what is in them, chats and files among
-  it, what lies in a section set in under it; **Recent** is what happened
-  lately; **Search** looks in all of it; **Contents** lists the page's
-  headings and PDF pages, to go to, and beneath them **Fit it to the width**
-  and **Copy the words in view …**. Elsewhere the last word is **Page**, back
-  to the page read last. What you go into slides in from the right, and back
-  out with Android's back, a step at a time.
-* A list stretches a little where it ends. What comes up from the foot is put
-  away with back, a tap beside it, or by drawing it down.
-* On a tablet the library stands beside the page.
-* **What the app is made with …**, beneath the notebooks, says whose work is
-  in it and under which licences.
+* The bar along the foot says which page you are reading, in the colour of its
+  notebook. Press it, or draw it up, and the **menu** comes up over the page:
+  the pages written on last, as they look; the notebooks; and at the foot
+  **Search the notes**.
+* What there is more of in the menu, the pages and the notebooks, is to the
+  side; after the notebooks come the chats that are in none, and **About**, which
+  says whose work is in the app and under which licences.
+* A press on a notebook opens it where you are in it, chats and files among its
+  pages. A press on **Recent** goes to all that happened lately, by the day.
+* **Search** — the glass in the bar, or the field in the menu — looks in the
+  pages, the files and the chats, and shows of each page the piece the words are
+  on. Before you type it has the pages you read last.
+* The lines in the bar are the page's **contents**: its headings, and the pages
+  of its PDFs as they look, to go to. Beneath them, **Fit to the width** shows
+  the page as wide as the screen again, and **Copy words …** has the words of
+  what is in view.
+* The menu goes when you pick something, with a press on the page above it, by
+  drawing it down, and with Android's back, which leads out of it a step at a
+  time. On a list that scrolls a finger only scrolls: draw the menu down by the
+  name over it, or by the bar. From a page you picked, back leads to where you picked it. **Notes**, in
+  the bar, leads back to where the menu begins.
+* The bar goes as you read on, and comes back as you scroll up or tap the page.
+* On a tablet the menu stands beside the page.
 * Chats kept with the notes can be read. Going on with one is for the
   computer.
 

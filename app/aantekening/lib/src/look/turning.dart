@@ -13,6 +13,7 @@ class Turning extends StatefulWidget {
     required this.place,
     required this.depth,
     required this.child,
+    this.atOnce = false,
     super.key,
   });
 
@@ -21,6 +22,9 @@ class Turning extends StatefulWidget {
 
   /// How deep it lies among the places there are.
   final int depth;
+
+  /// Whether this one is there at once: it is uncovered by something else going.
+  final bool atOnce;
   final Widget child;
 
   @override
@@ -47,7 +51,7 @@ class _TurningState extends State<Turning> with SingleTickerProviderStateMixin {
     super.didUpdateWidget(old);
     if (old.place == widget.place) return;
     _count++;
-    if (stillness(context)) {
+    if (widget.atOnce || stillness(context)) {
       _leaving = null;
       _time.value = 1;
       return;

@@ -200,8 +200,10 @@ on a computer, `readingProvider` saying which it is. The store is then opened
 with `reading: true`, which writes nothing to the notes folder and keeps an
 index of its own; the canvas is given a `CanvasReading`, under which fingers
 scroll and zoom the page and never touch what is on it; and where the person
-is is a list of places, `readingPlacesProvider`, that Android's back goes back
-through. What only the phone's system can do — leave to read its files, and
+is, what they read and what the layer over it shows, is a list,
+`readingPlacesProvider`, that Android's back goes back through. `ReadingFrame`
+has the bar, the sheet and the layer between them (ADR 79), drawn by what the
+desktop's `LayerFrame` draws them by, `look/frame.dart`. What only the phone's system can do — leave to read its files, and
 opening one in another app — is in `MainActivity.kt`, called through
 `phone.dart`.
 

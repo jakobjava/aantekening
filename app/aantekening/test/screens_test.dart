@@ -15,6 +15,8 @@ import 'package:aantekening/src/look/date_time_dialogs.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
+import 'package:aantekening/src/reading/reading.dart';
+import 'package:aantekening/src/reading/reading_shell.dart';
 import 'package:aantekening/src/search/find_view.dart';
 import 'package:aantekening/src/settings/settings_pane.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
@@ -125,38 +127,43 @@ void main() {
     }, variant: platformFor(windows['wide']!));
   }
 
-  // The window for reading, as a phone shows it (ADR 65): what is pressed
-  // along its foot, one after the other, to come to each part of it.
-  for (final (name, pressed) in <(String, List<String>)>[
-    ('a-page', <String>[]),
-    ('contents', <String>['Contents']),
-    ('notebook', <String>['Library']),
-    ('shelf', <String>['Library', 'Library']),
-    ('recent', <String>['Recent']),
-    ('search', <String>['Search']),
+  // The window for reading, as a phone shows it (ADR 79): what is pressed, one
+  // after the other, to come to each part of it, by its name or its key's; and
+  // on a small phone with large words, on its side and on a tablet.
+  for (final (screen, window, scale) in <(String, Size, double)>[
+    ('phone', const Size(438, 974), 1),
+    ('small', const Size(330, 640), 1.5),
+    ('side', const Size(892, 412), 1),
+    ('tablet', const Size(1200, 800), 1),
   ]) {
-    final whole = 'reading $name';
-    if (!asked(whole)) continue;
-    testWidgets(whole, (tester) async {
-      await openLongLibrary(
-        tester,
-        store,
-        const Size(412, 892),
-        contents: richPage,
-        reading: true,
-      );
-      for (final word in pressed) {
-        await tester.tap(find.text(word).first);
-        await tester.pumpAndSettle();
-        // Its section unfolded.
-        final section = find.textContaining('Klassieke');
-        if (word == 'Library' && section.evaluate().isNotEmpty) {
-          await tester.tap(section.first);
+    for (final MapEntry(key: name, value: pressed) in _read.entries) {
+      final whole = 'reading $screen $name';
+      if (!asked(whole)) continue;
+      testWidgets(whole, (tester) async {
+        tester.view.padding = const FakeViewPadding(top: 34, bottom: 22);
+        await _openNotes(
+          tester,
+          store,
+          window,
+          reading: true,
+          scale: scale,
+          more: name == 'menu-full' ? 16 : 0,
+        );
+        for (final word in pressed) {
+          final key = find.byKey(ValueKey<String>(word));
+          await tester.tap(
+            key.evaluate().isEmpty ? find.text(word).last : key.last,
+          );
           await tester.pumpAndSettle();
         }
-      }
-      await _picture(tester, p.join(out.path, '$whole.png'));
-    }, variant: platformFor(const Size(412, 892)));
+        if (_typed['find golf'] case final words? when name == 'search-words') {
+          await tester.enterText(find.byType(EditableText), words);
+          await tester.pumpAndSettle(const Duration(milliseconds: 250));
+        }
+        await _drawn(tester);
+        await _picture(tester, p.join(out.path, '$whole.png'));
+      }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    }
   }
 
   // What is opened from a menu or done on the page, one after the other.
@@ -230,13 +237,7 @@ void main() {
         final name = 'layer $kind ${side.name} $place';
         if (!asked(name)) continue;
         testWidgets(name, (tester) async {
-          await _openNotes(
-            tester,
-            store,
-            window,
-            side: side,
-            gives: PageGives.moves,
-          );
+          await _openNotes(tester, store, window, side: side);
           for (final key in _places[place]!) {
             await tester.sendKeyEvent(key);
             await tester.pumpAndSettle();
@@ -508,13 +509,28 @@ PageDocument _notePage(String id, String title, {int sheets = 0}) {
   );
 }
 
+/// What is pressed on the phone to come to each part of its window.
+const Map<String, List<String>> _read = <String, List<String>>{
+  'page': <String>[],
+  'menu': <String>['Notes'],
+  'menu-full': <String>['Notes'],
+  'notebook': <String>['Notes', 'Theoretische natuurkunde'],
+  'recent': <String>['Notes', 'Recent'],
+  'search': <String>['Search'],
+  'search-words': <String>['Search'],
+  'contents': <String>['Contents'],
+};
+
 /// The window on a few notebooks of pages, with three tabs.
 Future<void> _openNotes(
   WidgetTester tester,
   AantekeningStore store,
   Size window, {
-  required BarSide side,
-  required PageGives gives,
+  BarSide side = BarSide.top,
+  PageGives gives = PageGives.moves,
+  bool reading = false,
+  double scale = 1,
+  int more = 0,
 }) async {
   const notes = <String, Map<String, List<String>>>{
     'Theoretische natuurkunde': <String, List<String>>{
@@ -567,6 +583,9 @@ Future<void> _openNotes(
     }
   }
   _now = null;
+  for (var i = 0; i < more; i++) {
+    await store.library.createNotebook(title: 'Schrift ${i + 1}');
+  }
   await store.pages.deletePage(ids['Doppler']!.$3);
   await store.pages.deletePage(ids['Reeksen']!.$3);
   Map<String, Object?> tab(String page) {
@@ -582,13 +601,18 @@ Future<void> _openNotes(
   await store.tags.setTags(open, <String>['mechanica', 'tentamen']);
   tester.view.physicalSize = window;
   tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(() {
+    tester.view.reset();
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+  });
   await tester.pumpWidget(
     RepaintBoundary(
       key: windowKey,
       child: ProviderScope(
         overrides: [
           storeProvider.overrideWith((ref) async => store),
+          readingProvider.overrideWithValue(reading),
           preferencesProvider.overrideWith(
             (ref) async => Preferences.inMemory(<String, Object?>{
               'tabs': <Object?>[
@@ -608,7 +632,9 @@ Future<void> _openNotes(
           ),
           agentLauncherProvider.overrideWithValue(FakeAgents().launcher),
         ],
-        child: const ShellApp(home: HomeShell()),
+        child: ShellApp(
+          home: reading ? const ReadingShell() : const HomeShell(),
+        ),
       ),
     ),
   );

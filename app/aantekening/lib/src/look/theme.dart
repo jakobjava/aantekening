@@ -18,7 +18,8 @@ abstract final class AppTheme {
   /// which nothing to touch is smaller than [Sizes.touch].
   /// For a window in which where one is has the colour [here].
   static ThemeData desk({Color here = Palette.blue}) => build(here: here);
-  static ThemeData phone() => build(touched: true);
+  static ThemeData phone({Color here = Palette.blue}) =>
+      build(touched: true, here: here);
 
   /// What is pressed or typed in, and what is small.
   static const OutlinedBorder soft = RoundedRectangleBorder(

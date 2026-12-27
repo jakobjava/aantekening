@@ -19,8 +19,9 @@ app: ADRs [68](docs/adr/0068-a-look-with-depth-and-movement.md),
 [74](docs/adr/0074-graph-and-settings-beside-the-page.md),
 [75](docs/adr/0075-one-ladder-of-shadows.md),
 [76](docs/adr/0076-the-chat-alone-in-a-tab.md),
-[77](docs/adr/0077-several-chats-at-work-at-once.md) and
-[78](docs/adr/0078-what-is-in-hand-has-a-strip-of-its-own.md) hold for that.
+[77](docs/adr/0077-several-chats-at-work-at-once.md),
+[78](docs/adr/0078-what-is-in-hand-has-a-strip-of-its-own.md) and
+[79](docs/adr/0079-the-phone-has-the-one-layer-too.md) hold for that.
 
 ## Before you change something
 

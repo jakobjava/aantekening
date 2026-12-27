@@ -11,8 +11,6 @@ import 'library_contents.dart';
 
 /// What a row of the contents is.
 enum LibraryRowKind {
-  notebook,
-
   /// A section of the notebook shown.
   section,
 
@@ -60,7 +58,7 @@ class LibraryRow {
   /// nothing to show.
   final bool? unfolded;
 
-  /// The notebook, section, page or file it is.
+  /// The section, page or file it is.
   final TreeNode? node;
 
   /// The chat it is.
@@ -71,7 +69,6 @@ class LibraryRow {
 
   /// What it is, for its icon; null for a head over a run of rows.
   Thing? get thing => switch (kind) {
-    LibraryRowKind.notebook => Thing.notebook,
     LibraryRowKind.section => Thing.section,
     LibraryRowKind.heading => null,
     LibraryRowKind.page => Thing.page,
@@ -91,28 +88,6 @@ String shortDay(DateTime date, {required DateTime now}) {
   final dayMonth = '${date.day} ${months[date.month - 1].substring(0, 3)}';
   return date.year == now.year ? dayMonth : '$dayMonth ${date.year}';
 }
-
-/// The rows of every notebook, and the chats that touched none.
-List<LibraryRow> shelfRows(ShelfContents shelf, {required DateTime now}) =>
-    <LibraryRow>[
-      for (final (:notebook, :counts) in shelf.notebooks)
-        LibraryRow(
-          kind: LibraryRowKind.notebook,
-          key: notebook.id,
-          title: notebook.title,
-          detail: counts.words,
-          node: notebook,
-        ),
-      if (shelf.looseChats.isNotEmpty) ...<LibraryRow>[
-        const LibraryRow(
-          kind: LibraryRowKind.heading,
-          key: 'loose chats',
-          title: 'Chats with no notebook',
-        ),
-        for (final chat in shelf.looseChats)
-          _chatRow(ChatWork(chat), key: chat.id, depth: 0, now: now),
-      ],
-    ];
 
 /// The rows of [contents]: its sections — those in [unfolded] with their pages,
 /// files, chats and sections beneath — and the chats about the whole of it.
