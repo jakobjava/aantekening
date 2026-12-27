@@ -11,6 +11,8 @@ import '../look/motion.dart';
 import '../look/palette.dart';
 import '../look/size_reporter.dart';
 import 'bar_choices.dart';
+import 'board.dart';
+import 'board_view.dart';
 import 'key_tips.dart';
 import 'keys_view.dart';
 import 'layer.dart';
@@ -202,7 +204,7 @@ class _LayerFrameState extends ConsumerState<LayerFrame>
         children: <Widget>[
           widget.child,
           // A press on the page takes the layer away, and does nothing more.
-          if (place != null)
+          if (place != null && !place.leavesPage)
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: _layer.close,
@@ -420,6 +422,7 @@ class _Layer extends StatelessWidget {
                 valueListenable: tips,
                 builder: (context, tips, _) => _foot(tips),
               ),
+              BoardPlace(:final board) => _foot(board().tips),
               _ => _foot(const <String>['h j k l  go', 'Enter  opens']),
             },
         ],
@@ -431,6 +434,7 @@ class _Layer extends StatelessWidget {
     const padding = EdgeInsets.fromLTRB(14, 4, 14, 10);
     final shown = switch (place) {
       KeysPlace() => KeysView(place),
+      BoardPlace() => BoardView(place),
       ViewPlace(:final builder) => builder(place),
       _ => const SizedBox.shrink(),
     };

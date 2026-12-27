@@ -13,8 +13,9 @@ How it looks is ahead of grondwet, whose next version is to be written from this
 app: ADRs [68](docs/adr/0068-a-look-with-depth-and-movement.md),
 [69](docs/adr/0069-source-sans-and-a-page-says-what-it-is-set-in.md),
 [70](docs/adr/0070-one-layer-from-space.md),
-[71](docs/adr/0071-clean-greys-strong-colours-and-a-page-that-is-a-sheet.md) and
-[72](docs/adr/0072-what-one-looks-for-is-shown-as-it-looks.md) hold for that.
+[71](docs/adr/0071-clean-greys-strong-colours-and-a-page-that-is-a-sheet.md),
+[72](docs/adr/0072-what-one-looks-for-is-shown-as-it-looks.md) and
+[73](docs/adr/0073-boards-of-samples-and-sliders.md) hold for that.
 
 ## Before you change something
 

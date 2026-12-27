@@ -78,7 +78,8 @@ three of them. Dependencies point in one direction only.
   the keys that run them and those of typing in a field, `modes/` the modes, their layers of keys and the catching of keys ahead
   of the focus, so none typed fast is lost (ADR 40), `layer/` the one layer that
   Space opens beside the bar, what shows in it, pages as pictures side by side,
-  and where the page goes meanwhile (ADRs 70 and 72), `search/` Find, for pages,
+  boards of samples and sliders, and where the page goes meanwhile (ADRs 70, 72
+  and 73), `search/` Find, for pages,
   sections, files and commands, `shell/` the status line, the picker, the tabs
   and the split window,
   `library/` the library of notes, files and chats in a tab (ADR 63),

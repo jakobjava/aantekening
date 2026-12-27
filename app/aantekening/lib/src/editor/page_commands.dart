@@ -91,25 +91,30 @@ class PageCommands {
   /// among the widths offered.
   void stepInkWidth(int by) {
     final settings = ink;
-    changeInk(
-      settings.copyWith(width: _stepped(inkWidths, settings.width, by)),
-    );
+    changeInk(settings.copyWith(width: stepped(inkWidths, settings.width, by)));
   }
 
-  /// The width [by] steps on from [width] among [widths], or back for a
-  /// negative [by].
-  static double _stepped(List<double> widths, double width, int by) {
-    var at = widths.indexWhere((each) => each >= width);
-    if (at < 0) at = widths.length - 1;
-    return widths[(at + by).clamp(0, widths.length - 1)];
+  /// What is [by] steps on from [value] among [stops], or back for a negative
+  /// [by]: from between two of them, the first step is to one of the two.
+  static double stepped(List<double> stops, double value, int by) {
+    // Kept as a number less exact, it is still at its stop.
+    const near = 0.001;
+    final at = stops.indexWhere((each) => each >= value - near);
+    if (at < 0) return stops.last;
+    final between = stops[at] > value + near;
+    return stops[(at + (between && by > 0 ? by - 1 : by)).clamp(
+      0,
+      stops.length - 1,
+    )];
   }
 
   /// The pen's line drawn the next way of [InkLine.values]: whole, in
   /// dashes, in dots, and whole again.
-  void stepInkLine() {
-    final pen = canvas.penSettings;
-    changeInk(pen.copyWith(line: _next(pen.line)));
-  }
+  void stepInkLine() => drawLineAs(_next(canvas.penSettings.line));
+
+  /// Draws the pen's line as [line].
+  void drawLineAs(InkLine line) =>
+      changeInk(canvas.penSettings.copyWith(line: line));
 
   static InkLine _next(InkLine line) =>
       InkLine.values[(line.index + 1) % InkLine.values.length];
@@ -163,6 +168,20 @@ class PageCommands {
     if (fill != null) changeInk(pen.copyWith(fill: _nextStrength(fill)));
   }
 
+  /// How strong [fill] is, from 0 to 1, to the hundredth: finer than that it is
+  /// only how it is kept.
+  static double strengthOf(int fill) => ((fill >>> 24) / 2.55).round() / 100;
+
+  static int _asStrong(int fill, double strength) =>
+      (fill & 0x00FFFFFF) | ((strength.clamp(0.0, 1.0) * 255).round() << 24);
+
+  /// Fills the shapes the pen draws as strongly as [strength], from 0 to 1.
+  void fillAsStrongAs(double strength) {
+    final pen = canvas.penSettings;
+    final fill = pen.fill;
+    if (fill != null) changeInk(pen.copyWith(fill: _asStrong(fill, strength)));
+  }
+
   // ------------------------------------------------------- the ink picked
 
   /// A stroke of the ink picked, to say how it is drawn now: the pen's
@@ -206,7 +225,7 @@ class PageCommands {
   /// the pen or the highlighter it was drawn with, or thinner for a
   /// negative [by].
   void stepPickedWidth(int by) => canvas.restyleSelection((stroke) {
-    final width = _stepped(
+    final width = stepped(
       stroke.tool == InkTool.highlighter ? highlighterWidths : penWidths,
       stroke.width,
       by,
@@ -214,18 +233,31 @@ class PageCommands {
     return width == stroke.width ? stroke : stroke.restyled(width: width);
   });
 
+  /// Makes the ink picked [width] wide: what was drawn with the pen, or where
+  /// none of it was, what was drawn with the highlighter.
+  void setPickedWidth(double width) {
+    final tool = pickedStroke?.tool;
+    canvas.restyleSelection(
+      (stroke) => stroke.tool != tool || stroke.width == width
+          ? stroke
+          : stroke.restyled(width: width),
+    );
+  }
+
   /// Draws the lines of the ink picked the next way after the first of
   /// them: whole, in dashes, in dots. A highlighter's stays whole.
   void stepPickedLine() {
     final first = pickedStroke;
     if (first == null || first.tool == InkTool.highlighter) return;
-    final line = _next(first.line);
-    canvas.restyleSelection(
-      (stroke) => stroke.tool == InkTool.highlighter || stroke.line == line
-          ? stroke
-          : stroke.restyled(line: line),
-    );
+    drawPickedAs(_next(first.line));
   }
+
+  /// Draws the lines of the ink picked as [line], but for a highlighter's.
+  void drawPickedAs(InkLine line) => canvas.restyleSelection(
+    (stroke) => stroke.tool == InkTool.highlighter || stroke.line == line
+        ? stroke
+        : stroke.restyled(line: line),
+  );
 
   /// Fills what the ink picked goes round with [color] — each stroke that
   /// ends where it began, a shape's outline or a loop drawn by hand — as
@@ -251,12 +283,16 @@ class PageCommands {
   void stepPickedFillStrength() {
     final first = pickedFilled?.fill;
     if (first == null) return;
-    final alpha = _nextStrength(first) & 0xFF000000;
-    canvas.restyleSelection((stroke) {
-      final fill = stroke.fill;
-      if (fill == null) return stroke;
-      final next = (fill & 0x00FFFFFF) | alpha;
-      return next == fill ? stroke : stroke.restyled(fill: next);
-    });
+    fillPickedAsStrongAs(strengthOf(_nextStrength(first)));
   }
+
+  /// Fills what is filled of the ink picked as strongly as [strength], from 0
+  /// to 1.
+  void fillPickedAsStrongAs(double strength) =>
+      canvas.restyleSelection((stroke) {
+        final fill = stroke.fill;
+        if (fill == null) return stroke;
+        final next = _asStrong(fill, strength);
+        return next == fill ? stroke : stroke.restyled(fill: next);
+      });
 }

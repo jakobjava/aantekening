@@ -349,7 +349,7 @@ class _LevelSliderState extends State<LevelSlider> {
             onHorizontalDragUpdate: (details) => _setAt(details.localPosition),
             child: CustomPaint(
               size: Size(widget.width, _height),
-              painter: _LevelPainter(
+              painter: LevelPainter(
                 level: widget.value,
                 empty: tones.line,
                 full: context.here,
@@ -365,14 +365,16 @@ class _LevelSliderState extends State<LevelSlider> {
 }
 
 /// A line 4 thick with a knob of 10 by 18, a little larger with the keyboard
-/// on it.
-class _LevelPainter extends CustomPainter {
-  const _LevelPainter({
+/// on it. As a [wedge] it is as thin as a hair at its start and as thick as
+/// there is room for at its end, for what sets how thick something is.
+class LevelPainter extends CustomPainter {
+  const LevelPainter({
     required this.level,
     required this.empty,
     required this.full,
     required this.knob,
-    required this.focused,
+    this.focused = false,
+    this.wedge = false,
   });
 
   final double level;
@@ -380,6 +382,11 @@ class _LevelPainter extends CustomPainter {
   final Color full;
   final Color knob;
   final bool focused;
+  final bool wedge;
+
+  /// Half as thick as a wedge is at either end.
+  static const double _thin = 0.7;
+  static const double _thick = 7;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -392,26 +399,54 @@ class _LevelPainter extends CustomPainter {
       middle + 2,
       const Radius.circular(2),
     );
-    canvas
-      ..drawRRect(line(size.width), Paint()..color = empty)
-      ..drawRRect(line(x), Paint()..color = full)
-      // Kept within the line's ends.
-      ..drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: Offset(x.clamp(5.0, size.width - 5), middle),
-            width: focused ? 12 : 10,
-            height: focused ? 20 : 18,
-          ),
-          const Radius.circular(4),
+    if (wedge) {
+      final shape = Path()
+        ..moveTo(0, middle - _thin)
+        ..lineTo(size.width - 2, middle - _thick)
+        ..quadraticBezierTo(
+          size.width,
+          middle - _thick,
+          size.width,
+          middle - _thick + 2,
+        )
+        ..lineTo(size.width, middle + _thick - 2)
+        ..quadraticBezierTo(
+          size.width,
+          middle + _thick,
+          size.width - 2,
+          middle + _thick,
+        )
+        ..lineTo(0, middle + _thin)
+        ..close();
+      canvas
+        ..drawPath(shape, Paint()..color = empty)
+        ..save()
+        ..clipRect(Rect.fromLTRB(0, 0, x, size.height))
+        ..drawPath(shape, Paint()..color = full)
+        ..restore();
+    } else {
+      canvas
+        ..drawRRect(line(size.width), Paint()..color = empty)
+        ..drawRRect(line(x), Paint()..color = full);
+    }
+    // Kept within the line's ends.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(x.clamp(5.0, size.width - 5), middle),
+          width: focused ? 12 : 10,
+          height: focused ? 20 : 18,
         ),
-        Paint()..color = knob,
-      );
+        const Radius.circular(4),
+      ),
+      Paint()..color = knob,
+    );
   }
 
   @override
-  bool shouldRepaint(_LevelPainter old) =>
+  bool shouldRepaint(LevelPainter old) =>
       old.level != level ||
+      old.wedge != wedge ||
       old.empty != empty ||
       old.full != full ||
       old.knob != knob ||

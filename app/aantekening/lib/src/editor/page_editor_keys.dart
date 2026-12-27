@@ -4,6 +4,7 @@ part of 'page_editor.dart';
 /// or a right-click — with everything the page can do a key or two away.
 extension _Keys on _PageEditorState {
   PageLayers get _layers => PageLayers(_commands, context, ref);
+  PageBoards get _boards => PageBoards(_commands, context, ref);
 
   /// Takes a key pressed while the page has the keyboard and nothing on it
   /// is typed in: the mode's, if it has one for it. Any other goes on to
@@ -122,7 +123,7 @@ extension _Keys on _PageEditorState {
   /// What every menu opened on the page offers after its own commands —
   /// a text box's, say: formatting the text, and formulas.
   List<KeyAction> _menuExtras() => <KeyAction>[
-    KeyAction('f', 'Text', layer: _layers.text),
+    KeyAction('f', 'Text', run: _boards.openText),
     KeyAction('m', 'Formulas', layer: _layers.math),
   ];
 
@@ -131,7 +132,7 @@ extension _Keys on _PageEditorState {
   KeyAction _inkPickedKey(String key) => KeyAction(
     key,
     'Ink picked: colour, line, fill',
-    layer: _layers.inkPicked,
+    run: _boards.openInkPicked,
     enabled: _controller.selectionHasInk,
   );
 
@@ -352,7 +353,7 @@ extension _Keys on _PageEditorState {
             KeyAction(
               'f',
               'Text',
-              layer: layers.text,
+              run: _boards.openText,
               enabled: _textController.hasTarget,
               icon: LineIcon.text,
               detail: _textController.hasTarget
@@ -362,7 +363,7 @@ extension _Keys on _PageEditorState {
             KeyAction(
               'd',
               'Draw',
-              layer: layers.draw,
+              run: _boards.openDraw,
               icon: LineIcon.draw,
               detail: InkSight(_commands.ink),
             ),
@@ -402,7 +403,7 @@ extension _Keys on _PageEditorState {
             KeyAction(
               'z',
               'View',
-              layer: layers.view,
+              run: _boards.openView,
               icon: LineIcon.view,
               detail: ViewSight(
                 paper: _controller.document.canvas.background.paperColor,
@@ -583,34 +584,16 @@ extension _Keys on _PageEditorState {
 
   /// Draw mode: the tools, the palette's first colours by number, and the
   /// width.
-  KeyLayer _drawKeys() {
-    final draw = _layers.draw();
-    final ink = _commands.ink;
-    final colours = NotePalette.presets.take(9).toList();
-    return KeyLayer('Draw mode', <KeyGroup>[
-      draw.groups.first,
-      KeyGroup(title: 'Ink', <KeyAction>[
-        for (final (index, colour) in colours.indexed)
-          KeyAction(
-            '${index + 1}',
-            colour.name,
-            run: () => _commands.changeInk(
-              _commands.ink.copyWith(color: colour.color),
-            ),
-            checked: ink.color == colour.color,
-          ),
-        ...draw.groups[1].actions,
-      ]),
-      draw.groups[2],
-      KeyGroup(title: 'Modes', <KeyAction>[
-        KeyAction(ModeKey.escape, 'Back to normal', run: _toNormal),
-        KeyAction('v', 'Select', run: () => _selectTool(CanvasTool.lasso)),
-        KeyAction(ModeKey.space, 'Menu', layer: _menu),
-        ..._undoKeys(),
-        KeyAction('?', 'These keys', layer: _drawKeys),
-      ]),
-    ]);
-  }
+  KeyLayer _drawKeys() => KeyLayer('Draw mode', <KeyGroup>[
+    ..._boards.drawKeys(),
+    KeyGroup(title: 'Modes', <KeyAction>[
+      KeyAction(ModeKey.escape, 'Back to normal', run: _toNormal),
+      KeyAction('v', 'Select', run: () => _selectTool(CanvasTool.lasso)),
+      KeyAction(ModeKey.space, 'Menu', layer: _menu),
+      ..._undoKeys(),
+      KeyAction('?', 'These keys', layer: _drawKeys),
+    ]),
+  ]);
 
   // ---------------------------------------------------------- select mode
 

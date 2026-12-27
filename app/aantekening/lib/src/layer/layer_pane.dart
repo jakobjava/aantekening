@@ -299,7 +299,12 @@ class _RenderLevelRow extends RenderBox
     i = 0;
     for (var child = firstChild; child != null; child = childAfter(child)) {
       final width = room * _shares[i++] / shares;
-      child.layout(BoxConstraints.tightFor(width: width, height: tallest));
+      // At least as tall, and no more fixed than that: held to one height, it
+      // would keep it once more came to be in it.
+      child.layout(
+        BoxConstraints(minWidth: width, maxWidth: width, minHeight: tallest),
+        parentUsesSize: true,
+      );
       (child.parentData! as _LevelData).offset = Offset(x, 0);
       x += width + _gap;
     }

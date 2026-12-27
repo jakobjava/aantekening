@@ -35,6 +35,10 @@ abstract class LayerPlace {
   /// it is typed there.
   bool typed(String pressed) => false;
 
+  /// Whether the page beneath takes the pointer as ever, rather than a press on
+  /// it taking the layer away.
+  bool get leavesPage => false;
+
   /// Called as the layer goes with Esc, for what was only being looked at to
   /// be put back.
   void left() {}
@@ -336,11 +340,13 @@ class LayerController extends Notifier<LayerState> {
     try {
       _onTop(action.key, action.run!);
     } finally {
-      if (identical(state.places, places)) _done();
+      if (identical(state.places, places)) done();
     }
   }
 
-  void _done() {
+  /// The layer has done its work: it goes, or if it was opened over a view of its
+  /// own, only what lies on that does.
+  void done() {
     final view = state.places.lastIndexWhere((place) => place is ViewPlace);
     if (view < 0) return close();
     state = LayerState(

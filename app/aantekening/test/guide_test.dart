@@ -3,6 +3,7 @@ import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/sheets_view.dart';
 import 'package:aantekening/src/editor/text/math_templates.dart';
 import 'package:aantekening/src/editor/text/typefaces.dart';
+import 'package:aantekening/src/layer/board_view.dart';
 import 'package:aantekening/src/layer/keys_view.dart';
 import 'package:aantekening/src/layer/layer_path.dart';
 import 'package:aantekening/src/look/chooser.dart';
@@ -26,11 +27,6 @@ CanvasController _canvas(WidgetTester tester) =>
 EditorMode _mode(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(PageEditor)))
         .read(editorModeProvider);
-
-/// The guide's row for [label].
-LayerKey _row(WidgetTester tester, String label) => tester.widget(
-  find.ancestor(of: find.text(label), matching: find.byType(LayerKey)),
-);
 
 /// The guide's title, as it shows it.
 Finder _guideTitled(String title) => find.descendant(
@@ -247,8 +243,8 @@ void main() {
 
     await press(tester, LogicalKeyboardKey.space);
     await typeKeys(tester, 'dc');
-    expect(_guideTitled('Pen'), findsOneWidget);
-    await tester.tap(find.byTooltip('Blue'));
+    expect(_guideTitled('Draw'), findsOneWidget);
+    await tester.tap(boardSample('Blue', row: 'colour'));
     await tester.pumpAndSettle();
     expect(canvas.tool, CanvasTool.pen);
     expect(canvas.penSettings.color, 0xFF1A73E8);
@@ -281,8 +277,8 @@ void main() {
 
     expect(canvas.penSettings.fill, isNull);
     await typeKeys(tester, 'f');
-    expect(_guideTitled('Fill shapes'), findsOneWidget);
-    await tester.tap(find.byTooltip('Green'));
+    expect(_guideTitled('Draw'), findsOneWidget);
+    await tester.tap(boardSample('Green', row: 'fill'));
     await tester.pumpAndSettle();
     expect(canvas.penSettings.fill, 0x8034A853, reason: 'half as strong');
     await typeKeys(tester, 'o');
@@ -292,7 +288,7 @@ void main() {
 
     // A shape dragged out now is dashed and filled.
     await typeKeys(tester, 's');
-    await tester.tap(find.byTooltip('Rectangle'));
+    await tester.tap(boardSample('Rectangle'));
     await tester.pumpAndSettle();
     final gesture = await tester.startGesture(
       const Offset(300, 300),
@@ -317,7 +313,7 @@ void main() {
 
     // No fill takes it away again.
     await typeKeys(tester, 'f');
-    await tester.tap(find.byTooltip('No fill'));
+    await tester.tap(boardSample('No fill'));
     await tester.pumpAndSettle();
     expect(canvas.penSettings.fill, isNull);
   });
@@ -412,13 +408,12 @@ void main() {
     expect(strokes().first.width, 3.5);
 
     await typeKeys(tester, 'f');
-    await tester.tap(find.byTooltip('Yellow'));
+    await tester.tap(boardSample('Yellow', row: 'fill'));
     await tester.pumpAndSettle();
     expect(strokes().first.fill, 0x80FFD60A);
     expect(strokes().last.fill, isNull, reason: 'it goes round nothing');
 
-    await typeKeys(tester, 'sc');
-    await tester.tap(find.byTooltip('Red'));
+    await tester.tap(boardSample('Red', row: 'colour'));
     await tester.pumpAndSettle();
     expect(strokes().every((stroke) => stroke.color == 0xFFD93025), isTrue);
     expect(canvas.selection, <String>{'drawn'}, reason: 'still picked');
@@ -428,6 +423,8 @@ void main() {
     expect(strokes().first.color, 0xFF000000);
 
     // A right-click on it offers the same, in the menu.
+    await press(tester, LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     await rightClick(
       tester,
       tester.getTopLeft(find.byType(InfiniteCanvas)) + const Offset(200, 150),
@@ -595,7 +592,7 @@ void main() {
     final canvas = _canvas(tester);
     await press(tester, LogicalKeyboardKey.space);
     await typeKeys(tester, 'ds');
-    await tester.tap(find.byTooltip('Axes in 3D'));
+    await tester.tap(boardSample('Axes in 3D'));
     await tester.pumpAndSettle();
     expect(canvas.tool, CanvasTool.shape);
     expect(canvas.shapeKind, ShapeKind.axes3d);
@@ -671,7 +668,7 @@ void main() {
     expect(marks().bold, isTrue);
     expect(marks().font, 'IBM Plex Mono');
     // The marks stay offered, for another; Esc is done with them.
-    expect(find.byType(LayerKey), findsWidgets);
+    expect(boardSample('Italic'), findsOneWidget);
     await press(tester, LogicalKeyboardKey.escape);
 
     await choose('default');
@@ -711,12 +708,13 @@ void main() {
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.space);
     await typeKeys(tester, 'f');
-    expect(_row(tester, 'Bold').action.enabled, isTrue);
-    expect(_row(tester, 'Bold').action.checked, isFalse, reason: 'mixed');
+    BoardSample bold() => tester.widget(boardSample('Bold'));
+    expect(bold().sample.enabled, isTrue);
+    expect(bold().sample.checked, isFalse, reason: 'mixed');
 
     await typeKeys(tester, 'b');
     expect(box().blocks.single.runs.every((run) => run.marks.bold), isTrue);
-    expect(_row(tester, 'Bold').action.checked, isTrue, reason: 'it stays');
+    expect(bold().sample.checked, isTrue, reason: 'it stays');
     await press(tester, LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
 

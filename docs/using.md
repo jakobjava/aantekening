@@ -27,6 +27,14 @@ goes back a layer; Esc, or a click on the page, closes it.
 Without knowing a key, **h j k l** or the arrows go to what stands beside, above
 or below, and Enter opens it. **?** names every key, until the menu closes.
 
+**Draw**, **Text** and **View** are boards: everything that can be set, with how
+it is set now, in rows of samples and sliders. A letter goes to its row or does
+what it says, as **Space d c 3** draws in red and **Space f 1** makes a heading,
+and then the board is gone. To look about instead, **j** and **k** go from row
+to row, **,** and **.** set the row less or more, a digit takes that sample, and
+the board stays until Enter or Esc. With the pointer, press a sample or drag a
+slider: that leaves the board open as well.
+
 Formatting a selected text box, rather than typing in it, formats all of it,
 and the marks stay on offer for the next: **Space f b i** is bold and italic. A
 right-click in a text box offers what is to be done there — a word spelled
@@ -369,6 +377,12 @@ pastes as text only, for now.
 
 ## Drawing and shapes
 
+**Space d** has all of it on one board: what is in hand, drawn on a strip of
+paper as it will write, its colour, its width on a slider, its line, the shapes,
+and what they are filled with. Enter draws with it. With a pen in hand the page
+can be drawn on while the board is open, to try a colour or a width; with none,
+a press on the page closes the board.
+
 Hold the pen still for half a second at the end of a stroke, without
 lifting it, and the stroke becomes the shape it was drawn as: a line, an
 arrow, lines joined at corners, a triangle or other outline of straight
@@ -395,14 +409,15 @@ which have ticks and dashes of their own, are always drawn as they are.
 
 **Shapes are filled** with a colour chosen with f in draw mode — outlines,
 and an outline of straight sides a stroke became; not handwriting — and o
-makes the fill light, half or solid. Ink lies over text and pictures, so a
+makes the fill light, half or solid, or anything between on the board's slider.
+Ink lies over text and pictures, so a
 fill that is not solid lets what it is drawn round be read; a solid one
 covers it. A filled shape is picked or erased by pressing anywhere within
 it.
 
 **Ink picked** is drawn another way with s, in normal and select mode, or
-from the menu a right-click on it opens: its colour, its width a step
-thicker or thinner, its line whole, dashed or dotted, and what it is filled
+from the menu a right-click on it opens, on a board like that of Draw: its
+colour, its width, its line whole, dashed or dotted, and what it is filled
 with — any stroke that ends where it began is filled, a loop drawn by hand
 as much as a shape's outline.
 
@@ -420,8 +435,12 @@ dot as thick as the line, the highlighter's nib, the eraser's reach.
 
 ## Colours and fonts
 
-**Inverted**, in the text colour's menu and standing first and tall beside
-the pen's colours, is no colour of its own but the opposite of what is
+**Space f** has the size of the text on a slider, its font, its marks, its two
+colours and what its paragraph is. A code block is **C** there; **k** makes one
+too, as long as it is the first key after Space f.
+
+**Inverted**, half black and half white after the other colours of the text and
+of the pen (**v**), is no colour of its own but the opposite of what is
 beneath: black on the paper, white over a dark picture or highlight, so it
 can be read on either. **Space f f**, the font, sets text in the
 page's own typeface, one the app brings — which looks the same on every

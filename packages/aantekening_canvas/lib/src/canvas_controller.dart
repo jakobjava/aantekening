@@ -1529,6 +1529,8 @@ class CanvasController extends ChangeNotifier {
   }
 
   void _afterHistoryChange() {
+    // What is done after it is a step of its own, held or not.
+    if (_held != null) _held = _Held.nothingYet;
     _activeInkElementId = null;
     _dirty = true;
     _reindex();
@@ -1583,8 +1585,18 @@ class CanvasController extends ChangeNotifier {
   PageDocument _withoutPlaceholders(PageDocument document) =>
       document.withElementsRemoved(placeholders());
 
+  /// Keeps what is done from now until [letGoUndo] as one step of undo: what a
+  /// slider changes on its way is one thing done.
+  void holdUndo() => _held = _Held.nothingYet;
+
+  /// Keeps each thing done as a step of undo again.
+  void letGoUndo() => _held = null;
+  _Held? _held;
+
   /// Keeps [before] as what undo goes back to.
   void _record(PageDocument before) {
+    if (_held == _Held.something) return;
+    if (_held != null) _held = _Held.something;
     _undoStack.add(_withoutPlaceholders(before));
     if (_undoStack.length > undoLimit) _undoStack.removeAt(0);
     _redoStack.clear();
@@ -1614,6 +1626,9 @@ class CanvasController extends ChangeNotifier {
     }
   }
 }
+
+/// Whether anything has been done since undo was held.
+enum _Held { nothingYet, something }
 
 /// A shape being drawn: as it was when the pointer took hold of it, by
 /// which handle, and where the pointer was then.

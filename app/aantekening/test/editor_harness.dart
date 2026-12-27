@@ -11,6 +11,7 @@ import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/system_clipboard.dart';
 import 'package:aantekening/src/editor/text/text_box_controller.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
+import 'package:aantekening/src/layer/board_view.dart';
 import 'package:aantekening/src/layer/layer_frame.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
@@ -23,6 +24,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+
+/// The sample [label] on the board that is open, of its row [row] if there are
+/// more of that name.
+Finder boardSample(String label, {String? row}) => find.descendant(
+  of: find.byWidgetPredicate(
+    (widget) => widget is BoardLine && (row == null || widget.row.id == row),
+  ),
+  matching: find.byWidgetPredicate(
+    (widget) => widget is BoardSample && widget.sample.label == label,
+  ),
+);
 
 /// Makes an in-memory store holding one empty page before each test, and
 /// closes it after; [use] is told of each store and page as it is made. The

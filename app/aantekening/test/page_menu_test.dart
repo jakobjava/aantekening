@@ -556,7 +556,7 @@ void main() {
     );
     await tester.tap(menuItem('Text'));
     await tester.pumpAndSettle();
-    await tester.tap(menuItem('Bold'));
+    await tester.tap(boardSample('Bold'));
     await tester.pumpAndSettle();
 
     expect(blocksOf(tester).single.runs.single.marks.bold, isTrue);

@@ -139,15 +139,15 @@ void main() {
         find.descendant(of: find.byType(LayerPath), matching: find.text(name));
     await _press(tester, <LogicalKeyboardKey>[
       LogicalKeyboardKey.space,
-      LogicalKeyboardKey.keyD,
-      LogicalKeyboardKey.keyC,
+      LogicalKeyboardKey.keyM,
+      LogicalKeyboardKey.keyF,
     ]);
-    for (final name in <String>['Space', 'Draw', 'Pen']) {
+    for (final name in <String>['Space', 'Formulas', 'Fraction']) {
       expect(onWay(name), findsOneWidget, reason: name);
     }
-    await tester.tap(onWay('Draw'));
+    await tester.tap(onWay('Formulas'));
     await tester.pumpAndSettle();
-    expect(container.read(layerProvider).places.last.title, 'Draw');
+    expect(container.read(layerProvider).places.last.title, 'Formulas');
     await _press(tester, <LogicalKeyboardKey>[
       LogicalKeyboardKey.backspace,
       LogicalKeyboardKey.backspace,

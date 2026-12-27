@@ -597,6 +597,33 @@ void main() {
       );
     });
 
+    test('what is done while undo is held is one step of it', () {
+      final controller = CanvasController(document: PageDocument.empty(id: 'p'))
+        ..addElement(_text('a'));
+      addTearDown(controller.dispose);
+
+      controller
+        ..holdUndo()
+        ..addElement(_text('b'))
+        ..addElement(_text('c'))
+        ..letGoUndo()
+        ..addElement(_text('d'))
+        ..undo();
+      expect(controller.document.elements, hasLength(3));
+      controller.undo();
+      expect(controller.document.elements.single.id, 'a');
+      controller.redo();
+      expect(controller.document.elements, hasLength(3));
+
+      // Held, and nothing done: no step at all.
+      controller
+        ..undo()
+        ..holdUndo()
+        ..letGoUndo()
+        ..undo();
+      expect(controller.document.elements, isEmpty);
+    });
+
     test('undo restores the selection to what still exists', () {
       final controller = CanvasController()..addElement(_text('a'));
       controller

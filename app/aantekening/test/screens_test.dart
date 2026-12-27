@@ -39,15 +39,17 @@ import 'shell_harness.dart';
 ///   AANTEKENING_SCREENS=1 flutter test test/screens_test.dart
 ///
 /// writes them to `build/screens`, one PNG for each window and pane;
-/// `AANTEKENING_SCREENS=picker` takes only the panes whose names hold it,
-/// and `AANTEKENING_SCREENS_SCALE=2` draws them twice as large, to see
+/// `AANTEKENING_SCREENS=picker` takes only the panes whose names hold it, or
+/// with commas between them one of a few, and `AANTEKENING_SCREENS_SCALE=2` draws them twice as large, to see
 /// whether things are centred and lined up.
 void main() {
-  final asked = Platform.environment['AANTEKENING_SCREENS'];
-  if (asked == null) {
+  final asks = Platform.environment['AANTEKENING_SCREENS']?.split(',');
+  if (asks == null) {
     test('pictures of the window, when asked', () {}, skip: 'not asked');
     return;
   }
+  bool asked(String name) =>
+      asks.any((each) => each == '1' || name.contains(each));
   const windows = <String, Size>{
     'wide': Size(1500, 950),
     'phone': Size(420, 900),
@@ -79,7 +81,7 @@ void main() {
     ('notes-missing', const NotesFolderMissing('/media/usb/Notes')),
     ('notes-in-use', const NotesInUse()),
   ]) {
-    if (asked != '1' && !name.contains(asked)) continue;
+    if (!asked(name)) continue;
     testWidgets('wide $name', (tester) async {
       tester.view.physicalSize = windows['wide']!;
       tester.view.devicePixelRatio = 1;
@@ -109,7 +111,7 @@ void main() {
   }
 
   // A page of every kind of thing, to see each drawn.
-  if (asked == '1' || 'wide a-rich-page'.contains(asked)) {
+  if (asked('wide a-rich-page')) {
     testWidgets('wide a-rich-page', (tester) async {
       await openLongLibrary(
         tester,
@@ -132,7 +134,7 @@ void main() {
     ('search', <String>['Search']),
   ]) {
     final whole = 'reading $name';
-    if (asked != '1' && !whole.contains(asked)) continue;
+    if (!asked(whole)) continue;
     testWidgets(whole, (tester) async {
       await openLongLibrary(
         tester,
@@ -157,7 +159,7 @@ void main() {
 
   // What is opened from a menu or done on the page, one after the other.
   for (final MapEntry(key: name, value: act) in _acts.entries) {
-    if (asked != '1' && !name.contains(asked)) continue;
+    if (!asked(name)) continue;
     testWidgets('act $name', (tester) async {
       await openLongLibrary(
         tester,
@@ -183,7 +185,7 @@ void main() {
     for (final MapEntry(key: place, value: keys) in _places.entries) {
       final name =
           'layer ${side.name}-${gives.name} ${place.replaceAll(' ', '-')}';
-      if (asked != '1' && !name.contains(asked)) continue;
+      if (!asked(name)) continue;
       testWidgets(name, (tester) async {
         const window = Size(1440, 860);
         await _openNotes(tester, store, window, side: side, gives: gives);
@@ -208,35 +210,40 @@ void main() {
   }
 
   // With the keys named, and in a window with little room.
-  for (final (name, window, side, tips) in <(String, Size, BarSide, bool)>[
-    ('layer tips top', const Size(1440, 860), BarSide.top, true),
-    ('layer tips left', const Size(1440, 860), BarSide.left, true),
-    ('layer small top', const Size(820, 620), BarSide.top, false),
-    ('layer small left', const Size(820, 620), BarSide.left, false),
+  for (final (kind, window, tips) in <(String, Size, bool)>[
+    ('tips', const Size(1440, 860), true),
+    ('small', const Size(820, 620), false),
   ]) {
-    if (asked != '1' && !name.contains(asked)) continue;
-    testWidgets(name, (tester) async {
-      await _openNotes(
-        tester,
-        store,
-        window,
-        side: side,
-        gives: PageGives.moves,
-      );
-      await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pumpAndSettle();
-      if (tips) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '?');
-        await tester.pumpAndSettle();
+    for (final side in <BarSide>[BarSide.top, BarSide.left]) {
+      for (final place in <String>['menu', 'draw', 'text', 'view']) {
+        final name = 'layer $kind ${side.name} $place';
+        if (!asked(name)) continue;
+        testWidgets(name, (tester) async {
+          await _openNotes(
+            tester,
+            store,
+            window,
+            side: side,
+            gives: PageGives.moves,
+          );
+          for (final key in _places[place]!) {
+            await tester.sendKeyEvent(key);
+            await tester.pumpAndSettle();
+          }
+          if (tips) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '?');
+            await tester.pumpAndSettle();
+          }
+          await _drawn(tester);
+          await _picture(tester, p.join(out.path, '$name.png'));
+        }, variant: platformFor(window));
       }
-      await _drawn(tester);
-      await _picture(tester, p.join(out.path, '$name.png'));
-    }, variant: platformFor(window));
+    }
   }
 
   for (final MapEntry(key: windowName, value: window) in windows.entries) {
     for (final MapEntry(key: pane, value: keys) in panes.entries) {
-      if (asked != '1' && !pane.contains(asked)) continue;
+      if (!asked(pane)) continue;
       final name = '$windowName ${pane.replaceAll(' ', '-')}';
       testWidgets(name, (tester) async {
         await openLongLibrary(tester, store, window);
@@ -265,6 +272,49 @@ const Map<String, List<LogicalKeyboardKey>> _places =
         LogicalKeyboardKey.space,
         LogicalKeyboardKey.keyD,
         LogicalKeyboardKey.keyC,
+      ],
+      'marker': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.keyD,
+        LogicalKeyboardKey.keyH,
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyD,
+      ],
+      'eraser': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.keyD,
+        LogicalKeyboardKey.keyE,
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyD,
+      ],
+      'lasso': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.keyD,
+        LogicalKeyboardKey.keyL,
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyD,
+      ],
+      'fill': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.keyD,
+        LogicalKeyboardKey.keyS,
+        LogicalKeyboardKey.digit4,
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyD,
+        LogicalKeyboardKey.keyF,
+        LogicalKeyboardKey.period,
+        LogicalKeyboardKey.period,
+        LogicalKeyboardKey.period,
+      ],
+      'text': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.keyJ,
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyF,
+      ],
+      'view': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyZ,
+      ],
+      'ink picked': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.keyV,
+        LogicalKeyboardKey.keyA,
+        LogicalKeyboardKey.keyS,
       ],
       'recent': <LogicalKeyboardKey>[
         LogicalKeyboardKey.space,
