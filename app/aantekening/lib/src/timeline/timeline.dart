@@ -1,6 +1,6 @@
-/// The pages of the notes with where each is and its tags, which the
-/// library's history is made from (ADR 63), the tag it is narrowed to,
-/// and the headings it is set under: the days, weeks and months.
+/// The pages of the notes with where each is and its tags, which what was done
+/// lately is made from, and the headings that is set under: the days, weeks and
+/// months.
 library;
 
 import 'package:aantekening_core/aantekening_core.dart';
@@ -10,20 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../look/dates.dart';
 import '../providers.dart';
-
-/// The tag the timeline shows the pages of, or null for every page; kept
-/// for the session, so the timeline opens again as it was left.
-class TimelineTag extends Notifier<String?> {
-  @override
-  String? build() => null;
-
-  // ignore: use_setters_to_change_properties
-  void show(String? tag) => state = tag;
-}
-
-final timelineTagProvider = NotifierProvider<TimelineTag, String?>(
-  TimelineTag.new,
-);
 
 /// A page in the timeline: the page, where it is, and its tags.
 @immutable

@@ -1,139 +1,55 @@
-import 'dart:io';
-
+import 'package:aantekening/src/chat/chat.dart';
 import 'package:aantekening/src/editor/sheets_view.dart';
 import 'package:aantekening/src/files/bin_view.dart';
 import 'package:aantekening/src/layer/film.dart';
 import 'package:aantekening/src/layer/layer.dart';
 import 'package:aantekening/src/layer/layer_pane.dart';
-import 'package:aantekening/src/preferences.dart';
+import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/search/find_view.dart';
 import 'package:aantekening/src/search/page_strip.dart';
 import 'package:aantekening/src/search/search_session.dart';
-import 'package:aantekening/src/shell/home_shell.dart';
 import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening/src/shell/tabs_view.dart';
+import 'package:aantekening/src/timeline/history_rows.dart';
 import 'package:aantekening/src/timeline/month_grid.dart';
 import 'package:aantekening/src/timeline/recent_view.dart';
+import 'package:aantekening/src/timeline/tags_dialog.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_harness.dart' show press, typeKeys, typeKeysAtOnce;
-import 'shell_harness.dart' show ShellApp;
+import 'small_library.dart';
 
 /// The views of the layer that show pages drawn small: Tabs, Recent, the Bin,
 /// Sheets and Find. In each the page follows the cursor, Enter stays there and
 /// Esc puts back what there was.
 void main() {
+  late SmallLibrary library;
   late AantekeningStore store;
-  late Directory assets;
-  late DateTime today;
-  late DateTime written;
   late Map<String, PageRef> pages;
-  late Map<String, String> notebooks;
 
   setUp(() async {
-    assets = Directory.systemTemp.createTempSync('aantekening_views_');
-    final now = DateTime.now();
-    today = DateTime(now.year, now.month, now.day);
-    written = now;
-    store = AantekeningStore.inMemory(
-      assetDirectory: assets,
-      clock: () => written,
-    );
-    pages = <String, PageRef>{};
-    notebooks = <String, String>{};
-    var minute = 0;
-    // Each title, the days ago it was written, and what is on it.
-    for (final (section, title, ago, text) in <(String, String, int, String)>[
-      ('Optics', 'Light', 40, 'waves and rays'),
-      ('Optics', 'Mirrors', 1, 'the angle of incidence'),
-      ('Optics', 'Lenses', 0, 'the angle through a lens'),
-      ('Bread', 'Sourdough', 0, 'flour and water'),
-    ]) {
-      written = DateTime(today.year, today.month, today.day - ago, 0, ++minute);
-      final id = notebooks[section] ??= await () async {
-        final notebook = await store.library.createNotebook(
-          title: section == 'Bread' ? 'Kitchen' : 'Physics',
-        );
-        final made = await store.library.createSection(
-          notebookId: notebook.id,
-          title: section,
-        );
-        return made.id;
-      }();
-      final page = await store.pages.createPage(sectionId: id, title: title);
-      await store.pages.saveDocument(
-        page.id,
-        PageDocument.empty(id: page.id).withElementAdded(
-          TextElement(
-            id: 'text',
-            frame: const Frame(x: 40, y: 200, width: 300, height: 40),
-            createdAt: 0,
-            updatedAt: 0,
-            blocks: <TextBlock>[TextBlock.plain(text)],
-          ),
-        ),
-      );
-      pages[title] = page;
-    }
-    written = now;
+    library = await SmallLibrary.made();
+    store = library.store;
+    pages = library.pages;
   });
-
-  tearDown(() async {
-    await store.close();
-    if (assets.existsSync()) assets.deleteSync(recursive: true);
-  });
+  tearDown(() => library.gone());
 
   /// The window, a tab on each of [tabs], the first showing.
   Future<ProviderContainer> open(
     WidgetTester tester, {
     List<String> tabs = const <String>['Light'],
     Map<String, Object?> settings = const <String, Object?>{},
-  }) async {
-    tester.view.physicalSize = const Size(1440, 860);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final library = <String, Section>{
-      for (final id in notebooks.values)
-        id: (await store.library.findSection(id))!,
-    };
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          storeProvider.overrideWith((ref) async => store),
-          preferencesProvider.overrideWith(
-            (ref) async => Preferences.inMemory(<String, Object?>{
-              'tabs': <Object?>[
-                for (final title in tabs)
-                  <String, Object?>{
-                    'notebook': library[pages[title]!.sectionId]!.notebookId,
-                    'section': pages[title]!.sectionId,
-                    'page': pages[title]!.id,
-                  },
-              ],
-              ...settings,
-            }),
-          ),
-        ],
-        child: const ShellApp(home: HomeShell()),
-      ),
-    );
-    await tester.pumpAndSettle();
-    return ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
-  }
+  }) => library.open(tester, tabs: tabs, settings: settings);
 
-  String showing(ProviderContainer container) => pages.entries
-      .firstWhere(
-        (page) => page.value.id == container.read(selectedPageProvider),
-        orElse: () => MapEntry<String, PageRef>('', pages.values.first),
-      )
-      .key;
+  String showing(ProviderContainer container) => library.showing(container);
 
   /// What the cards show, in their order.
   List<String> cards(WidgetTester tester) => <String>[
@@ -284,6 +200,124 @@ void main() {
       await key(tester, LogicalKeyboardKey.enter);
       expect(find.byType(RecentView), findsNothing);
       expect(showing(container), 'Mirrors');
+    });
+  });
+
+  group('Recent, narrowed and in full', () {
+    testWidgets('] and [ go along the tags, each showing the pages that have '
+        'it', (tester) async {
+      await store.tags.setTags(pages['Lenses']!.id, <String>['exam']);
+      await store.tags.setTags(pages['Mirrors']!.id, <String>['exam', 'lab']);
+      await open(tester);
+      await space(tester, 'o');
+      expect(cards(tester), hasLength(4));
+      await typeKeys(tester, ']');
+      expect(cards(tester), <String>['Lenses', 'Mirrors']);
+      await typeKeys(tester, ']');
+      expect(cards(tester), <String>['Mirrors']);
+      await typeKeys(tester, '[[');
+      expect(cards(tester), hasLength(4), reason: 'every page again');
+
+      await tester.tap(find.widgetWithText(TagChip, '#lab'));
+      await tester.pumpAndSettle();
+      expect(cards(tester), <String>['Mirrors']);
+      expect(find.byType(RecentView), findsOneWidget, reason: 'still there');
+
+      // The tag itself, renamed wherever it is.
+      await typeKeys(tester, 'R');
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(PanelDialog),
+          matching: find.byType(TextField),
+        ),
+        'practical',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(await store.tags.tagsOf(pages['Mirrors']!.id), <String>[
+        'exam',
+        'practical',
+      ]);
+      expect(cards(tester), <String>['Mirrors']);
+
+      // And taken off every page it is on.
+      await tester.tap(
+        find.widgetWithText(TagChip, '#practical'),
+        buttons: kSecondaryButton,
+      );
+      await tester.pumpAndSettle();
+      await typeKeys(tester, 'X');
+      await tester.tap(find.widgetWithText(FilledButton, 'Take it off'));
+      await tester.pumpAndSettle();
+      expect(await store.tags.tagsOf(pages['Mirrors']!.id), <String>['exam']);
+      expect(cards(tester), hasLength(4), reason: 'every page again');
+    });
+
+    testWidgets('# tags the page the cursor is on', (tester) async {
+      final container = await open(tester);
+      await space(tester, 'oh');
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit3, character: '#');
+      await tester.pumpAndSettle();
+      expect(find.byType(TagsDialog), findsOneWidget);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(TagsDialog),
+          matching: find.byType(TextField),
+        ),
+        'exam',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await key(tester, LogicalKeyboardKey.escape);
+      expect(await store.tags.tagsOf(pages['Mirrors']!.id), <String>['exam']);
+      expect(find.byType(RecentView), findsOneWidget);
+      expect(showing(container), 'Mirrors');
+    });
+
+    testWidgets('a turn further it has all that happened, a chat too, which '
+        'Enter opens', (tester) async {
+      await store.chats.saveChat(
+        ChatRef(
+          id: 'c1',
+          agent: 'claudeCode',
+          title: 'Why is the image upside down?',
+          createdAt: DateTime.now().millisecondsSinceEpoch,
+          updatedAt: DateTime.now().millisecondsSinceEpoch,
+        ),
+        const <Object?>[],
+      );
+      await store.pages.deletePage(pages['Sourdough']!.id);
+      final container = await open(tester);
+      await space(tester, 'o');
+      await key(tester, LogicalKeyboardKey.tab);
+      await key(tester, LogicalKeyboardKey.tab);
+
+      final rows = tester.widget<HistoryRows>(find.byType(HistoryRows));
+      List<String> said(String day) => <String>[
+        for (final part in rows.parts)
+          if (part.heading == day)
+            for (final line in part.shown) '${line.title}: ${line.label}',
+      ];
+      expect(
+        said('Today'),
+        containsAll(<String>[
+          'Why is the image upside down?: chat Claude Code',
+          'Lenses: new page',
+          'Sourdough: binned',
+        ]),
+      );
+      expect(said('Yesterday'), <String>['Mirrors: new page']);
+
+      // From the page open, the last of all: the page follows here too.
+      expect(showing(container), 'Light');
+      await typeKeys(tester, 'h');
+      expect(showing(container), 'Mirrors');
+
+      await tester.tap(find.text('Why is the image upside down?'));
+      await tester.pumpAndSettle();
+      expect(find.byType(RecentView), findsNothing);
+      expect(container.read(tabsProvider).shows(SidePane.chat), isTrue);
+      expect(container.read(chatProvider).id, 'c1');
     });
   });
 
@@ -446,7 +480,10 @@ void main() {
         findsOneWidget,
       );
       await key(tester, LogicalKeyboardKey.enter);
-      expect(container.read(selectedSectionProvider), notebooks['Bread']);
+      expect(
+        container.read(selectedSectionProvider),
+        library.sections['Bread']!.id,
+      );
 
       await typeKeysAtOnce(tester, '/new tab');
       await press(tester, LogicalKeyboardKey.enter);

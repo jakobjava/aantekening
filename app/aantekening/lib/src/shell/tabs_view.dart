@@ -9,8 +9,8 @@ import '../layer/film.dart';
 import '../layer/key_tips.dart';
 import '../layer/layer.dart';
 import '../layer/page_look.dart';
+import '../look/line_icon.dart';
 import '../look/palette.dart';
-import '../look/thing_icons.dart';
 import '../modes/mode_keys.dart';
 import '../providers.dart';
 import 'here_colour.dart';
@@ -184,7 +184,7 @@ class _TabsViewState extends ConsumerState<TabsView> with FilmCursor<TabsView> {
     final id = '${tab.id}';
     final title = ref.watch(tabTitleProvider(tab));
     final section = tab.sectionId;
-    final note = tab.chat || tab.library || section == null
+    final note = tab.pane != null || section == null
         ? ''
         : ref.watch(sectionProvider(section)).value?.title ?? '';
     void enter() {
@@ -193,18 +193,14 @@ class _TabsViewState extends ConsumerState<TabsView> with FilmCursor<TabsView> {
     }
 
     final said = '$number$note${split ? '  ·  in view' : ''}';
-    if (tab.chat || tab.library) {
+    if (tab.pane case final pane?) {
       return FilmCard(
         id: id,
         title: title,
         note: said,
         starts: id == start,
         onEnter: enter,
-        picture: FilmSign(
-          tab.chat
-              ? const ThingIcon(Thing.chat, colour: Palette.blue)
-              : const ThingIcon(Thing.notebook),
-        ),
+        picture: FilmSign(LineIconView(paneIcon(pane), colour: Palette.quiet)),
       );
     }
     return FilmCard.page(

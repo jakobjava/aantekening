@@ -1,20 +1,28 @@
-/// What a tab is called, and the window after the one showing.
+/// What a tab is called, and its sign; and the window after the one showing.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/chat.dart';
+import '../look/line_icon.dart';
 import '../providers.dart';
 import 'library_menu.dart' show pageTitleOrPlaceholder;
 import 'tabs.dart';
+
+/// The sign of [pane], where a page would be drawn small.
+LineIcon paneIcon(SidePane pane) => switch (pane) {
+  SidePane.chat => LineIcon.chat,
+  SidePane.graph => LineIcon.graph,
+  SidePane.settings => LineIcon.settings,
+};
 
 /// What [tab] is called: what is open in it.
 final tabTitleProvider = Provider.autoDispose.family<String, NoteTab>((
   ref,
   tab,
 ) {
-  if (tab.library) return 'Library';
-  if (tab.chat) {
+  if (tab.pane case final pane?) {
+    if (pane != SidePane.chat) return pane.label;
     // Named as the chat is, once it has been asked something.
     final chat = ref.watch(chatProvider.select((chat) => chat.title));
     return chat == null || chat.isEmpty ? 'Chat' : 'Chat: $chat';
@@ -41,7 +49,7 @@ final tabTitleProvider = Provider.autoDispose.family<String, NoteTab>((
 /// what is open is still being read, for the window to keep its name.
 final windowTitleProvider = Provider.autoDispose<String?>((ref) {
   final tab = ref.watch(tabsProvider.select((tabs) => tabs.current));
-  if (!tab.hasChoice && !tab.chat && !tab.library) return 'aantekening';
+  if (!tab.hasChoice && tab.pane == null) return 'aantekening';
   final open = ref.watch(tabTitleProvider(tab));
   return open.isEmpty ? null : '$open – aantekening';
 });

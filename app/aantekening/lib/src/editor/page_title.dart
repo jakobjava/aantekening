@@ -12,8 +12,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../chat/chat.dart';
 import '../chat/kept_chats.dart';
+import '../chat/open_chat.dart';
 import '../command_menu.dart';
 import '../look/date_time_dialogs.dart';
 import '../look/dates.dart';
@@ -22,7 +22,6 @@ import '../look/tones.dart';
 import '../providers.dart';
 import '../shell/here_colour.dart';
 import '../shell/library_actions.dart';
-import '../shell/tabs.dart';
 import '../timeline/tags_dialog.dart';
 import '../timeline/timeline.dart';
 import 'text/text_styles.dart';
@@ -426,10 +425,10 @@ extension on _PageTitleState {
     await showCommandMenu(context, <List<MenuCommand>>[
       <MenuCommand>[
         for (final chat in chats)
-          MenuCommand(chat.title, () {
-            unawaited(ref.read(chatProvider.notifier).openChat(chat.id));
-            ref.read(tabsProvider.notifier).showChat();
-          }),
+          MenuCommand(
+            chat.title,
+            () => unawaited(openKeptChat(context, chat.id)),
+          ),
       ],
     ]);
   }

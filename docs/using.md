@@ -89,48 +89,49 @@ type-and-select tool is in hand.
 There are several ways to a page, each for its own need: **/** finds it by a
 few letters of its name or by words in it; **Space p**, the picker, goes to
 another in a place you know; **Space t** has those open in tabs and **Space o**
-those written on lately, as pictures; and **Space l**, the library, is to look
-round all of it — pages, files and chats. In all but the library the page shown
-follows the cursor: **Enter** stays there, **Esc** goes back to where you were.
+those written on lately, as pictures; and **Space g**, the graph, has all of them
+at once. In each the page shown follows the cursor: **Enter** stays there,
+**Esc** goes back to where you were.
 
-**Space p** (Ctrl+Shift+E) opens the **picker** where the menu is: the
-notebooks, the sections of the one the cursor is on and the pages of the
+**Space p** (Ctrl+Shift+E, or Ctrl+Shift+B) opens the **picker** where the menu
+is: the notebooks, the sections of the one the cursor is on and the pages of the
 section, in three columns, as a file manager has them, or as one tree where
-there is no room for three. It opens on the page open, and the page beside it
-is the one the cursor is on: Enter stays there, Esc goes back to where you
-were. j and k (or the arrows) move up and down a column, h and l go between
-columns, gg and G to the first and the last, z folds away the subsections or
-subpages beneath a row or unfolds them, and Enter goes into a notebook or a
-section. A click on a section shows its subsections, and
-another folds them away. t opens the page in a new tab, v in the split
-beside the page showing and s beneath it, as the library's do. In a column, n makes a
-new notebook, section or page, N a subsection or a subpage, r renames, dd
-deletes, u puts back what was deleted last, x, yy and p cut, copy and paste, and Space (or a right-click) shows
-everything else that can be done to the row. J and K move a notebook,
+there is no room for three. It opens on the page open, and the page beside it is
+the one the cursor is on: Enter stays there, Esc goes back to where you were. j
+and k (or the arrows) move up and down a column, h and l go between columns, gg
+and G to the first and the last, z folds away the subsections or subpages
+beneath a row or unfolds them, and Enter goes into a notebook or a section. A
+click on a section shows its subsections, and another folds them away. t opens
+the page in a new tab, v in the split beside the page showing and s beneath it.
+A section's files follow its pages. In a column, n makes a new notebook, section
+or page, N a subsection or a subpage, r renames, dd deletes, u puts back what
+was deleted last, x, yy and p cut, copy and paste, and Space (or a right-click)
+shows everything else that can be done to the row. J and K move a notebook,
 section or page down and up, as dragging it above or below another with the
 mouse or a pen does. A page dragged onto a section moves there, with its
-subpages, and a tab that has it open finds it there; held a moment over
-another notebook, the page shows that notebook's sections to be dropped into,
-and over a folded section, its subsections. **O** orders the notebooks, the sections or the pages:
-by when they were made, when they last changed or by name, either way round
-— or as you arranged them; moving one in a list ordered otherwise keeps the list as it
-is shown, as arranged from then on. b opens the bin, Tab gives way to
-the **library** and ? names every key. The picker
-goes once a page is picked; a new page opens with the caret in its title.
-A title too long for one line goes on over more, pushing the date down.
-In the chat, the picker's key (Ctrl+Shift+E) lists the chats kept instead.
+subpages, and a tab that has it open finds it there; held a moment over another
+notebook, the page shows that notebook's sections to be dropped into, and over a
+folded section, its subsections. **O** orders the notebooks, the sections or the
+pages: by when they were made, when they last changed or by name, either way
+round — or as you arranged them; moving one in a list ordered otherwise keeps
+the list as it is shown, as arranged from then on. **c** has the chats with
+agents that read, made or changed the page, or something in the section or the
+notebook, a key each. b opens the bin and ? names every key. The picker goes
+once a page is picked; a new page opens with the caret in its title. A title too
+long for one line goes on over more, pushing the date down. In the chat, the
+picker's key (Ctrl+Shift+E) lists the chats kept instead.
 
 **/** (Ctrl+F, Ctrl+P) opens **Find**, a line to type in with what it finds
 beneath: the pages first, those named so and those with the words in them, each
 with a strip cut out of the page where the words are; then notebooks and
-sections, files, and commands. The page the cursor is on shows at once, the
-words marked in it. The arrows, Tab, or Ctrl+N and Ctrl+P go up and down; Enter
-goes there and keeps the words marked, **n** and **N** then going to the next
-and the previous page found until Esc on the page forgets them; Ctrl+Enter opens
-it in a new tab. Esc goes back to where you were. A file opens in the program
-for it. With nothing typed yet there are the pages you were on last, side by
-side: the arrows go along them. Typed first, **>** looks for commands alone;
-Ctrl+Shift+P opens Find with it there.
+sections, files, chats, and commands. The page the cursor is on shows at once,
+the words marked in it. The arrows, Tab, or Ctrl+N and Ctrl+P go up and down;
+Enter goes there and keeps the words marked, **n** and **N** then going to the
+next and the previous page found until Esc on the page forgets them; Ctrl+Enter
+opens it in a new tab. Esc goes back to where you were. A file opens in the
+program for it, and a chat beside the page. With nothing typed yet there are the
+pages you were on last, side by side: the arrows go along them. Typed first,
+**>** looks for commands alone; Ctrl+Shift+P opens Find with it there.
 
 **Space t** shows the **tabs** as pictures side by side. h and l go along them,
 and a digit goes straight to one; x closes the tab, u opens the last one closed
@@ -143,57 +144,52 @@ line under it in the colour of their notebook, by the date beneath their titles.
 h, j, k and l go from day to day, J and K from month to month, 0 to today, and
 the pages of the day stand beside. Enter opens the page of a day, or goes in
 among its pages where there are several, and Backspace out again to the days.
+Tab once more turns to the **history**: all that happened to the notes, day by
+day — pages made, at the date beneath their titles, and edited; files put in and
+given new versions; chats; what an agent made or changed in them, in yellow, to
+be looked at; and what went into the bin, in red. Enter opens what a line is
+about: what an agent changed, not its chat, which is **c**; the bin, for what is
+in it.
+
+Along the top of all three are the tags, each with how many pages have it. **]**
+and **[**, or a click, go from one to the next, to see only its pages, and **All**
+shows everything again. **#** changes the tags of the page the cursor is on. **R**
+renames the tag chosen on every page that has it, joining it to another of that
+name, and **X** takes it off every page; a right-click on a tag offers either.
 
 **Space b** opens the **bin**: what was deleted, the last first, and where it
 was. Enter, or u, puts it back; x deletes it for good and e empties the bin,
 both once you have said so. What is in it stays until then.
 
-### The library
+### Beside the page
 
-**Space l** (Ctrl+Shift+B) turns the tab into the **library**, open where
-its page is (ADR 63): a look round the notes, files and chats together,
-worked as vim's directory buffer is, and left as soon as something is
-opened from it.
+What is worked with for longer than a moment stands beside the page, in a window
+of its own: the **graph** with **Space g** (Ctrl+Shift+G), the **settings** with
+**Space ,** (Ctrl+,) and the [chat with an agent](#your-notes-and-an-ai) with
+**Space c** (Ctrl+J). It has the keys as it opens. **Esc** gives them to the page
+and leaves it standing, the same key as before takes them back, and pressed there
+closes it, as the cross at its head does. Alt+H and Alt+L go between the two, and
+a click does. One takes the place of another. In the graph and the settings
+**q** closes them too, Space, **/** and **:** do what they do on the page, and
+**?** names the keys.
 
-On the left are the **contents**: the notebook, then its sections, each with
-how many pages lie in it and in the sections in it — or files and chats, where
-it has no pages. A line runs down beside what a section holds. **l** unfolds a
-section, **h** folds it, **j** and **k** go down and up, **gg** and **G** to
-the first and the last. **H** and **L** (or [ and ]) go to the notebook before
-and after, as does a click in the line of notebooks above the contents; **-**
-goes up to all of them, where Enter goes into one. An unfolded section lists
-its pages, its files, the chats that worked in it — those that read, made or
-changed something there — with what each did: *read 2 · changed 1* — and the
-sections in it; folded, all of that is put away. Chats that touched the
-notebook but none of its sections come last; above the notebooks, the chats
-that touched none. **c** on a page shows the chats about it beneath it.
+**The graph** has every notebook, section and page as a dot in the colour of its
+notebook, joined to what it lies in. h, j, k and l, or the arrows, go to the
+nearest that way, and the page beside it follows: Enter stays there and goes to
+the page, Esc goes back to the one you came from. On a notebook or a section,
+Enter goes into it, all of it in view. **+** and **-** (or `.` and `,`) go nearer
+and further, **0** shows all of it. A click on a dot opens its page; scrolling
+zooms, dragging the ground moves it, and a dot dragged pulls what hangs from it
+along.
 
-**Enter**, or **o**, opens what the cursor is on in the tab, which shows it from then
-on — a page; a file in the program for it; a chat in the chat, beside the
-page. **v** opens a page in the split beside, the library staying, **s**
-beneath it, and **t** in a new tab; **a** goes on with a chat in its
-agent's own app. **Esc** (or Ctrl+O) gives the tab its page back.
+**The settings** have a list of pages, and rows on each. j and k go along the
+pages and l into one; there they go from row to row, and h goes back to the list.
+On a row **,** and **.** take the choice before and after, a digit that one, and
+Enter the next, or does what the row is for; **x** takes away what can be taken
+away, a word or a dictionary. **J** and **K** go to the next page from wherever
+you are. What is set shows at once on the page beside them.
 
-What the cursor is on is changed with the picker's keys. **n** makes
-another of its kind — a notebook among the notebooks, a section beside
-the section, a page in the section of the page, file or chat — and **N**
-one beneath it, a subsection or a subpage. **r** renames, **dd** deletes and **u**
-puts back what was deleted last, **x**, **yy** and **p** cut, copy and paste, **J** and **K** move it down and up
-among its own, **O** chooses how its list is ordered, and **z** folds or
-unfolds it, as **h** and **l** do. Space, or a right-click, shows the rest
-that can be done to it; b opens the bin.
-
-**/** narrows the contents and the recent list to what has the words
-typed, in its name or, for pages, files and chats, its text — the
-sections holding it unfold; Enter or Esc goes back to the list, the words
-kept, and Esc once more lets them go.
-**f**, or a click along the top, narrows them to pages, files or chats, or
-shows everything. **Tab** (or `}`) goes from the contents to the recent list, to
-the **graph** of everything and round again, Shift+Tab (or `{`) back; Ctrl+Shift+G opens the library on
-the graph. A line along the foot says what the cursor is on and its keys,
-and ? shows them all.
-
-### Tags and the recent list
+### Tags
 
 A page can be given **tags** — *exam*, *lab*, *homework* — a word or a few
 each, beside its date rather than in its text. Click **+ Tag** after the
@@ -211,20 +207,7 @@ case, so *Exam* where *exam* is a tag already is *exam*. They are kept in
 the page's file, and go wherever it goes: to other computers, into
 exports, to a copy of the page.
 
-The library's **history**, beside the contents, is what happened in every
-notebook, whichever is open, the latest first, under Today, Yesterday, the days
-of the week before, then each month: pages made (at the date beneath their titles) and
-edited, files put in and given new versions, chats talked in, what an
-agent made or changed in them — in yellow, to be looked at — and what
-went into the bin, in red. Each line says what happened, to what, its
-tags, where it is, and when. Along its top are the tags, each with how
-many pages have it: click one, or, the keys in the history, step to it
-with h and l, to see only its pages; **All** shows everything again, and it opens again on the tag it was left on. Enter opens what the
-line is about — what an agent changed, not its chat; the bin, for what
-is in it — # changes a page's tags and Space shows what else can be done
-to it. **R** renames the tag shown on every page that has it, joining it
-to another of that name, and **X** takes it off every page; a
-right-click on a tag does either.
+The tags stand along the top of **Recent** (Space o), to see the pages of one.
 
 Keys count however fast they are typed: those that come while the menu, the
 picker, Find or a new text box is still on its way are kept for it, not
@@ -245,12 +228,11 @@ and undone from either.
 
 ### Moving and sizing what floats
 
-What floats over the page — the cheat sheet, the page drawn small, the plotter,
-the settings — is moved by dragging its top edge or its head, and sized by
-dragging any edge or corner. Each opens again where it was left; a double-click
-on its top edge puts it back, and **Settings → Layout → Panes** puts back any or
-all of them. The menu and all that opens from it do not float: they are beside
-the bar.
+What floats over the page — the cheat sheet, the page drawn small, the plotter —
+is moved by dragging its top edge or its head, and sized by dragging any edge or
+corner. Each opens again where it was left; a double-click on its top edge puts
+it back, and **Settings → Appearance** puts back any or all of them. The menu
+and all that opens from it do not float: they are beside the bar.
 
 ### Typing in a field
 
@@ -263,7 +245,7 @@ everything, Ctrl+U underlines, Ctrl+E is code.
 
 ### The look
 
-Why the app looks as it does is in ADRs 68 to 71. Its keys are those of every
+Why the app looks as it does is in ADRs 68 to 74. Its keys are those of every
 app of its maker, written down once for all of them in
 [grondwet](https://github.com/jakobjava/grondwet) (ADR 66); the look is to
 follow there. The app is dark grey, and the page a white sheet that lies over
@@ -466,9 +448,10 @@ which **?** lists.
 | Ctrl+N, F2 | New page, rename the page |
 | Ctrl+T / Ctrl+W / Ctrl+Shift+T | New tab / close the tab / reopen the tab closed last |
 | Ctrl+Tab, Alt+1–9 | Next tab, show a tab |
-| Ctrl+Shift+E | The picker (in the chat, the chats kept) |
-| Ctrl+Shift+B / Ctrl+Shift+G / Ctrl+Shift+O | The library / on its graph / the pages written on lately |
-| Ctrl+, | Settings |
+| Ctrl+Shift+E, Ctrl+Shift+B | The picker (in the chat, the chats kept) |
+| Ctrl+Shift+O | The pages written on lately |
+| Ctrl+Shift+G | The graph, beside the page; again from the graph, closed |
+| Ctrl+, | The settings, likewise |
 | Ctrl+J | The chat with an agent, beside the page; again from the chat, closed |
 | Ctrl+Shift+A | Show what agents changed on the page, or not |
 | Space, Ctrl+Space | The menu |

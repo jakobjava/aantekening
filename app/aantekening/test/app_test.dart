@@ -5,7 +5,7 @@ import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/page_title.dart';
 import 'package:aantekening/src/editor/text/block_paragraph.dart';
 import 'package:aantekening/src/files/bin_view.dart';
-import 'package:aantekening/src/graph/graph_panel.dart';
+import 'package:aantekening/src/graph/graph_pane.dart';
 import 'package:aantekening/src/graph/note_graph.dart';
 import 'package:aantekening/src/layer/keys_view.dart';
 import 'package:aantekening/src/layer/layer_pane.dart';
@@ -622,9 +622,9 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pumpAndSettle();
 
-      expect(find.byType(GraphPanel), findsOneWidget);
+      expect(find.byType(GraphPane), findsOneWidget);
       final container = ProviderScope.containerOf(
-        tester.element(find.byType(GraphPanel)),
+        tester.element(find.byType(GraphPane)),
       );
       expect(
         container.read(noteGraphProvider).value!.nodes.map((n) => n.label),
@@ -1158,46 +1158,47 @@ void main() {
       expect(optics(), before);
     });
 
-    testWidgets('a section of the picker looks as it does in the library', (
-      tester,
-    ) async {
-      final notebook = await store.library.createNotebook(title: 'Physics');
-      final sky = await store.library.createSection(
-        notebookId: notebook.id,
-        title: 'Sky',
-      );
-      final sun = await store.library.createSection(
-        notebookId: notebook.id,
-        parentId: sky.id,
-        title: 'Sun',
-      );
-      await store.pages.createPage(sectionId: sun.id, title: 'Fusion');
-      useSurface(tester, wideWindow);
-      await tester.pumpWidget(shellWith(store));
-      await tester.pumpAndSettle();
-      await showPanes(tester);
-      await tester.tap(inPanes(find.text('Physics')));
-      await tester.pumpAndSettle();
-      TreeRow rowOf(String name) => tester.widget<TreeRow>(
-        find.ancestor(
-          of: inPanes(find.text(name)),
-          matching: find.byType(TreeRow),
-        ),
-      );
-      // A chevron in place of the icon, and a line down beside what is in it.
-      expect(rowOf('Sky').unfolded, isTrue);
-      expect(rowOf('Sun').level, rowOf('Sky').level + 1);
-      double left(String name) =>
-          tester.getTopLeft(inPanes(find.text(name))).dx;
-      expect(left('Sun') - left('Sky'), Sizes.indent);
-      expect(
-        find.descendant(
-          of: find.byWidget(rowOf('Sky')),
-          matching: find.byType(ThingIcon),
-        ),
-        findsNothing,
-      );
-    });
+    testWidgets(
+      'a section in a section is set in beneath it, with a line beside',
+      (tester) async {
+        final notebook = await store.library.createNotebook(title: 'Physics');
+        final sky = await store.library.createSection(
+          notebookId: notebook.id,
+          title: 'Sky',
+        );
+        final sun = await store.library.createSection(
+          notebookId: notebook.id,
+          parentId: sky.id,
+          title: 'Sun',
+        );
+        await store.pages.createPage(sectionId: sun.id, title: 'Fusion');
+        useSurface(tester, wideWindow);
+        await tester.pumpWidget(shellWith(store));
+        await tester.pumpAndSettle();
+        await showPanes(tester);
+        await tester.tap(inPanes(find.text('Physics')));
+        await tester.pumpAndSettle();
+        TreeRow rowOf(String name) => tester.widget<TreeRow>(
+          find.ancestor(
+            of: inPanes(find.text(name)),
+            matching: find.byType(TreeRow),
+          ),
+        );
+        // A chevron in place of the icon, and a line down beside what is in it.
+        expect(rowOf('Sky').unfolded, isTrue);
+        expect(rowOf('Sun').level, rowOf('Sky').level + 1);
+        double left(String name) =>
+            tester.getTopLeft(inPanes(find.text(name))).dx;
+        expect(left('Sun') - left('Sky'), Sizes.indent);
+        expect(
+          find.descendant(
+            of: find.byWidget(rowOf('Sky')),
+            matching: find.byType(ThingIcon),
+          ),
+          findsNothing,
+        );
+      },
+    );
 
     testWidgets('a click on the name of a section unfolds it, and folds the '
         'one picked', (tester) async {

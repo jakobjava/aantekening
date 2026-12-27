@@ -13,7 +13,6 @@ import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/settings/files_settings.dart';
-import 'package:aantekening/src/settings/settings_view.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_interchange/aantekening_interchange.dart';
 import 'package:aantekening_store/aantekening_store.dart';
@@ -24,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'editor_harness.dart';
+import 'setting_rows.dart';
 
 void main() {
   group('attached files', () {
@@ -512,7 +512,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.desk(),
-          home: const Scaffold(body: SettingsView(initial: SettingsPage.files)),
+          home: const Scaffold(body: SettingRows(FilesSettings())),
         ),
       ),
     );

@@ -21,6 +21,7 @@ import '../look/thing_icons.dart';
 import '../providers.dart';
 import '../shell/library_menu.dart' show pageTitleOrPlaceholder;
 import '../shell/recent_pages.dart';
+import '../shell/tab_picture.dart';
 import '../shell/tabs.dart';
 import '../timeline/timeline.dart';
 
@@ -105,8 +106,7 @@ class WhereSight extends ConsumerWidget {
 class PagesSight extends StatelessWidget {
   const PagesSight(this.pages, {super.key});
 
-  /// Each by its id, null for one with nothing on it.
-  final List<String?> pages;
+  final List<Widget> pages;
 
   static const int _most = 3;
 
@@ -115,11 +115,7 @@ class PagesSight extends StatelessWidget {
     children: <Widget>[
       for (var i = 0; i < _most; i++) ...<Widget>[
         if (i > 0) const SizedBox(width: 5),
-        Expanded(
-          child: i < pages.length
-              ? PagePicture(pages[i])
-              : const SizedBox.shrink(),
-        ),
+        Expanded(child: i < pages.length ? pages[i] : const SizedBox.shrink()),
       ],
     ],
   );
@@ -158,8 +154,9 @@ class RecentSight extends ConsumerWidget {
   const RecentSight({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => PagesSight(<String>[
-    for (final entry in ref.watch(latelyProvider).take(3)) entry.page.id,
+  Widget build(BuildContext context, WidgetRef ref) => PagesSight(<Widget>[
+    for (final entry in ref.watch(latelyProvider).take(3))
+      PagePicture(entry.page.id),
   ]);
 }
 
@@ -171,8 +168,8 @@ class TabsSight extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tabs = ref.watch(tabsProvider);
     final from = math.max(0, math.min(tabs.active, tabs.tabs.length - 3));
-    return PagesSight(<String?>[
-      for (final tab in tabs.tabs.skip(from).take(3)) tab.pageId,
+    return PagesSight(<Widget>[
+      for (final tab in tabs.tabs.skip(from).take(3)) TabPicture(tab),
     ]);
   }
 }

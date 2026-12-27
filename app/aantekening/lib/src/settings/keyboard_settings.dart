@@ -17,7 +17,7 @@ import '../look/motion.dart';
 import '../look/palette.dart';
 import '../look/panel_dialog.dart';
 import '../look/tones.dart';
-import 'settings_view.dart';
+import 'setting_rows.dart';
 
 /// The keyboard page of the settings.
 class KeyboardSettings extends ConsumerStatefulWidget {
@@ -29,6 +29,13 @@ class KeyboardSettings extends ConsumerStatefulWidget {
 
 class _KeyboardSettingsState extends ConsumerState<KeyboardSettings> {
   String _filter = '';
+  final FocusNode _typing = FocusNode(debugLabel: 'shortcut filter');
+
+  @override
+  void dispose() {
+    _typing.dispose();
+    super.dispose();
+  }
 
   bool _shows(String label, String keys) =>
       _filter.isEmpty ||
@@ -66,9 +73,12 @@ class _KeyboardSettingsState extends ConsumerState<KeyboardSettings> {
           ),
           children: <Widget>[
             // By what it does, or by its keys.
-            SettingBlock(
+            SettingField(
+              id: 'Find a shortcut',
+              focus: _typing,
               child: TypeLine(
                 label: 'Find a shortcut by what it does or its keys',
+                focusNode: _typing,
                 onChanged: (text) => setState(() => _filter = text.trim()),
               ),
             ),
@@ -107,12 +117,14 @@ class _KeyboardSettingsState extends ConsumerState<KeyboardSettings> {
                 'can be learnt once; a command above cannot take them.',
             children: <Widget>[
               for (final key in keys)
-                _Line(
+                ActionRow(
                   label: key.label,
-                  keys: <String>[
+                  said: <String>[
                     if (key.chords.isNotEmpty || key.written != null) key.keys,
                     if (key.typed case final typed?) 'type "$typed"',
                   ].join('   or   '),
+                  action: null,
+                  onPressed: null,
                 ),
             ],
           ),
@@ -140,46 +152,14 @@ class _CommandRow extends StatelessWidget {
   final VoidCallback onReset;
 
   @override
-  Widget build(BuildContext context) => _Line(
+  Widget build(BuildContext context) => ActionRow(
     label: command.label,
-    description: command.description,
-    keys: keys.isEmpty ? '—' : keys,
-    trailing: <Widget>[
-      if (changed) SmallButton('Reset', onPressed: onReset),
-      SmallButton('Change', onPressed: onChange),
-    ],
-  );
-}
-
-/// A line of the list: what a shortcut does, and its keys.
-class _Line extends StatelessWidget {
-  const _Line({
-    required this.label,
-    required this.keys,
-    this.description,
-    this.trailing = const <Widget>[],
-  });
-
-  final String label;
-  final String? description;
-  final String keys;
-  final List<Widget> trailing;
-
-  @override
-  Widget build(BuildContext context) => SettingRow(
-    label: label,
-    description: description,
-    child: Wrap(
-      spacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      alignment: WrapAlignment.end,
-      children: <Widget>[
-        Text(keys, style: Lettering.label(color: Palette.text)),
-        // Before what can be done to them, a little more room.
-        if (trailing.isNotEmpty) const SizedBox(width: 4),
-        ...trailing,
-      ],
-    ),
+    about: command.description,
+    said: keys.isEmpty ? '—' : keys,
+    action: 'Change',
+    onPressed: onChange,
+    onRemove: changed ? onReset : null,
+    removing: 'Reset',
   );
 }
 

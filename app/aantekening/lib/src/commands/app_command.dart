@@ -148,14 +148,10 @@ enum AppCommand {
     CommandGroup.find,
     'The notebooks and their pages, over the page, to go to another; in '
         'the chat, the chats kept',
-    <KeyChord>[KeyChord(LogicalKeyboardKey.keyE, control: true, shift: true)],
-  ),
-  library(
-    'Library',
-    CommandGroup.find,
-    'The notes, files and chats together, in the tab: a notebook as a '
-        'table of contents, and what happened in it recently',
-    <KeyChord>[KeyChord(LogicalKeyboardKey.keyB, control: true, shift: true)],
+    <KeyChord>[
+      KeyChord(LogicalKeyboardKey.keyE, control: true, shift: true),
+      KeyChord(LogicalKeyboardKey.keyB, control: true, shift: true),
+    ],
   ),
   search(
     'Search',
@@ -170,13 +166,14 @@ enum AppCommand {
   graph(
     'Graph',
     CommandGroup.find,
-    'Every notebook, section and page, and how they nest, in the library',
+    'Every notebook, section and page, and how they nest, beside the page',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyG, control: true, shift: true)],
   ),
   timeline(
     'Recent',
     CommandGroup.find,
-    'The pages written on lately, as pictures or by date',
+    'The pages written on lately, as pictures or by date, those of a tag, '
+        'and all that happened to the notes',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyO, control: true, shift: true)],
   ),
   newPage(
@@ -353,9 +350,12 @@ enum AppCommand {
     'Underline words spelled wrongly, or stop',
     <KeyChord>[],
   ),
-  settings('Settings', CommandGroup.app, null, <KeyChord>[
-    KeyChord(LogicalKeyboardKey.comma, control: true),
-  ]),
+  settings(
+    'Settings',
+    CommandGroup.app,
+    'Beside the page, which shows what they change',
+    <KeyChord>[KeyChord(LogicalKeyboardKey.comma, control: true)],
+  ),
   keyboardShortcuts(
     'Keyboard shortcuts',
     CommandGroup.app,

@@ -1,11 +1,12 @@
 /// What a few words find: the pages that have them, the pages, sections and
-/// notebooks named so, files and commands.
+/// notebooks named so, files, chats and commands.
 library;
 
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/kept_chats.dart';
 import '../commands/app_command.dart';
 import '../commands/fuzzy.dart';
 import '../commands/shortcuts.dart';
@@ -76,6 +77,16 @@ class FoundFile extends Found {
   String get id => 'file ${hit.file.id}';
 }
 
+/// A chat with an agent, its title or what was said having the words.
+class FoundChat extends Found {
+  const FoundChat(this.chat);
+
+  final ChatRef chat;
+
+  @override
+  String get id => 'chat ${chat.id}';
+}
+
 /// A command, as it can be run just now.
 class FoundCommand extends Found {
   const FoundCommand(this.command, this.action);
@@ -94,6 +105,7 @@ class Findings {
     this.pages = const <FoundPage>[],
     this.places = const <FoundPlace>[],
     this.files = const <FoundFile>[],
+    this.chats = const <FoundChat>[],
     this.commands = const <FoundCommand>[],
     this.pagesFound = 0,
   });
@@ -101,10 +113,17 @@ class Findings {
   final List<FoundPage> pages;
   final List<FoundPlace> places;
   final List<FoundFile> files;
+  final List<FoundChat> chats;
   final List<FoundCommand> commands;
   final int pagesFound;
 
-  List<Found> get all => <Found>[...pages, ...places, ...files, ...commands];
+  List<Found> get all => <Found>[
+    ...pages,
+    ...places,
+    ...files,
+    ...chats,
+    ...commands,
+  ];
 
   /// How many of each are offered at most; and how many pages lately opened
   /// before anything is typed.
@@ -226,6 +245,13 @@ class Findings {
               _mostOthers,
             ))
           FoundFile(hit),
+      ],
+      chats: <FoundChat>[
+        for (final chat
+            in (ref.watch(chatSearchProvider).value ?? const <ChatRef>[]).take(
+              _mostOthers,
+            ))
+          FoundChat(chat),
       ],
       commands: _commands(ref, words, most: _mostOthers, plainly: true),
     );

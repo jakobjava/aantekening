@@ -21,7 +21,6 @@ import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/palette.dart';
 import '../look/panel.dart';
-import '../look/panel_dialog.dart';
 import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../shell/library_actions.dart';
@@ -30,41 +29,9 @@ import '../shell/tabs.dart';
 import 'chat.dart';
 import 'chat_list.dart';
 import 'chat_markdown.dart';
+import 'open_chat.dart';
 
 part 'chat_turns.dart';
-
-/// Does [leave], which leaves the chat shown — asking first, if the agent
-/// is still at work in it, as leaving stops it.
-Future<void> leavingChat(
-  BuildContext context,
-  ChatState state,
-  Future<void> Function() leave,
-) async {
-  if (state.phase == ChatPhase.working) {
-    final go = await showAppDialog<bool>(
-      context: context,
-      builder: (context) => PanelDialog(
-        title: '${state.agent.label} is still at work',
-        content: const Text(
-          'Leaving this chat stops it, and what it has not finished is '
-          'lost. The chat itself is kept under Chats.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Stay'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Stop it and leave'),
-          ),
-        ],
-      ),
-    );
-    if (go != true || !context.mounted) return;
-  }
-  await leave();
-}
 
 /// Lets the person choose a chat kept, and shows it: the chat's own
 /// picker, as Space p is the page's.
@@ -234,7 +201,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                     const SizedBox(width: 4),
                   ],
                   closeTooltip: 'Close; the chat is kept, and goes on',
-                  onClose: tabs.closeChat,
+                  onClose: () => tabs.closePane(SidePane.chat),
                 ),
                 Expanded(
                   child: _Conversation(

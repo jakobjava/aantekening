@@ -142,24 +142,26 @@ class CommandAction {
 /// The keyboard, Find and the menus all run a command
 /// through here, so it does the same thing however it is started.
 class CommandHandlers {
-  final Map<AppCommand, CommandAction> _actions = <AppCommand, CommandAction>{};
+  /// What each part carries out, those that came last first asked: the page's
+  /// menu goes before the window's.
+  final List<Map<AppCommand, CommandAction>> _registered =
+      <Map<AppCommand, CommandAction>>[];
 
   /// Carries out [actions] from now until the function returned is called.
   VoidCallback register(Map<AppCommand, CommandAction> actions) {
-    _actions.addAll(actions);
-    return () {
-      for (final MapEntry(key: command, value: action) in actions.entries) {
-        if (identical(_actions[command], action)) _actions.remove(command);
-      }
-    };
+    _registered.add(actions);
+    return () => _registered.removeWhere((each) => identical(each, actions));
   }
 
   /// What [command] does, if anything here carries it out.
-  CommandAction? operator [](AppCommand command) => _actions[command];
+  CommandAction? operator [](AppCommand command) => _registered.reversed
+      .map((actions) => actions[command])
+      .nonNulls
+      .firstOrNull;
 
   /// Runs [command] if it can be run, saying whether it was.
   bool run(AppCommand command) {
-    final action = _actions[command];
+    final action = this[command];
     if (action == null || !action.isEnabled) return false;
     action.run();
     return true;

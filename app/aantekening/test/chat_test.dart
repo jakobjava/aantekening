@@ -234,7 +234,7 @@ void main() {
     );
     // Shown beside the chat, which keeps the keys, to go on talking.
     expect(container.read(tabsProvider).notes.pageId, pageId);
-    expect(container.read(tabsProvider).current.chat, isTrue);
+    expect(container.read(tabsProvider).current.pane, SidePane.chat);
 
     // Changed and asked again.
     await tester.tap(inChat(find.text('Change the question')));
@@ -732,7 +732,7 @@ void main() {
 
       final tabs = tabsOf(tester);
       expect(tabs.tabs, hasLength(2));
-      expect(tabs.current.chat, isTrue, reason: 'it has the keys');
+      expect(tabs.current.pane, SidePane.chat, reason: 'it has the keys');
       expect(tabs.besideTab?.pageId, pageId, reason: 'the page beside it');
       expect(tabs.notes.pageId, pageId, reason: 'which the notes are in');
       final chat = tester.getRect(find.byType(ChatPane));
@@ -759,7 +759,7 @@ void main() {
       expect(tabsOf(tester).current.pageId, pageId);
 
       await toggleChat(tester);
-      expect(tabsOf(tester).current.chat, isTrue);
+      expect(tabsOf(tester).current.pane, SidePane.chat);
       await toggleChat(tester);
       expect(find.byType(ChatPane), findsNothing);
       final tabs = tabsOf(tester);
@@ -784,7 +784,11 @@ void main() {
       final tabs = tabsOf(tester);
       expect(tabs.tabs, hasLength(2), reason: 'none opened for it');
       expect(tabs.current.pageId, other.id, reason: 'the page takes the keys');
-      expect(tabs.besideTab?.chat, isTrue, reason: 'the chat still beside');
+      expect(
+        tabs.besideTab?.pane,
+        SidePane.chat,
+        reason: 'the chat still beside',
+      );
     });
 
     testWidgets('the picker’s key opens the chats kept, there', (tester) async {
@@ -808,18 +812,21 @@ void main() {
       );
       container.read(tabsProvider.notifier).close(0);
       await tester.pumpAndSettle();
-      expect(tabsOf(tester).tabs.single.chat, isTrue);
+      expect(tabsOf(tester).tabs.single.pane, SidePane.chat);
       expect(find.byType(PageEditor), findsNothing, reason: 'the chat alone');
       expect(preferences['tabs'], <Object?>[
-        <String, Object?>{'chat': true},
+        <String, Object?>{'pane': 'chat'},
       ]);
 
       await container.read(libraryActionsProvider).openPageId(pageId);
       await tester.pumpAndSettle();
       final tabs = tabsOf(tester);
-      expect(tabs.tabs.map((tab) => tab.chat), <bool>[false, true]);
+      expect(tabs.tabs.map((tab) => tab.pane), <SidePane?>[
+        null,
+        SidePane.chat,
+      ]);
       expect(tabs.current.pageId, pageId);
-      expect(tabs.besideTab?.chat, isTrue);
+      expect(tabs.besideTab?.pane, SidePane.chat);
     });
   });
 

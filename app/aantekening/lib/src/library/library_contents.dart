@@ -1,6 +1,7 @@
-/// What the library lists (ADR 63): a notebook as a table of contents —
-/// its sections, and in each its pages, its files and the chats that
-/// worked there — and what happened in it recently; or all the notebooks.
+/// What is in the notes (ADR 63): a notebook as a table of contents — its
+/// sections, and in each its pages, its files and the chats that worked there —
+/// or all the notebooks, as a phone lists them; and what happened to them
+/// lately, there and in the layer.
 library;
 
 import 'package:aantekening_agent/aantekening_agent.dart';
@@ -60,7 +61,7 @@ class ChatWork {
   }
 }
 
-/// A section of a notebook as the library lists it: how deep it is, and
+/// A section of a notebook as its contents list it: how deep it is, and
 /// what is in it.
 @immutable
 class SectionContents {
@@ -137,7 +138,7 @@ class Counts {
   int get hashCode => Object.hash(pages, files, chats);
 }
 
-/// What happened, as a line of the library's history says it.
+/// What happened, as a line of the history says it.
 enum ActivityKind {
   pageMade('new page'),
   pageEdited('edited'),
@@ -154,7 +155,7 @@ enum ActivityKind {
   final String label;
 }
 
-/// A line of the library's history: something that happened to a page,
+/// A line of the history: something that happened to a page,
 /// a file or a chat in any notebook, when, and where.
 @immutable
 class Activity {
@@ -216,7 +217,7 @@ class Activity {
       : Thing.page;
 }
 
-/// A notebook as the library lists it.
+/// A notebook as its contents list it.
 @immutable
 class NotebookContents {
   const NotebookContents({
@@ -249,7 +250,7 @@ class NotebookContents {
 /// One notebook as the list of all of them shows it.
 typedef NotebookSummary = ({Notebook notebook, Counts counts});
 
-/// All the notebooks, as the library lists them above any one.
+/// All the notebooks, as they are listed above any one.
 @immutable
 class ShelfContents {
   const ShelfContents({required this.notebooks, required this.looseChats});
@@ -260,7 +261,7 @@ class ShelfContents {
   final List<ChatRef> looseChats;
 }
 
-/// A notebook as the library lists it, by its id; null if it is gone.
+/// The contents of a notebook, by its id; null if it is gone.
 final notebookContentsProvider = FutureProvider.autoDispose
     .family<NotebookContents?, String>((ref, notebookId) async {
       ref
@@ -339,7 +340,7 @@ final notebookContentsProvider = FutureProvider.autoDispose
       );
     });
 
-/// All the notebooks as the library lists them, with the chats that
+/// All the notebooks with what each holds, and the chats that
 /// touched none.
 final shelfContentsProvider = FutureProvider.autoDispose<ShelfContents>((
   ref,
@@ -538,30 +539,3 @@ final activityProvider = FutureProvider.autoDispose<List<Activity>>((
 /// How long after a page was made a change to it is an edit of its own in
 /// the history: a minute.
 const int _whileAfter = 60 * 1000;
-
-/// The pages and files whose text holds [query], by id, in [notebookId] or
-/// in every notebook; and the chats whose words do.
-final libraryMatchesProvider = FutureProvider.autoDispose
-    .family<Set<String>, ({String query, String? notebookId})>((
-      ref,
-      wanted,
-    ) async {
-      final query = wanted.query.trim();
-      if (query.isEmpty) return const <String>{};
-      ref
-        ..watch(libraryRevisionProvider)
-        ..watch(chatsRevisionProvider);
-      final store = await ref.watch(storeProvider.future);
-      final pages = await store.search.search(
-        query,
-        limit: 500,
-        notebookId: wanted.notebookId,
-      );
-      final files = await store.files.search(query, limit: 200);
-      final chats = await store.chats.listChats(query: query);
-      return <String>{
-        for (final hit in pages) hit.pageId,
-        for (final hit in files) hit.file.id,
-        for (final chat in chats) chat.id,
-      };
-    });

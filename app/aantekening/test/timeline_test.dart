@@ -1,18 +1,11 @@
 import 'dart:io';
 
 import 'package:aantekening/src/editor/page_title.dart';
-import 'package:aantekening/src/graph/graph_panel.dart';
-import 'package:aantekening/src/library/library_contents.dart';
-import 'package:aantekening/src/library/library_pane.dart';
-import 'package:aantekening/src/library/library_view.dart';
-import 'package:aantekening/src/look/controls.dart';
 import 'package:aantekening/src/look/panel.dart';
-import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
-import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening/src/timeline/tags_dialog.dart';
 import 'package:aantekening/src/timeline/timeline.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
@@ -23,10 +16,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'shell_harness.dart';
-
 void main() {
-  group('the timeline’s headings', () {
+  group('the headings of what was done lately', () {
     final now = DateTime(2026, 12, 4, 15, 30);
 
     test('name the days of the last week, then months', () {
@@ -120,156 +111,6 @@ void main() {
       await tester.pumpAndSettle();
       return pages;
     }
-
-    /// The library, the keys in its list of what was written lately.
-    Future<void> showTimeline(WidgetTester tester) async {
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(HomeShell)),
-      );
-      container.read(libraryTurnProvider.notifier).to(LibraryFocus.recent);
-      container.read(tabsProvider.notifier).showLibrary();
-      await tester.pumpAndSettle();
-    }
-
-    /// The pages made, in the library's history, top to bottom.
-    List<String> listed(WidgetTester tester) => <String>[
-      for (final (heading: _, :entry)
-          in tester.widget<RecentList>(find.byType(RecentList)).lines)
-        if (entry != null && entry.kind == ActivityKind.pageMade) entry.title,
-    ];
-
-    Finder inTimeline(Finder finder) =>
-        find.descendant(of: find.byType(RecentList), matching: finder);
-
-    String openTitle(WidgetTester tester) => tester
-        .widget<EditableText>(
-          find.descendant(
-            of: find.byType(PageTitle),
-            matching: find.byType(EditableText),
-          ),
-        )
-        .controller
-        .text;
-
-    testWidgets('lists every page, the latest first, and opens one', (
-      tester,
-    ) async {
-      await open(tester);
-      await showTimeline(tester);
-
-      expect(find.byType(LibraryPane), findsOneWidget);
-      expect(listed(tester), <String>['Lenses', 'Mirrors', 'Light']);
-      expect(inTimeline(find.text('Today')), findsOneWidget);
-      expect(inTimeline(find.text('Yesterday')), findsOneWidget);
-      expect(inTimeline(find.text('#exam  #lab')), findsWidgets);
-
-      // To the oldest, the page open made, and up from it.
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyG, character: 'G');
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-      expect(find.byType(LibraryPane), findsNothing, reason: 'its page open');
-      expect(openTitle(tester), 'Mirrors');
-    });
-
-    testWidgets('shows the pages of a tag chosen along its top', (
-      tester,
-    ) async {
-      await open(tester);
-      await showTimeline(tester);
-
-      await tester.tap(find.widgetWithText(TagChip, '#lab'));
-      await tester.pumpAndSettle();
-      expect(listed(tester), <String>['Mirrors']);
-
-      // h and l go from tag to tag, every page first.
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
-      await tester.pumpAndSettle();
-      expect(listed(tester), <String>['Lenses', 'Mirrors']);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
-      await tester.pumpAndSettle();
-      expect(listed(tester), hasLength(3));
-
-      // Opened again, it shows the tag it was left on.
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
-      await showTimeline(tester);
-      expect(listed(tester), <String>['Lenses', 'Mirrors']);
-    });
-
-    testWidgets('Tab goes from the graph to the contents, the recent list '
-        'and back', (tester) async {
-      await open(tester);
-      await pressChord(tester, <LogicalKeyboardKey>[
-        LogicalKeyboardKey.controlLeft,
-        LogicalKeyboardKey.shiftLeft,
-        LogicalKeyboardKey.keyG,
-      ]);
-      expect(find.byType(GraphPanel), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      expect(find.byType(GraphPanel), findsNothing);
-      expect(find.byType(RecentList), findsOneWidget, reason: 'beside it');
-      expect(find.widgetWithText(HeadingWords, 'Contents'), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      expect(find.byType(GraphPanel), findsOneWidget);
-    });
-
-    testWidgets('a page is tagged from the timeline, and shows its tags '
-        'beneath its title', (tester) async {
-      final pages = await open(tester);
-      expect(
-        find.descendant(
-          of: find.byType(PageTitle),
-          matching: find.textContaining('#'),
-        ),
-        findsNothing,
-      );
-      await showTimeline(tester);
-      // The cursor is on the page open.
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.digit3, character: '#');
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.pumpAndSettle();
-      expect(find.byType(TagsDialog), findsOneWidget);
-
-      final field = find.descendant(
-        of: find.byType(TagsDialog),
-        matching: find.byType(TextField),
-      );
-      await tester.enterText(field, '#Optik');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-      // An existing tag offered as its first letters are typed, taken with
-      // Tab.
-      await tester.enterText(field, 'la');
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      expect(await store.tags.tagsOf(pages['Light']!.id), <String>[
-        'lab',
-        'Optik',
-      ]);
-
-      await tester.tap(find.byTooltip('Close  (Esc)'));
-      await tester.pumpAndSettle();
-      // Made, and edited since: two lines of it.
-      expect(inTimeline(find.text('#lab  #Optik')), findsNWidgets(2));
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: find.byType(PageTitle),
-          matching: find.text('#lab  #Optik'),
-        ),
-        findsOneWidget,
-      );
-    });
 
     testWidgets('a tag given from the title shows beneath it at once', (
       tester,
@@ -419,32 +260,6 @@ void main() {
         find.descendant(of: find.byType(PageTitle), matching: find.text('+')),
         findsOneWidget,
       );
-    });
-
-    testWidgets('a tag is renamed on every page', (tester) async {
-      final pages = await open(tester);
-      await showTimeline(tester);
-      await tester.tap(find.widgetWithText(TagChip, '#exam'));
-      await tester.pumpAndSettle();
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyR, character: 'R');
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.descendant(
-          of: find.byType(PanelDialog),
-          matching: find.byType(TextField),
-        ),
-        'Tentamen',
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
-      await tester.pumpAndSettle();
-      expect(await store.tags.tagsOf(pages['Mirrors']!.id), <String>[
-        'lab',
-        'Tentamen',
-      ]);
-      expect(listed(tester), <String>['Lenses', 'Mirrors']);
-      expect(find.widgetWithText(TagChip, '#Tentamen'), findsOneWidget);
     });
   });
 }

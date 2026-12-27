@@ -3,7 +3,9 @@
 **Status:** accepted 27 December 2026. Goes on from
 [ADR 70](0070-one-layer-from-space.md): the search, the tabs, what was written
 lately, the bin and the sheets come into the layer. The window of Go to and
-Commands ([ADR 40](0040-modes-a-menu-and-glass.md)) and the search line are gone
+Commands ([ADR 40](0040-modes-a-menu-and-glass.md)) and the search line are
+gone. Recent has the tags and the history as well since
+[ADR 74](0074-graph-and-settings-beside-the-page.md)
 
 ## Context
 

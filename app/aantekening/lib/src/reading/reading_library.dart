@@ -11,9 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../files/section_files.dart';
 import '../library/library_contents.dart';
-import '../library/library_pane.dart' show unfoldedSectionsProvider;
 import '../library/library_rows.dart';
-import '../library/library_view.dart' show LibraryRowView;
+import '../library/library_view.dart';
+import '../library/unfolded.dart';
 import '../look/band.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
@@ -88,12 +88,11 @@ class ReadingNotebookView extends ConsumerWidget {
           : const EmptyMessage('This notebook is no longer there');
     }
     return _Rows(
-      // The notebook's own row is the heading.
       notebookRows(
         shown,
         unfolded: ref.watch(unfoldedSectionsProvider),
         now: DateTime.now(),
-      ).skip(1).toList(),
+      ),
       title: shown.notebook.title,
       aside: shown.counts.words,
     );

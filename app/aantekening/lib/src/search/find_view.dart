@@ -11,6 +11,7 @@ import 'package:aantekening_store/aantekening_store.dart' show SnippetMarkers;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/open_chat.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
 import '../commands/typing_keys.dart';
@@ -22,6 +23,7 @@ import '../layer/key_tips.dart';
 import '../layer/layer.dart';
 import '../layer/layer_pane.dart';
 import '../layer/page_look.dart';
+import '../library/library_rows.dart' show shortDay;
 import '../look/band.dart';
 import '../look/cursor_list.dart';
 import '../look/fields.dart';
@@ -294,6 +296,8 @@ class _FindViewState extends ConsumerState<FindView> {
       // stays, for another.
       case FoundFile(:final hit):
         unawaited(openSectionFile(context, ref, hit.file));
+      case FoundChat(:final chat):
+        _leaveFor(() => unawaited(openKeptChat(context, chat.id)));
       case FoundCommand(:final action):
         if (action.isEnabled) _leaveFor(action.run);
     }
@@ -387,10 +391,11 @@ class _FindViewState extends ConsumerState<FindView> {
 
   List<Widget> _panes() {
     final typed = _searched.trim();
-    final (:pages, :places, :files, :commands) = (
+    final (:pages, :places, :files, :chats, :commands) = (
       pages: _found.pages,
       places: _found.places,
       files: _found.files,
+      chats: _found.chats,
       commands: _found.commands,
     );
     final panes = <Widget>[
@@ -459,6 +464,20 @@ class _FindViewState extends ConsumerState<FindView> {
               onEnter: () => _tapped(file.id),
             ),
         ]),
+      if (chats.isNotEmpty)
+        _rows('Chats', <Widget>[
+          for (final each in chats)
+            _Row(
+              id: each.id,
+              icon: const ThingIcon(Thing.chat),
+              name: each.chat.title,
+              aside: shortDay(
+                DateTime.fromMillisecondsSinceEpoch(each.chat.updatedAt),
+                now: DateTime.now(),
+              ),
+              onEnter: () => _tapped(each.id),
+            ),
+        ]),
       // All of them, by what they belong to; else those named so.
       if (typed == commandSign)
         PaneRows(
@@ -491,9 +510,7 @@ class _FindViewState extends ConsumerState<FindView> {
         LayerPane(
           title: typed.isEmpty ? 'Lately' : 'Nothing found',
           child: NothingHere(
-            typed.isEmpty || searching
-                ? ''
-                : 'No page and no command has these words',
+            typed.isEmpty || searching ? '' : 'Nothing has these words',
           ),
         ),
       ];

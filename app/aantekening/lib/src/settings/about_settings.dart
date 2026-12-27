@@ -4,7 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../look/palette.dart';
-import 'settings_view.dart';
+import 'setting_rows.dart';
 
 /// What the app is made with, and under which licences: a paragraph each.
 List<String> madeWith() => <String>[

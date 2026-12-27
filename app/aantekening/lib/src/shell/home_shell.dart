@@ -17,11 +17,11 @@ import '../commands/shortcuts.dart';
 import '../desktop_window.dart';
 import '../editor/page_editor.dart';
 import '../files/notes_keeper.dart';
+import '../graph/graph_pane.dart';
 import '../layer/bar_choices.dart';
 import '../layer/layer.dart';
 import '../layer/layer_frame.dart';
 import '../layer/page_look.dart';
-import '../library/library_pane.dart';
 import '../look/control_warmup.dart';
 import '../look/controls.dart';
 import '../look/here.dart';
@@ -29,6 +29,7 @@ import '../look/palette.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 import '../providers.dart';
+import '../settings/settings_pane.dart';
 import 'recent_pages.dart';
 import 'status_line.dart';
 import 'tab_titles.dart';
@@ -427,39 +428,26 @@ class _Pane extends ConsumerWidget {
   Widget _shown(BuildContext context, WidgetRef ref) {
     // Only what the editor is given: a search, or another tab changing,
     // builds it no more.
-    final (pageId, active, chat, library) = ref.watch(
+    final (pageId, active, pane) = ref.watch(
       tabsProvider.select((tabs) {
         // Watched until the panes are built again for fewer tabs.
-        if (index >= tabs.tabs.length) return (null, false, false, null);
+        if (index >= tabs.tabs.length) return (null, false, null);
         final tab = tabs.tabs[index];
-        return (
-          tab.pageId,
-          index == tabs.active,
-          tab.chat,
-          tab.library ? tab.id : null,
-        );
+        return (tab.pageId, index == tabs.active, tab.pane);
       }),
     );
     final onPointerDown = active
         ? null
         : (PointerDownEvent _) =>
               ref.read(tabsProvider.notifier).activate(index);
-    // The chat's tab shows the chat where a page would be.
-    if (chat) {
+    if (pane != null) {
       return Listener(
         onPointerDown: onPointerDown,
-        child: ChatPane(active: active),
-      );
-    }
-    // A tab turned into the library shows it, until it is left (ADR 63).
-    if (library != null) {
-      return Listener(
-        onPointerDown: onPointerDown,
-        child: LibraryPane(
-          key: ValueKey<int>(library),
-          tabId: library,
-          active: active,
-        ),
+        child: switch (pane) {
+          SidePane.chat => ChatPane(active: active),
+          SidePane.graph => GraphPane(active: active),
+          SidePane.settings => SettingsPane(active: active),
+        },
       );
     }
     // The same page may be open in both panes, each looking at a part of

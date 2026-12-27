@@ -30,7 +30,7 @@ import '../look/tones.dart';
 import '../preferences.dart';
 import '../providers.dart';
 import '../shell/tabs.dart';
-import 'settings_view.dart';
+import 'setting_rows.dart';
 
 /// The files page of the settings.
 class FilesSettings extends ConsumerWidget {
@@ -67,8 +67,11 @@ class _ChatsSectionState extends ConsumerState<_ChatsSection> {
     },
   );
 
+  final FocusNode _typing = FocusNode(debugLabel: 'terminal');
+
   @override
   void dispose() {
+    _typing.dispose();
     _terminal.dispose();
     super.dispose();
   }
@@ -85,12 +88,14 @@ class _ChatsSectionState extends ConsumerState<_ChatsSection> {
           'named. Name it as it is run, with what comes before the command '
           'it runs — “alacritty -e”.',
       children: <Widget>[
-        SettingRow(
-          label: 'Terminal',
-          child: SizedBox(
-            width: 260,
+        SettingField(
+          id: 'Terminal',
+          focus: _typing,
+          child: SettingLine(
+            label: 'Terminal',
             child: TextField(
               controller: _terminal,
+              focusNode: _typing,
               decoration: InputDecoration(
                 hintText: found == null
                     ? 'None found: name one'
@@ -133,47 +138,47 @@ Future<void> _attempt(
   }
 }
 
-/// A path, selectable, with a button copying it.
-class _Path extends StatelessWidget {
-  const _Path(this.path);
+/// A folder, its path there to be selected, and how it is with it: [bad] if
+/// something is wrong.
+class _Folder extends StatelessWidget {
+  const _Folder(this.path, {required this.said, required this.bad});
 
-  final String path;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: <Widget>[
-      Expanded(child: SelectableText(path)),
-      const SizedBox(width: 12),
-      SmallButton(
-        'Copy',
-        tooltip: 'Copy where the folder is',
-        onPressed: () => Clipboard.setData(ClipboardData(text: path)),
-      ),
-      SmallButton(
-        'Show',
-        tooltip: 'Open the folder in the file manager',
-        onPressed: () => unawaited(launchUrl(Uri.directory(path))),
-      ),
-    ],
-  );
-}
-
-/// Buttons beside each other, under what they are about.
-class _Buttons extends StatelessWidget {
-  const _Buttons(this.buttons);
-
-  final List<Widget> buttons;
+  final String? path;
+  final String said;
+  final bool bad;
 
   @override
   Widget build(BuildContext context) => SettingBlock(
-    child: Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: buttons,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (path case final path?) SelectableText(path),
+        Text(
+          said,
+          style: Lettering.label(
+            color: bad ? Palette.redWords : context.tones.muted,
+          ),
+        ),
+      ],
     ),
   );
 }
+
+/// Copying where the folder [path] is, and opening it in the file manager.
+List<Widget> _folderButtons(String path) => <Widget>[
+  SettingButton(
+    'Copy',
+    id: 'Copy $path',
+    tooltip: 'Copy where the folder is',
+    onPressed: () => unawaited(Clipboard.setData(ClipboardData(text: path))),
+  ),
+  SettingButton(
+    'Show',
+    id: 'Show $path',
+    tooltip: 'Open the folder in the file manager',
+    onPressed: () => unawaited(launchUrl(Uri.directory(path))),
+  ),
+];
 
 class _NotesFolderSection extends ConsumerStatefulWidget {
   const _NotesFolderSection();
@@ -242,7 +247,6 @@ class _NotesFolderSectionState extends ConsumerState<_NotesFolderSection> {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
     final folder = ref.watch(notesFolderProvider).value;
     final status = ref.watch(folderStatusProvider).value;
     final problem = status?.problem;
@@ -261,28 +265,16 @@ class _NotesFolderSectionState extends ConsumerState<_NotesFolderSection> {
           'others. The index that makes searching instant stays on this '
           'computer.',
       children: <Widget>[
-        SettingBlock(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (folder != null) _Path(folder),
-              Text(
-                state,
-                style: Lettering.label(
-                  color: problem == null ? tones.muted : Palette.redWords,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (_canChooseFolders)
-          _Buttons(<Widget>[
-            OutlinedButton(
+        _Folder(folder, said: state, bad: problem != null),
+        SettingButtons(<Widget>[
+          if (folder != null) ..._folderButtons(folder),
+          if (_canChooseFolders)
+            SettingButton(
+              'Keep notes in another folder …',
               onPressed: _moving ? null : _choose,
-              child: const Text('Keep notes in another folder …'),
             ),
-            if (_moving) const Working('moving the notes'),
-          ]),
+          if (_moving) const Working('moving the notes'),
+        ]),
       ],
     );
   }
@@ -293,7 +285,6 @@ class _BackupsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tones = context.tones;
     final settings = ref.watch(backupsProvider);
     final backups = ref.read(backupsProvider.notifier);
     final folder =
@@ -321,66 +312,51 @@ class _BackupsSection extends ConsumerWidget {
           'from the notes — on another drive, ideally. The oldest go once '
           'there are more than you keep.',
       children: <Widget>[
-        SettingRow(
+        ChoiceRow<BackupInterval>(
           label: 'Back up',
-          child: DropDown<BackupInterval>(
-            name: 'Back up',
-            choices: BackupInterval.values,
-            selected: settings.interval,
-            labelOf: (interval) => interval.label,
-            onSelected: backups.setInterval,
-          ),
+          choices: BackupInterval.values,
+          selected: settings.interval,
+          labelOf: (interval) => interval.label,
+          onSelected: backups.setInterval,
         ),
-        SettingRow(
+        ChoiceRow<int>(
           label: 'Keep',
-          child: DropDown<int>(
-            name: 'Backups to keep',
-            choices: BackupSettings.keeps,
-            selected: settings.keep,
-            labelOf: (keep) => '$keep',
-            onSelected: backups.setKeep,
-          ),
+          choices: BackupSettings.keeps,
+          selected: settings.keep,
+          labelOf: (keep) => '$keep',
+          onSelected: backups.setKeep,
         ),
-        SettingBlock(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (folder != null) _Path(folder),
-              Text(
-                settings.problem ??
-                    (last == null
-                        ? 'No backup made yet.'
-                        : 'Last backed up '
-                              '${timeSaid(last.millisecondsSinceEpoch)}.'),
-                style: Lettering.label(
-                  color: settings.problem == null
-                      ? tones.muted
-                      : Palette.redWords,
-                ),
-              ),
-            ],
-          ),
+        _Folder(
+          folder,
+          said:
+              settings.problem ??
+              (last == null
+                  ? 'No backup made yet.'
+                  : 'Last backed up '
+                        '${timeSaid(last.millisecondsSinceEpoch)}.'),
+          bad: settings.problem != null,
         ),
-        _Buttons(<Widget>[
-          OutlinedButton(
+        SettingButtons(<Widget>[
+          SettingButton(
+            'Back up now',
             onPressed: settings.running ? null : () => unawaited(backUp()),
-            child: const Text('Back up now'),
           ),
+          if (folder != null) ..._folderButtons(folder),
           if (_canChooseFolders)
-            OutlinedButton(
+            SettingButton(
+              'Back up to another folder …',
               onPressed: () => unawaited(chooseFolder()),
-              child: const Text('Back up to another folder …'),
             ),
           if (settings.folder != null)
-            SmallButton(
+            SettingButton(
               'Use the app’s own',
               tooltip: 'Back up beside the app again',
               onPressed: () => backups.setFolder(null),
             ),
           if (_canChooseFolders)
-            OutlinedButton(
+            SettingButton(
+              'Restore a backup …',
               onPressed: () => unawaited(_restore(context, ref)),
-              child: const Text('Restore a backup …'),
             ),
           if (settings.running) const Working('backing up'),
         ]),
@@ -433,20 +409,13 @@ class _BinSection extends ConsumerWidget {
             style: Lettering.aside,
           ),
         ),
-        _Buttons(<Widget>[
-          OutlinedButton(
-            // It opens beside the page, which these lie over.
-            onPressed: () {
-              Navigator.of(context).pop();
-              showBin(ref);
-            },
-            child: const Text('Open the bin'),
-          ),
-          OutlinedButton(
+        SettingButtons(<Widget>[
+          SettingButton('Open the bin', onPressed: () => showBin(ref)),
+          SettingButton(
+            'Empty the bin',
             onPressed: entries.isEmpty
                 ? null
                 : () => unawaited(emptyBin(context, ref)),
-            child: const Text('Empty the bin'),
           ),
         ]),
       ],
@@ -466,13 +435,11 @@ class _ImportSection extends ConsumerWidget {
         'open.',
     children: <Widget>[
       for (final importer in importers)
-        SettingRow(
+        ActionRow(
           label: importer.name,
-          description: importer.description,
-          child: OutlinedButton(
-            onPressed: () => unawaited(importNotes(context, importer)),
-            child: const Text('Import …'),
-          ),
+          about: importer.description,
+          action: 'Import …',
+          onPressed: () => unawaited(importNotes(context, importer)),
         ),
     ],
   );
@@ -511,23 +478,26 @@ class _ExportSection extends ConsumerWidget {
           ('This section', section),
           ('This page', page),
         ])
-          SettingRow(
+          SettingLine(
             label: label,
+            atEnd: true,
             child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 6,
+              runSpacing: 6,
               children: <Widget>[
-                OutlinedButton(
+                SettingButton(
+                  'Export …',
+                  id: 'Export $label',
                   onPressed: node == null
                       ? null
                       : () => unawaited(exportNotes(context, ref, node)),
-                  child: const Text('Export …'),
                 ),
-                OutlinedButton(
+                SettingButton(
+                  'Save as PDF …',
+                  id: 'Save $label',
                   onPressed: node == null
                       ? null
                       : () => unawaited(exportPdf(context, node)),
-                  child: const Text('Save as PDF …'),
                 ),
               ],
             ),

@@ -15,9 +15,10 @@ import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/search/find_view.dart';
-import 'package:aantekening/src/settings/settings_view.dart';
+import 'package:aantekening/src/settings/settings_pane.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
 import 'package:aantekening/src/shell/library_menu.dart';
+import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening_agent/aantekening_agent.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
@@ -215,7 +216,14 @@ void main() {
     ('small', const Size(820, 620), false),
   ]) {
     for (final side in <BarSide>[BarSide.top, BarSide.left]) {
-      for (final place in <String>['menu', 'draw', 'text', 'view']) {
+      for (final place in <String>[
+        'menu',
+        'draw',
+        'text',
+        'view',
+        'graph',
+        'settings within',
+      ]) {
         final name = 'layer $kind ${side.name} $place';
         if (!asked(name)) continue;
         testWidgets(name, (tester) async {
@@ -324,6 +332,43 @@ const Map<String, List<LogicalKeyboardKey>> _places =
         LogicalKeyboardKey.space,
         LogicalKeyboardKey.keyO,
         LogicalKeyboardKey.tab,
+      ],
+      'history': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyO,
+        LogicalKeyboardKey.tab,
+        LogicalKeyboardKey.tab,
+      ],
+      'graph': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyG,
+      ],
+      'graph gone': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyG,
+        LogicalKeyboardKey.keyL,
+        LogicalKeyboardKey.keyL,
+        LogicalKeyboardKey.enter,
+      ],
+      'settings': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.comma,
+      ],
+      'settings within': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.comma,
+        LogicalKeyboardKey.keyL,
+        LogicalKeyboardKey.keyJ,
+      ],
+      'settings pen': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.comma,
+        LogicalKeyboardKey.keyJ,
+      ],
+      'menu from the graph': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyG,
+        LogicalKeyboardKey.space,
       ],
       'tabs': <LogicalKeyboardKey>[
         LogicalKeyboardKey.space,
@@ -549,12 +594,17 @@ void _run(WidgetTester tester, AppCommand command) =>
         .read(commandHandlersProvider)
         .run(command);
 
+void _settings(WidgetTester tester, SettingsPage page) {
+  final container = ProviderScope.containerOf(_window(tester));
+  container.read(settingsShownProvider.notifier).show(page);
+  container.read(tabsProvider.notifier).showPane(SidePane.settings);
+}
+
 /// Each thing done in the window for a picture of it.
 final Map<String, Future<void> Function(WidgetTester)> _acts =
     <String, Future<void> Function(WidgetTester)>{
       for (final page in SettingsPage.values)
-        'settings-${page.name}': (tester) async =>
-            unawaited(showSettings(_window(tester), page: page)),
+        'settings-${page.name}': (tester) async => _settings(tester, page),
       'tags': (tester) async => _run(tester, AppCommand.pageTags),
       'latex': (tester) async => _run(tester, AppCommand.insertLatex),
       'bin': (tester) async => _run(tester, AppCommand.bin),
@@ -626,7 +676,7 @@ final Map<String, Future<void> Function(WidgetTester)> _acts =
       'picked': (tester) async => tester.tapAt(const Offset(700, 420)),
       // A drop-down open, of a few and of many.
       'drop-down': (tester) async {
-        unawaited(showSettings(_window(tester), page: SettingsPage.pen));
+        _settings(tester, SettingsPage.pen);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Eraser').first);
       },

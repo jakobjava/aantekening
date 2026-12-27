@@ -81,7 +81,7 @@ extension _Keys on _PickerState {
           enabled: pages,
         ),
         KeyAction('/', 'Find', run: () => showFind(ref)),
-        KeyAction(ModeKey.tab, 'The library', run: _toLibrary),
+        KeyAction('c', 'Its chats', run: () => unawaited(_chats())),
       ]),
       KeyGroup(title: 'Change', <KeyAction>[
         KeyAction('n', 'New ${_newOf(_column)}', run: _create),

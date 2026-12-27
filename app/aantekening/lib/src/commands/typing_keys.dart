@@ -50,6 +50,13 @@ class TypingKeys extends StatelessWidget {
     SingleActivator(LogicalKeyboardKey.keyP, control: true): StepRowIntent(-1),
   };
 
+  /// Whether words are being typed in a field just now.
+  static bool get typing {
+    final at = FocusManager.instance.primaryFocus?.context;
+    return at != null &&
+        Actions.maybeFind<DeleteToNextWordBoundaryIntent>(at) != null;
+  }
+
   /// Whether [chord] is typing's just now rather than a command's: words are
   /// being typed, and there it does something. So Ctrl+W closes a tab, but
   /// never while its words are being typed.

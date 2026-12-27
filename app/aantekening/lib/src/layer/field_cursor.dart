@@ -41,6 +41,9 @@ class FieldCursor extends ChangeNotifier {
   /// The spot it was put on last, whether or not that is there just now.
   String? get putOn => _at;
 
+  /// What the spot it is on says of itself, for the keys that act on it.
+  Object? get about => _spots[at]?.widget.about;
+
   /// Puts it on [id].
   void put(String id) {
     if (_at == id) return;
@@ -189,6 +192,7 @@ class CursorSpot extends StatefulWidget {
     required this.builder,
     this.enabled = true,
     this.starts = false,
+    this.about,
     super.key,
   });
 
@@ -204,6 +208,9 @@ class CursorSpot extends StatefulWidget {
 
   /// Whether the cursor starts there, put nowhere yet.
   final bool starts;
+
+  /// What the keys can do on it besides [onEnter], for what hands them out.
+  final Object? about;
 
   @override
   State<CursorSpot> createState() => _CursorSpotState();

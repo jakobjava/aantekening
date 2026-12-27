@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_harness.dart';
+import 'setting_rows.dart';
 
 void main() {
   testWidgets('the page draws as the pen was set to', (tester) async {
@@ -146,22 +147,16 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.desk(),
-          home: const Scaffold(
-            body: SingleChildScrollView(child: PenSettingsPage()),
-          ),
+          home: const Scaffold(body: SettingRows(PenSettingsPage())),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    // Each drop-down shows only what is chosen, until it is opened.
-    expect(find.text('Medium'), findsNothing);
-    expect(find.text('Scroll'), findsNothing);
     for (final setting in <Finder>[
-      find.text(PenSmoothing.off.label),
       find.text('Medium'),
-      find.text(PenButtonAction.lasso.label),
-      find.text('Scroll'),
+      // Of the second button.
+      find.text('Scroll').last,
       find.text('Hold the pen still to make a shape'),
     ]) {
       await tester.ensureVisible(setting);

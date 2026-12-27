@@ -1,7 +1,8 @@
 # 62. The chat as a pane in the split
 
 **Status:** accepted; revises ADR 58's floating pane; first step of the
-layout ADR 61 left for later
+layout ADR 61 left for later. The graph and the settings stand beside the page
+as the chat does since [ADR 74](0074-graph-and-settings-beside-the-page.md)
 
 ## Context
 

@@ -2,10 +2,12 @@ import 'package:aantekening/src/editor/text/formula_window.dart';
 import 'package:aantekening/src/look/controls.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
-import 'package:aantekening/src/settings/settings_view.dart';
+import 'package:aantekening/src/settings/formula_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'setting_rows.dart';
 
 void main() {
   testWidgets('the formulas settings set how long a source grows before it '
@@ -21,9 +23,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.desk(),
-          home: const Scaffold(
-            body: SettingsView(initial: SettingsPage.formulas),
-          ),
+          home: const Scaffold(body: SettingRows(FormulaSettings())),
         ),
       ),
     );

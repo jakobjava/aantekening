@@ -5,6 +5,7 @@ part of 'page_editor.dart';
 extension _Keys on _PageEditorState {
   PageLayers get _layers => PageLayers(_commands, context, ref);
   PageBoards get _boards => PageBoards(_commands, context, ref);
+  WindowMenu get _window => WindowMenu(ref);
 
   /// Takes a key pressed while the page has the keyboard and nothing on it
   /// is typed in: the mode's, if it has one for it. Any other goes on to
@@ -75,14 +76,14 @@ extension _Keys on _PageEditorState {
 
   /// The keys of a tab with no page open: the menu, and the ways to a page.
   KeyLayer _emptyKeys() {
-    final layers = _layers;
+    final window = _window;
     return KeyLayer.of('No page open', <KeyAction>[
       KeyAction(ModeKey.space, 'Menu', layer: _menu),
-      layers.command('p', AppCommand.notebooks, label: 'Pages'),
-      layers.command('P', AppCommand.goTo, label: 'A page by name …'),
-      layers.command('l', AppCommand.library),
-      layers.command('/', AppCommand.search),
-      layers.command(':', AppCommand.commands, label: 'Commands …'),
+      window.command('p', AppCommand.notebooks, label: 'Pages'),
+      window.command('P', AppCommand.goTo, label: 'A page by name …'),
+      window.command('o', AppCommand.timeline),
+      window.command('/', AppCommand.search),
+      window.command(':', AppCommand.commands, label: 'Commands …'),
       KeyAction('?', 'These keys', layer: _emptyKeys),
     ]);
   }
@@ -174,120 +175,10 @@ extension _Keys on _PageEditorState {
     final background = !some && point != null
         ? _controller.backgroundAt(point)
         : null;
-    final tabs = ref.read(tabsProvider);
-    final before = ref.read(pagesBeforeProvider).firstOrNull;
-    final go = KeyGroup(title: 'Go', cards: true, share: 1.5, <KeyAction>[
-      layers.command(
-        '/',
-        AppCommand.search,
-        icon: LineIcon.find,
-        field: FindView.asks,
-      ),
-      layers.command(
-        'p',
-        AppCommand.notebooks,
-        label: 'Pages',
-        icon: LineIcon.pages,
-        note: const PageCountSight(),
-        detail: const WhereSight(),
-      ),
-      layers.command(
-        'o',
-        AppCommand.timeline,
-        icon: LineIcon.recent,
-        detail: const RecentSight(),
-      ),
-      KeyAction(
-        't',
-        'Tabs',
-        run: () => showTabs(ref),
-        icon: LineIcon.tabs,
-        note: Said('${tabs.tabs.length}'),
-        detail: const TabsSight(),
-      ),
-      KeyAction(
-        ModeKey.space,
-        'The page before',
-        run: before == null
-            ? () {}
-            : () => unawaited(
-                ref.read(libraryActionsProvider).openPageId(before),
-              ),
-        enabled: before != null,
-        icon: LineIcon.before,
-        detail: before == null ? null : PageSight(before),
-      ),
-      layers.command(
-        'P',
-        AppCommand.goTo,
-        label: 'A page by name …',
-        listed: false,
-      ),
-      layers.command(
-        ':',
-        AppCommand.commands,
-        label: 'Commands …',
-        listed: false,
-      ),
-    ]);
-    final beside = KeyGroup(title: 'Beside it', share: 0.72, <KeyAction>[
-      layers.command('g', AppCommand.graph, icon: LineIcon.graph),
-      layers.command(
-        'c',
-        AppCommand.chat,
-        icon: LineIcon.chat,
-        note: Said(ref.read(chatProvider).agent.label),
-      ),
-      KeyAction(
-        'w',
-        'Window',
-        layer: _windowKeys,
-        icon: LineIcon.window,
-        note: Said(tabs.beside == null ? 'one page' : 'two pages'),
-      ),
-    ]);
-    KeyGroup app({required bool page}) =>
-        KeyGroup(title: 'App', share: 0.72, <KeyAction>[
-          KeyAction(
-            'n',
-            'New',
-            layer: _newKeys,
-            icon: LineIcon.add,
-            note: const SectionSight(),
-          ),
-          layers.command(
-            'b',
-            AppCommand.bin,
-            icon: LineIcon.bin,
-            note: const BinSight(),
-          ),
-          if (page)
-            KeyAction(
-              'r',
-              'Spelling',
-              layer: layers.spelling,
-              icon: LineIcon.spelling,
-            ),
-          layers.command(',', AppCommand.settings, icon: LineIcon.settings),
-          KeyAction(
-            '?',
-            'Key tips',
-            run: ref.read(layerProvider.notifier).toggleTips,
-            stays: true,
-            icon: LineIcon.keys,
-            note: const TipsSaid(),
-          ),
-        ]);
+    final window = _window;
     // One opened by a click is of what was clicked, and is not come back to.
     final clicked = point != null;
-    final title = clicked ? 'Menu' : 'Space';
-    if (!_ready) {
-      return KeyLayer(title, <KeyGroup>[
-        go,
-        beside,
-        app(page: false),
-      ], start: 'p');
-    }
+    if (!_ready) return window.menu();
     final sheets = _controller.document.canvas.sheetsShown;
     final edit = KeyGroup(title: 'Edit', share: clicked ? 1 : 0.72, <KeyAction>[
       KeyAction(
@@ -340,12 +231,12 @@ extension _Keys on _PageEditorState {
     ]);
     final edits = clicked || some || _pdfPick.value != null;
     return KeyLayer(
-      title,
+      clicked ? 'Menu' : WindowMenu.title,
       keepsPlace: !clicked,
       start: clicked ? null : 'p',
       <KeyGroup>[
         if (clicked) edit,
-        go,
+        window.go,
         KeyGroup(
           title: 'This page',
           aside: ref.read(pageProvider(widget.pageId!)).value?.title,
@@ -393,7 +284,7 @@ extension _Keys on _PageEditorState {
                 final count => '$count sheets',
               }),
             ),
-            layers.command(
+            _window.command(
               '#',
               AppCommand.pageTags,
               label: 'Tags',
@@ -411,7 +302,7 @@ extension _Keys on _PageEditorState {
               ),
             ),
             if (_controller.document.agentChanges.isNotEmpty)
-              layers.command(
+              _window.command(
                 'a',
                 AppCommand.agentChangeList,
                 label: 'Changes by agents',
@@ -424,56 +315,28 @@ extension _Keys on _PageEditorState {
         if (!clicked && edits) edit,
         if (!edits)
           KeyGroup(<KeyAction>[for (final each in edit.actions) each.unlisted]),
-        beside,
-        app(page: true),
+        window.beside,
+        window.app(
+          among: KeyAction(
+            'r',
+            'Spelling',
+            layer: layers.spelling,
+            icon: LineIcon.spelling,
+          ),
+        ),
       ],
     );
   }
 
   KeyLayer _insertKeys() {
-    final layers = _layers;
     return KeyLayer.of('Insert', <KeyAction>[
       KeyAction('t', 'Text box', run: _insertTextBox),
       KeyAction('p', 'Picture', run: _commands.onInsertImage),
       KeyAction('d', 'PDF printout', run: _commands.onInsertPdf),
       KeyAction('f', 'Formula', run: _insertFormula),
       KeyAction('l', 'LaTeX …', run: _commands.onInsertLatex),
-      layers.command('s', AppCommand.addSheet),
-      layers.command('g', AppCommand.plotter, label: 'Plot …'),
-    ]);
-  }
-
-  KeyLayer _newKeys() {
-    final layers = _layers;
-    return KeyLayer.of('New', <KeyAction>[
-      layers.command('p', AppCommand.newPage, label: 'Page'),
-      layers.command('s', AppCommand.newSubpage, label: 'Subpage'),
-      layers.command('S', AppCommand.newSection, label: 'Section'),
-      layers.command('N', AppCommand.newNotebook, label: 'Notebook'),
-      layers.command('t', AppCommand.newTab, label: 'Tab'),
-    ]);
-  }
-
-  /// Splitting the window between two pages, and going between them.
-  KeyLayer _windowKeys() {
-    final layers = _layers;
-    return KeyLayer('Window', <KeyGroup>[
-      KeyGroup(<KeyAction>[
-        layers.command('v', AppCommand.splitSideBySide, label: 'Side by side'),
-        layers.command(
-          's',
-          AppCommand.splitStacked,
-          label: 'One above the other',
-        ),
-        layers.command('q', AppCommand.unsplit, label: 'One page'),
-      ]),
-      KeyGroup(<KeyAction>[
-        layers.command(
-          'w',
-          AppCommand.otherPane,
-          also: <String>[for (final (key, _, _, _) in _directions) key],
-        ),
-      ]),
+      _window.command('s', AppCommand.addSheet),
+      _window.command('g', AppCommand.plotter, label: 'Plot …'),
     ]);
   }
 
@@ -481,7 +344,6 @@ extension _Keys on _PageEditorState {
 
   /// Normal mode: moving about, and a letter for each thing to do.
   KeyLayer _normalKeys() {
-    final layers = _layers;
     final some = _controller.selection.isNotEmpty;
     return KeyLayer('Normal mode', <KeyGroup>[
       KeyGroup(title: 'Modes', <KeyAction>[
@@ -540,12 +402,12 @@ extension _Keys on _PageEditorState {
       KeyGroup(title: 'Go', <KeyAction>[
         KeyAction('g', 'Go', layer: _goKeys, waits: true),
         KeyAction('G', 'Foot of the page', run: _toFoot),
-        layers.command('J', AppCommand.nextPage),
-        layers.command('K', AppCommand.previousPage),
-        layers.command('H', AppCommand.back),
-        layers.command('L', AppCommand.forward),
-        layers.command(':', AppCommand.commands, label: 'Commands …'),
-        layers.command('/', AppCommand.search),
+        _window.command('J', AppCommand.nextPage),
+        _window.command('K', AppCommand.previousPage),
+        _window.command('H', AppCommand.back),
+        _window.command('L', AppCommand.forward),
+        _window.command(':', AppCommand.commands, label: 'Commands …'),
+        _window.command('/', AppCommand.search),
         KeyAction('n', 'Next page found', run: () => _search.step(1)),
         KeyAction('N', 'Page found before', run: () => _search.step(-1)),
       ]),
@@ -565,18 +427,17 @@ extension _Keys on _PageEditorState {
 
   /// After g: going to the top of the page, and to other pages and tabs.
   KeyLayer _goKeys() {
-    final layers = _layers;
     return KeyLayer.of('Go', <KeyAction>[
       KeyAction('g', 'Top of the page', run: _toTop),
-      layers.command('p', AppCommand.goTo, label: 'A page by name …'),
-      layers.command('t', AppCommand.nextTab),
-      layers.command('T', AppCommand.previousTab),
-      layers.command('j', AppCommand.nextPage),
-      layers.command('k', AppCommand.previousPage),
-      layers.command('J', AppCommand.nextSection),
-      layers.command('K', AppCommand.previousSection),
-      layers.command('b', AppCommand.back),
-      layers.command('f', AppCommand.forward),
+      _window.command('p', AppCommand.goTo, label: 'A page by name …'),
+      _window.command('t', AppCommand.nextTab),
+      _window.command('T', AppCommand.previousTab),
+      _window.command('j', AppCommand.nextPage),
+      _window.command('k', AppCommand.previousPage),
+      _window.command('J', AppCommand.nextSection),
+      _window.command('K', AppCommand.previousSection),
+      _window.command('b', AppCommand.back),
+      _window.command('f', AppCommand.forward),
     ]);
   }
 

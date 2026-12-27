@@ -46,6 +46,7 @@ enum LineIcon {
   ]),
   keys('M1.5 4h13v8h-13zM4 6.5v.01M6.7 6.5v.01M9.3 6.5v.01M12 6.5v.01M5 9.5h6'),
   spelling('M2 10.5L4.6 3.5h.8L8 10.5M3 8h4M8.5 11.5l2 2 4-4.5'),
+  about('M8 7.5v3.7M8 5v.01', <(double, double, double)>[(8, 8, 6)]),
   changes('M3 4h7M3 8h4M3 12h3M9 12.5l.5-2 4-4 1.5 1.5-4 4z');
 
   const LineIcon(

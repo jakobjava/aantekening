@@ -69,7 +69,7 @@ three of them. Dependencies point in one direction only.
   ported, and a checker that runs it in an isolate of its own (ADR 12). It
   depends on nothing else here.
 * **`app/aantekening`** — the window, navigation, and the wiring between them:
-  `look/` the visual language (ADRs 68 to 71: `palette.dart` has every colour,
+  `look/` the visual language (ADRs 68 to 74: `palette.dart` has every colour,
   size, style of type and length of a movement, `tones.dart` the job each colour
   does, `here.dart` the colour of where one is, which is the notebook's,
   `thing_icons.dart` the icons beside things in lists, and the rest what every
@@ -79,12 +79,12 @@ three of them. Dependencies point in one direction only.
   of the focus, so none typed fast is lost (ADR 40), `layer/` the one layer that
   Space opens beside the bar, what shows in it, pages as pictures side by side,
   boards of samples and sliders, and where the page goes meanwhile (ADRs 70, 72
-  and 73), `search/` Find, for pages,
-  sections, files and commands, `shell/` the status line, the picker, the tabs
-  and the split window,
-  `library/` the library of notes, files and chats in a tab (ADR 63),
-  `timeline/` the pages written lately, their calendar and the tags (ADR 55), `plotter/` the plotter (ADR
-  56), and `settings/` the settings window.
+  and 73), `search/` Find, for pages, sections, files, chats and commands,
+  `shell/` the status line, the picker, the tabs, the split window and the frame
+  of what stands beside the page (ADR 74), `graph/` the graph and `settings/` the
+  settings, which stand there, `library/` what the notebooks hold and what
+  happened to it, `timeline/` the pages written lately, their calendar, the
+  history and the tags (ADR 55), and `plotter/` the plotter (ADR 56).
 
 The reason for the split is not tidiness. `_core` having no Flutter dependency
 is what lets the model be tested exhaustively and moved onto an isolate. The

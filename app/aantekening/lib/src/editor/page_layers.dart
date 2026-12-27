@@ -15,6 +15,7 @@ import '../look/line_icon.dart';
 import '../look/marks.dart';
 import '../look/tones.dart';
 import '../modes/mode_keys.dart';
+import '../shell/window_menu.dart';
 import '../spelling/dictionaries.dart';
 import '../spelling/spelling.dart';
 import 'page_commands.dart';
@@ -35,34 +36,6 @@ class PageLayers {
 
   TextBoxEditorController get _text => commands.text;
   CanvasController get _canvas => commands.canvas;
-
-  /// [key] — or any of [also] — running [command], named as it is, as it
-  /// can just now.
-  KeyAction command(
-    String key,
-    AppCommand command, {
-    String? label,
-    List<String> also = const <String>[],
-    LineIcon? icon,
-    Widget? note,
-    Widget? detail,
-    String? field,
-    bool listed = true,
-  }) {
-    final action = ref.read(commandHandlersProvider)[command];
-    return KeyAction(
-      key,
-      label ?? command.label,
-      run: () => ref.read(commandHandlersProvider).run(command),
-      also: also,
-      enabled: action?.isEnabled ?? false,
-      icon: icon,
-      note: note,
-      detail: detail,
-      field: field,
-      listed: listed,
-    );
-  }
 
   // -------------------------------------------------------------- formulas
 
@@ -201,7 +174,8 @@ class PageLayers {
           run: () => ref.read(commandHandlersProvider).run(AppCommand.spelling),
           checked: state.enabled,
         ),
-        command('d', AppCommand.dictionaries, label: 'Dictionaries …'),
+        WindowMenu(ref)
+            .command('d', AppCommand.dictionaries, label: 'Dictionaries …'),
       ]),
       KeyGroup(title: 'Languages', <KeyAction>[
         for (final (index, dictionary) in installed.indexed)

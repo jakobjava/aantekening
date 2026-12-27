@@ -43,6 +43,18 @@ final keptChatsProvider = FutureProvider.autoDispose
       ];
     });
 
+/// The chats with the words the tab showing is searching for, in their titles
+/// or in what was said, the latest first.
+final chatSearchProvider = FutureProvider.autoDispose<List<ChatRef>>((
+  ref,
+) async {
+  final query = ref.watch(searchQueryProvider).trim();
+  ref.watch(chatsRevisionProvider);
+  if (query.isEmpty) return const <ChatRef>[];
+  final store = await ref.watch(storeProvider.future);
+  return store.chats.listChats(query: query);
+});
+
 /// How many chats touched each page, section, file or notebook any did.
 final chatCountsProvider = FutureProvider.autoDispose<Map<String, int>>((
   ref,

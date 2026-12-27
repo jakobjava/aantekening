@@ -14,19 +14,18 @@ import '../command_menu.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
 import '../editor/page_status.dart';
-import '../files/page_picture.dart';
 import '../layer/bar_choices.dart';
 import '../layer/field_cursor.dart';
 import '../layer/layer.dart';
 import '../layer/layer_path.dart';
 import '../look/controls.dart';
-import '../look/line_icon.dart';
 import '../look/marks.dart';
 import '../look/motion.dart' show moving;
 import '../look/palette.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
 import '../modes/editor_mode.dart';
+import 'tab_picture.dart';
 import 'tab_titles.dart';
 import 'tabs.dart';
 
@@ -620,7 +619,7 @@ class _TabState extends ConsumerState<_Tab> {
                         Opacity(
                           // Paper is bright: those not showing are held back.
                           opacity: showing || widget.beside ? 1 : 0.72,
-                          child: _picture(),
+                          child: TabPicture(widget.tab),
                         ),
                         if (_hovering)
                           Positioned(
@@ -669,23 +668,6 @@ class _TabState extends ConsumerState<_Tab> {
   /// Behind it with the pointer over it, unless the band is there already.
   Color _overIt(Tones tones) =>
       tones.hover.withValues(alpha: _hovering && !widget.showing ? 1 : 0);
-
-  /// What the tab shows, drawn small: its page, or what it has in place of
-  /// one.
-  Widget _picture() {
-    final tab = widget.tab;
-    if (!tab.chat && !tab.library) return PagePicture(tab.pageId);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Palette.float,
-        border: Border.all(color: Palette.line),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Center(
-        child: LineIconView(tab.chat ? LineIcon.chat : LineIcon.pages),
-      ),
-    );
-  }
 }
 
 /// A tab's name: its page's title, or where it is while it has

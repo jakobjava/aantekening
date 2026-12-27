@@ -2,6 +2,8 @@
 /// this computer, and the words added to them.
 library;
 
+import 'dart:async';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +14,7 @@ import '../look/motion.dart';
 import '../look/palette.dart';
 import '../spelling/dictionaries.dart';
 import '../spelling/spelling.dart';
-import 'settings_view.dart';
+import 'setting_rows.dart';
 
 /// The spelling page of the settings: the one place dictionaries are
 /// downloaded, added and removed.
@@ -60,15 +62,18 @@ class SpellingSettingsPage extends ConsumerWidget {
       await dictionaries.import('$chosen.aff', '$chosen.dic');
     });
 
+    void remove(InstalledDictionary dictionary) =>
+        unawaited(attempt(() => dictionaries.remove(dictionary.code)));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SettingsSection(
           title: 'Checking',
           children: <Widget>[
-            CheckRow(
-              title: 'Underline words spelled wrongly',
-              description:
+            SwitchRow(
+              label: 'Underline words spelled wrongly',
+              about:
                   'A word is right if any language turned on below has it, or '
                   'it is one of your words.',
               value: settings.enabled,
@@ -93,23 +98,19 @@ class SpellingSettingsPage extends ConsumerWidget {
                 ),
               ),
             for (final dictionary in installed)
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: CheckRow(
-                      title: dictionary.name,
-                      value: settings.languages.contains(dictionary.code),
-                      onChanged: (used) =>
-                          spelling.useLanguage(dictionary.code, used: used),
-                    ),
-                  ),
-                  SmallButton(
+              SwitchRow(
+                label: dictionary.name,
+                value: settings.languages.contains(dictionary.code),
+                onChanged: (used) =>
+                    spelling.useLanguage(dictionary.code, used: used),
+                does: SettingDoes(remove: () => remove(dictionary)),
+                beside: ExcludeFocus(
+                  child: SmallButton(
                     'Remove',
                     tooltip: 'Delete this dictionary from this computer',
-                    onPressed: () =>
-                        attempt(() => dictionaries.remove(dictionary.code)),
+                    onPressed: () => remove(dictionary),
                   ),
-                ],
+                ),
               ),
           ],
         ),
@@ -121,25 +122,21 @@ class SpellingSettingsPage extends ConsumerWidget {
               '.aff and .dic files LibreOffice uses.',
           children: <Widget>[
             for (final dictionary in available)
-              SettingRow(
+              ActionRow(
                 label: dictionary.name,
-                child: downloading.contains(dictionary.code)
+                action: 'Download',
+                onPressed: () =>
+                    attempt(() => dictionaries.download(dictionary)),
+                waiting: downloading.contains(dictionary.code)
                     ? const Working('downloading')
-                    : OutlinedButton(
-                        onPressed: () =>
-                            attempt(() => dictionaries.download(dictionary)),
-                        child: const Text('Download'),
-                      ),
+                    : null,
               ),
-            SettingBlock(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton(
-                  onPressed: addFromFiles,
-                  child: const Text('Add a dictionary from files …'),
-                ),
+            SettingButtons(<Widget>[
+              SettingButton(
+                'Add a dictionary from files …',
+                onPressed: addFromFiles,
               ),
-            ),
+            ]),
           ],
         ),
         SettingsSection(
@@ -151,13 +148,11 @@ class SpellingSettingsPage extends ConsumerWidget {
                 child: Text('None yet.', style: Lettering.aside),
               ),
             for (final word in settings.personalWords)
-              SettingRow(
+              ActionRow(
                 label: word,
-                child: SmallButton(
-                  'Remove',
-                  tooltip: 'Check this word again',
-                  onPressed: () => spelling.removeWord(word),
-                ),
+                action: null,
+                onPressed: null,
+                onRemove: () => spelling.removeWord(word),
               ),
           ],
         ),

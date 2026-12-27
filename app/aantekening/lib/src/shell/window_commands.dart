@@ -15,11 +15,10 @@ import '../editor/page_minimap.dart';
 import '../files/backup_settings.dart';
 import '../files/bin_view.dart';
 import '../files/pdf_export.dart';
-import '../library/library_pane.dart';
 import '../providers.dart';
 import '../search/find_view.dart';
 import '../search/found.dart' show commandSign;
-import '../settings/settings_view.dart';
+import '../settings/settings_pane.dart';
 import '../spelling/spelling.dart';
 import '../timeline/recent_view.dart';
 import '../timeline/tags_dialog.dart';
@@ -28,6 +27,7 @@ import 'library_menu.dart';
 import 'new_page_dialog.dart';
 import 'picker.dart';
 import 'tabs.dart';
+import 'window_menu.dart';
 
 /// The commands the window carries out, for [CommandHandlers], acting in
 /// [context] through [ref].
@@ -51,7 +51,11 @@ Map<AppCommand, CommandAction> windowCommands(
   }
 
   CommandAction settings(SettingsPage page) =>
-      CommandAction(() => unawaited(showSettings(context, page: page)));
+      CommandAction(() => showSettings(ref, page), enabled: notesThere);
+
+  /// Shows what stands beside the page, or takes it away.
+  CommandAction beside(SidePane pane) =>
+      CommandAction(() => tabs().togglePane(pane), enabled: notesThere);
 
   /// Goes to the page [take] gives, if it is still there.
   Future<void> travel(String? Function() take) async {
@@ -137,22 +141,20 @@ Map<AppCommand, CommandAction> windowCommands(
       enabled: () => ref.read(tabsProvider).beside != null,
     ),
     AppCommand.previousTab: CommandAction(() => tabs().step(-1)),
+    // Where no page has the keys, whose own menu has more in it.
+    AppCommand.menu: CommandAction(
+      () => WindowMenu(ref).open(context),
+      enabled: notesThere,
+    ),
     // The picker of what has the keys: the chats', in the chat.
     AppCommand.notebooks: CommandAction(
-      () => ref.read(tabsProvider).current.chat
+      () => ref.read(tabsProvider).current.pane == SidePane.chat
           ? unawaited(pickChat(context, ref))
           : showPicker(ref),
       enabled: notesThere,
     ),
-    AppCommand.library: CommandAction(
-      () => tabs().showLibrary(),
-      enabled: notesThere,
-    ),
     AppCommand.search: CommandAction(() => showFind(ref), enabled: notesThere),
-    AppCommand.graph: CommandAction(() {
-      ref.read(libraryTurnProvider.notifier).to(LibraryFocus.graph);
-      tabs().showLibrary();
-    }, enabled: notesThere),
+    AppCommand.graph: beside(SidePane.graph),
     AppCommand.timeline: CommandAction(
       () => showRecent(ref),
       enabled: notesThere,
@@ -205,11 +207,8 @@ Map<AppCommand, CommandAction> windowCommands(
       final spelling = ref.read(spellingProvider);
       ref.read(spellingProvider.notifier).setEnabled(!spelling.enabled);
     }),
-    AppCommand.settings: settings(SettingsPage.appearance),
-    AppCommand.chat: CommandAction(
-      () => ref.read(tabsProvider.notifier).toggleChat(),
-      enabled: notesThere,
-    ),
+    AppCommand.settings: beside(SidePane.settings),
+    AppCommand.chat: beside(SidePane.chat),
     AppCommand.keyboardShortcuts: settings(SettingsPage.keyboard),
     AppCommand.dictionaries: settings(SettingsPage.spelling),
     AppCommand.files: settings(SettingsPage.files),

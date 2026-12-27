@@ -126,6 +126,7 @@ class TypeLine extends StatelessWidget {
 class CodeField extends StatelessWidget {
   const CodeField({
     required this.controller,
+    this.focusNode,
     this.autofocus = false,
     this.minLines = 3,
     this.maxLines,
@@ -135,6 +136,7 @@ class CodeField extends StatelessWidget {
   });
 
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final bool autofocus;
   final int minLines;
   final int? maxLines;
@@ -146,6 +148,7 @@ class CodeField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
+    focusNode: focusNode,
     autofocus: autofocus,
     minLines: minLines,
     maxLines: maxLines,

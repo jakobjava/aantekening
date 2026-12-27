@@ -7,10 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../editor/text/formula_preamble.dart';
 import '../editor/text/formula_window.dart';
-import '../look/controls.dart';
 import '../look/fields.dart';
 import '../look/palette.dart';
-import 'settings_view.dart';
+import 'setting_rows.dart';
 
 /// The formulas page of the settings.
 class FormulaSettings extends ConsumerStatefulWidget {
@@ -24,10 +23,12 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
   late final TextEditingController _source = TextEditingController(
     text: ref.read(formulaPreambleSourceProvider),
   );
+  final FocusNode _typing = FocusNode(debugLabel: 'preamble');
 
   @override
   void dispose() {
     _source.dispose();
+    _typing.dispose();
     super.dispose();
   }
 
@@ -37,7 +38,6 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
       formulaPreambleProvider.select((preamble) => preamble.leftOver),
     );
     final window = ref.watch(formulaWindowProvider);
-    const range = FormulaWindow.most - FormulaWindow.least;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -50,33 +50,14 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
               '${FormulaWindow.margin} characters shorter. A source on more '
               'than one line is always typed in the window.',
           children: <Widget>[
-            SettingRow(
+            LevelRow(
               label: 'Longer than',
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Flexible(
-                    child: Text(
-                      '${window.opensPast} characters',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Lettering.aside,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  LevelSlider(
-                    label: 'Source window',
-                    value: (window.opensPast - FormulaWindow.least) / range,
-                    // In steps of ten characters.
-                    onChanged: (level) => ref
-                        .read(formulaWindowProvider.notifier)
-                        .set(
-                          ((FormulaWindow.least + level * range) / 10).round() *
-                              10,
-                        ),
-                  ),
-                ],
-              ),
+              value: window.opensPast,
+              least: FormulaWindow.least,
+              most: FormulaWindow.most,
+              step: 10,
+              said: (characters) => '$characters characters',
+              onChanged: ref.read(formulaWindowProvider.notifier).set,
             ),
           ],
         ),
@@ -89,9 +70,12 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
               'what it says written in it; one brought in as LaTeX can also '
               'use physics, mhchem and siunitx.',
           children: <Widget>[
-            SettingBlock(
+            SettingField(
+              id: 'Preamble',
+              focus: _typing,
               child: CodeField(
                 controller: _source,
+                focusNode: _typing,
                 minLines: 8,
                 maxLines: 16,
                 hint:

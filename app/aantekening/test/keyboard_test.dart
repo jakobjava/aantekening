@@ -11,7 +11,7 @@ import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/search/find_view.dart';
 import 'package:aantekening/src/search/search_session.dart';
-import 'package:aantekening/src/settings/settings_view.dart';
+import 'package:aantekening/src/settings/settings_pane.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
 import 'package:aantekening/src/shell/library_actions.dart';
 import 'package:aantekening/src/shell/picker.dart';
@@ -225,9 +225,9 @@ void main() {
     final container = await open(tester);
     await tester.pump();
     expect(names.last, '${pages.first.title} – aantekening');
-    container.read(tabsProvider.notifier).showLibrary();
+    container.read(tabsProvider.notifier).showPane(SidePane.settings);
     await tester.pumpAndSettle();
-    expect(names.last, 'Library – aantekening');
+    expect(names.last, 'Settings – aantekening');
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -490,14 +490,16 @@ void main() {
     expect(shows('Page 22'), isTrue, reason: 'followed down by the arrows');
   });
 
-  testWidgets('the settings open, and close with Escape', (tester) async {
+  testWidgets('the settings open beside the page, and close, by one shortcut', (
+    tester,
+  ) async {
     await open(tester);
     await press(tester, LogicalKeyboardKey.comma, control: true);
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsView), findsOneWidget);
-    await press(tester, LogicalKeyboardKey.escape);
+    expect(find.byType(SettingsPane), findsOneWidget);
+    await press(tester, LogicalKeyboardKey.comma, control: true);
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsView), findsNothing);
+    expect(find.byType(SettingsPane), findsNothing);
   });
 
   testWidgets('a shortcut changed works at once, and is remembered', (

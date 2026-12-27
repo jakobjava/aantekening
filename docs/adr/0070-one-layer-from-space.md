@@ -5,7 +5,9 @@ open, which [ADR 66](0066-one-look-and-one-set-of-keys-with-every-other-app.md)
 and [ADR 68](0068-a-look-with-depth-and-movement.md) had in the middle of the
 window. [ADR 72](0072-what-one-looks-for-is-shown-as-it-looks.md) brings the
 search, the tabs, the recent pages, the bin and the sheets into it, and
-[ADR 73](0073-boards-of-samples-and-sliders.md) gives Draw, Text and View boards
+[ADR 73](0073-boards-of-samples-and-sliders.md) gives Draw, Text and View
+boards, and [ADR 74](0074-graph-and-settings-beside-the-page.md) says what stands
+beside the page instead
 
 ## Context
 

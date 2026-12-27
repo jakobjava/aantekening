@@ -1,6 +1,6 @@
-/// Looking at pages from the layer: the page the cursor is on there shows at
-/// once, in place of the one open, or its tab in place of the one showing, and
-/// either stays or gives way to what there was again (ADR 70).
+/// Looking at pages from the layer, and from the graph: the page the cursor is
+/// on there shows at once, in place of the one open, or its tab in place of the
+/// one showing, and either stays or gives way to what there was again (ADR 70).
 library;
 
 import 'dart:async';
@@ -55,8 +55,8 @@ class PageLook extends Notifier<String?> {
     void show() {
       final tabs = ref.read(tabsProvider);
       final tab = tabs.notes;
-      if (tab.pageId == pageId && !tab.library) return;
-      // The chat alone has no page to put another in the place of.
+      if (tab.pageId == pageId) return;
+      // What stands alone has no page to put another in the place of.
       if (tabs.notesIndex == null && !now) return;
       _from ??= tab;
       _put = pageId;
@@ -133,17 +133,17 @@ class PageLook extends Notifier<String?> {
       _tabs.replacing(
         () => _tabs.updateCurrent(
           // What is searched for there stays as it is by now.
-          (tab) => tab.pageId == from.pageId && tab.library == from.library
-              ? tab
-              : from.searching(tab.search),
+          (tab) => tab.pageId == from.pageId ? tab : from.searching(tab.search),
         ),
       );
     }
     state = null;
   }
 
-  /// Stays at the page looked at: the one before it is a step back.
-  void stay() {
+  /// Stays at the page looked at, the one before it a step back, and gives it
+  /// the keys — unless, without [keys], what it was looked at from keeps them.
+  void stay({bool keys = true}) {
+    if (!ref.mounted) return;
     _waiting?.cancel();
     if (_tabsFrom != null) {
       _tabsFrom = null;
@@ -152,10 +152,8 @@ class PageLook extends Notifier<String?> {
     final from = _from;
     if (from == null) return;
     _from = null;
-    final tab = ref.read(tabsProvider).notes;
-    if (from.pageId case final page? when tab.id == from.id) {
-      _tabs.cameFrom(page);
-    }
+    if (from.pageId case final page?) _tabs.cameFrom(from.id, page);
+    if (keys) _tabs.toNotes();
     state = null;
   }
 }

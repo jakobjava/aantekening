@@ -16,8 +16,7 @@ enum Pane {
   cheatSheet('The cheat sheet'),
   minimap('The page drawn small'),
   chooser('Typefaces and chats'),
-  plotter('The plotter'),
-  settings('The settings');
+  plotter('The plotter');
 
   const Pane(this.label);
 

@@ -1,14 +1,17 @@
 /// How the pen draws: steadying its line, what its buttons do, and shapes.
 library;
 
+import 'dart:math' as math;
+
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../editor/pen_preferences.dart';
-import '../look/controls.dart';
-import 'settings_view.dart';
+import '../look/band.dart';
+import '../look/palette.dart';
+import 'setting_rows.dart';
 
 /// The pen page of the settings.
 class PenSettingsPage extends ConsumerStatefulWidget {
@@ -38,16 +41,13 @@ class _PenSettingsPageState extends ConsumerState<PenSettingsPage> {
     final pen = ref.watch(penPreferencesProvider);
     final change = ref.read(penPreferencesProvider.notifier);
 
-    Widget button({required bool first}) => SettingRow(
+    Widget button({required bool first}) => ChoiceRow<PenButtonAction>(
       label: first ? 'First button' : 'Second button',
-      description: _pressed == first ? 'Just pressed' : null,
-      child: DropDown<PenButtonAction>(
-        name: first ? 'First button' : 'Second button',
-        choices: PenButtonAction.values,
-        selected: first ? pen.buttons.first : pen.buttons.second,
-        labelOf: (action) => action.label,
-        onSelected: (action) => change.setButton(first: first, action: action),
-      ),
+      about: _pressed == first ? 'Just pressed' : null,
+      choices: PenButtonAction.values,
+      selected: first ? pen.buttons.first : pen.buttons.second,
+      labelOf: (action) => action.label,
+      onSelected: (action) => change.setButton(first: first, action: action),
     );
 
     return Listener(
@@ -58,20 +58,18 @@ class _PenSettingsPageState extends ConsumerState<PenSettingsPage> {
           SettingsSection(
             title: 'Line',
             children: <Widget>[
-              SettingRow(
+              ChoiceRow<PenSmoothing>(
                 label: 'Smoothing',
-                description:
+                about:
                     'The line trails the pen a little, as if pulled along on '
                     'a string, so a shaking hand draws it steady. The '
                     'stronger, the steadier, and the rounder small letters '
                     'come out.',
-                child: DropDown<PenSmoothing>(
-                  name: 'Smoothing',
-                  choices: PenSmoothing.values,
-                  selected: pen.smoothing,
-                  labelOf: (smoothing) => smoothing.label,
-                  onSelected: change.setSmoothing,
-                ),
+                choices: PenSmoothing.values,
+                selected: pen.smoothing,
+                labelOf: (smoothing) => smoothing.label,
+                sightOf: _SmoothSight.new,
+                onSelected: change.setSmoothing,
               ),
             ],
           ),
@@ -87,9 +85,9 @@ class _PenSettingsPageState extends ConsumerState<PenSettingsPage> {
           SettingsSection(
             title: 'Shapes',
             children: <Widget>[
-              CheckRow(
-                title: 'Hold the pen still to make a shape',
-                description:
+              SwitchRow(
+                label: 'Hold the pen still to make a shape',
+                about:
                     'Held still for half a second at the end of a stroke, '
                     'the stroke becomes the line, arrow or outline it was '
                     'drawn as, and the pen then reshapes it until it lifts.',
@@ -102,4 +100,58 @@ class _PenSettingsPageState extends ConsumerState<PenSettingsPage> {
       ),
     );
   }
+}
+
+/// A line as an unsteady hand draws it, as steady as [smoothing] makes it.
+class _SmoothSight extends StatelessWidget {
+  const _SmoothSight(this.smoothing);
+
+  final PenSmoothing smoothing;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size(34, 16),
+    painter: _SmoothPainter(
+      shake: switch (smoothing) {
+        PenSmoothing.off => 1,
+        PenSmoothing.light => 0.55,
+        PenSmoothing.medium => 0.25,
+        PenSmoothing.strong => 0,
+      },
+      colour: OnCursorBand.of(context) ? Palette.text : Palette.quiet,
+    ),
+  );
+}
+
+class _SmoothPainter extends CustomPainter {
+  const _SmoothPainter({required this.shake, required this.colour});
+
+  /// How much of the hand's shaking is left, up to 1.
+  final double shake;
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Path();
+    for (var x = 0.0; x <= size.width; x += 0.5) {
+      final along = x / size.width;
+      final y =
+          size.height * (0.5 - 0.32 * math.sin(along * 2 * math.pi)) +
+          shake * (1.5 * math.sin(x * 1.9) + 1.1 * math.sin(x * 3.1 + 1));
+      x == 0 ? line.moveTo(x, y) : line.lineTo(x, y);
+    }
+    canvas.drawPath(
+      line,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = colour,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SmoothPainter old) =>
+      old.shake != shake || old.colour != colour;
 }

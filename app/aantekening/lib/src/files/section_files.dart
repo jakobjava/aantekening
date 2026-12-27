@@ -14,7 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
-import '../chat/chat.dart';
+import '../chat/open_chat.dart';
 import '../command_menu.dart';
 import '../look/controls.dart';
 import '../look/dates.dart';
@@ -26,7 +26,6 @@ import '../providers.dart';
 import '../reported.dart';
 import '../shell/library_actions.dart';
 import '../shell/library_menu.dart';
-import '../shell/tabs.dart';
 import 'attached_files.dart';
 
 /// The text read from [bytes], a file of [mimeType], for search and for
@@ -249,10 +248,10 @@ Future<void> showFileMenu(BuildContext context, WidgetRef ref, FileRef file) {
             : () => unawaited(showEarlierContents(context, ref, file)),
       ),
       if (chat != null)
-        MenuCommand('The chat that made it', () {
-          unawaited(ref.read(chatProvider.notifier).openChat(chat));
-          ref.read(tabsProvider.notifier).showChat();
-        }),
+        MenuCommand(
+          'The chat that made it',
+          () => unawaited(openKeptChat(context, chat)),
+        ),
     ],
     <MenuCommand>[
       MenuCommand('Cut', () => actions.cut(file)),

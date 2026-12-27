@@ -7,7 +7,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../files/page_picture.dart';
@@ -226,27 +225,59 @@ class Film extends StatelessWidget {
   final List<FilmPart> parts;
 
   @override
+  Widget build(BuildContext context) => PaneStrip(
+    panes: <StripPane>[
+      for (final part in parts)
+        (
+          title: part.title,
+          aside: part.aside,
+          width: _widthOf(part.cards),
+          builder: (_, {required narrow}) =>
+              narrow ? _FilmRows(part.cards) : _FilmRow(part.cards),
+        ),
+    ],
+  );
+}
+
+/// One of several panes in a row: how wide what is in it is, and that, which may
+/// have to do with less where they are [narrow] beneath each other.
+typedef StripPane = ({
+  String title,
+  String? aside,
+  double width,
+  Widget Function(BuildContext context, {required bool narrow}) builder,
+});
+
+/// [panes] side by side in one row that goes on past the window, the last as
+/// wide as what is left; or, beside an upright bar, beneath each other.
+class PaneStrip extends StatelessWidget {
+  const PaneStrip({required this.panes, super.key});
+
+  final List<StripPane> panes;
+
+  @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final whole = constraints.maxWidth;
-      if (whole < _leastRow) {
+      final narrow = whole < _leastRow;
+      final shown = <Widget>[
+        for (final pane in panes)
+          SpotPane(
+            title: pane.title,
+            aside: pane.aside,
+            child: pane.builder(context, narrow: narrow),
+          ),
+      ];
+      if (narrow) {
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            for (final (index, part) in parts.indexed) ...<Widget>[
-              if (index > 0) const SizedBox(height: paneGap),
-              SpotPane(
-                title: part.title,
-                aside: part.aside,
-                child: _FilmRows(part.cards),
-              ),
-            ],
-          ],
+          spacing: paneGap,
+          children: shown,
         );
       }
       final widths = <double>[
-        for (final part in parts) _widthOf(part.cards) + LayerPane.sides,
+        for (final pane in panes) pane.width + LayerPane.sides,
       ];
       if (widths.isNotEmpty) {
         final others = widths
@@ -257,18 +288,10 @@ class Film extends StatelessWidget {
       return _Sideways(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: paneGap,
           children: <Widget>[
-            for (final (index, part) in parts.indexed) ...<Widget>[
-              if (index > 0) const SizedBox(width: paneGap),
-              SizedBox(
-                width: widths[index],
-                child: SpotPane(
-                  title: part.title,
-                  aside: part.aside,
-                  child: _FilmRow(part.cards),
-                ),
-              ),
-            ],
+            for (final (index, pane) in shown.indexed)
+              SizedBox(width: widths[index], child: pane),
           ],
         ),
       );

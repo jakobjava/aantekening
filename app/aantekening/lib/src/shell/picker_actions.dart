@@ -82,7 +82,7 @@ extension _Actions on _PickerState {
   }
 
   /// Opens the page the cursor is on in the split beside the tab showing,
-  /// or [stacked] beneath it, as the library's v and s do.
+  /// or [stacked] beneath it, with the keys of the split.
   void _openBeside({required bool stacked}) {
     final notebook = _cursorOf(_Column.notebooks);
     if (_nodeAt(_Column.pages) case final PageRef page when notebook != null) {
@@ -102,9 +102,40 @@ extension _Actions on _PickerState {
     }
   }
 
-  /// Gives way to the library, to look round rather than go somewhere.
-  void _toLibrary() {
-    _layer.close();
-    ref.read(tabsProvider.notifier).showLibrary();
+  /// The chats that read, made or changed what the cursor is on, or something in
+  /// it, to go to one of them.
+  Future<void> _chats() async {
+    final node = _nodeAt(_column);
+    if (node == null) return;
+    final beneath = node is Section ? _rowsOf(_Column.pages) : const <Never>[];
+    final kept = (await ref.read(storeProvider.future)).chats;
+    final chats = node is Notebook
+        ? await kept.listChats(notebookId: node.id)
+        : await kept.chatsAbout(<String>[
+            node.id,
+            for (final row in beneath) row.node.id,
+          ]);
+    if (!mounted || !ref.read(layerProvider).places.contains(widget.place)) {
+      return;
+    }
+    if (chats.isEmpty) return context.say('No chat has been about it');
+    final keys = galleryKeys(chats.length);
+    _layer.onTop(
+      () => openKeyLayer(
+        context,
+        pressed: 'c',
+        layer: () => KeyLayer.of('Its chats', <KeyAction>[
+          for (final (index, key) in keys.indexed)
+            KeyAction(
+              key,
+              chats[index].title,
+              run: () {
+                _layer.close();
+                unawaited(openKeptChat(context, chats[index].id));
+              },
+            ),
+        ]),
+      ),
+    );
   }
 }

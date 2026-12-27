@@ -1,8 +1,10 @@
 # 63. The library as a pane
 
-**Status:** accepted; follows ADRs 60, 61 and 62; folds the timeline
-(ADR 55) and the graph into it, leaving the picker (ADR 40) for going
-quickly from page to page
+**Status:** replaced by [ADR 74](0074-graph-and-settings-beside-the-page.md):
+Pages, Recent and Find have what the library had. The contents and the history
+as they are read here are still the phone's. It followed ADRs 60, 61 and 62, and
+folded the timeline (ADR 55) and the graph into the library, leaving the picker
+(ADR 40) for going quickly from page to page
 
 ## Context
 

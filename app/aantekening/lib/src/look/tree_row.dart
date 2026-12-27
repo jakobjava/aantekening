@@ -1,4 +1,4 @@
-/// How a row of a tree begins, in the library, the picker and on the phone
+/// How a row of a tree begins, in the picker and on the phone
 /// alike: set in as deep as it lies, a line down beside it for each thing it
 /// lies in, then its icon — or, where it unfolds, a chevron (ADR 68).
 library;
