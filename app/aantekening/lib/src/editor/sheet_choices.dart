@@ -6,10 +6,10 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 import '../look/tones.dart';
 
 /// Every template, side by side, each drawn as it is printed with its name
@@ -29,10 +29,22 @@ class SheetTemplatePicker extends StatelessWidget {
   final SheetSize size;
   final SheetOrientation orientation;
 
+  /// Round it in a dialog as wide as [wide]: its tiles have room of their
+  /// own round their paper.
+  static const double around = 8;
+
+  /// How wide a dialog is that holds all of them in one row.
+  static double get wide {
+    final count = SheetTemplate.values.length;
+    return count * _TemplateTile.width + (count - 1) * _apart + 2 * around;
+  }
+
+  static const double _apart = 4;
+
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: 4,
-    runSpacing: 4,
+    spacing: _apart,
+    runSpacing: _apart,
     children: <Widget>[
       for (final template in SheetTemplate.values)
         _TemplateTile(
@@ -61,6 +73,11 @@ class _TemplateTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// The paper drawn, upright or lying in the same place, and the room and
+  /// the ring round it.
+  static const double _paper = 54;
+  static const double width = _paper + 2 * (6 + 2);
+
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
@@ -76,10 +93,16 @@ class _TemplateTile extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            SheetThumbnail(
-              template: template,
-              size: size,
-              orientation: orientation,
+            SizedBox(
+              width: _paper,
+              height: (_paper * size.height / size.width).ceilToDouble(),
+              child: Center(
+                child: SheetThumbnail(
+                  template: template,
+                  size: size,
+                  orientation: orientation,
+                ),
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -161,31 +184,27 @@ class _SheetDialogState extends State<_SheetDialog> {
           _turn(SheetOrientation.landscape),
     },
     child: PanelDialog(
-      title: Text(widget.title),
-      content: SizedBox(
-        width: 3 * 78,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            ChoiceRow<SheetOrientation>(
-              choices: SheetOrientation.values,
-              selected: _orientation,
-              labelOf: (orientation) => orientation.label,
-              tooltipOf: (orientation) => switch (orientation) {
-                SheetOrientation.portrait => 'Upright: P',
-                SheetOrientation.landscape => 'Landscape: L',
-              },
-              onSelected: _turn,
-            ),
-            const SizedBox(height: 10),
-            SheetTemplatePicker(
-              selected: widget.selected,
-              size: widget.size,
-              orientation: _orientation,
-              onSelected: _take,
-            ),
-          ],
+      title: widget.title,
+      trailing: <Widget>[
+        TabRow<SheetOrientation>(
+          choices: SheetOrientation.values,
+          selected: _orientation,
+          labelOf: (orientation) => orientation.label,
+          tooltipOf: (orientation) => switch (orientation) {
+            SheetOrientation.portrait => 'Upright: P',
+            SheetOrientation.landscape => 'Landscape: L',
+          },
+          onSelected: _turn,
+        ),
+      ],
+      width: SheetTemplatePicker.wide,
+      padding: const EdgeInsets.all(SheetTemplatePicker.around),
+      content: SingleChildScrollView(
+        child: SheetTemplatePicker(
+          selected: widget.selected,
+          size: widget.size,
+          orientation: _orientation,
+          onSelected: _take,
         ),
       ),
       actions: <Widget>[

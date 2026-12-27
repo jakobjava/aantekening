@@ -8,13 +8,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
-import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/palette.dart';
 import '../look/panel.dart';
-import '../look/tones.dart';
 import 'about_settings.dart';
 import 'appearance_settings.dart';
 import 'files_settings.dart';
@@ -26,22 +24,18 @@ import 'spelling_settings.dart';
 
 /// A page of the settings.
 enum SettingsPage {
-  appearance('Appearance', 'The size of everything'),
-  layout('Layout', 'The status line and the page'),
-  pen('Pen', 'Smoothing, its buttons, and shapes'),
-  keyboard('Keyboard', 'Every shortcut, and changing them'),
-  formulas(
-    'Formulas',
-    'When a source gets a window; your own commands and TikZ styles',
-  ),
-  spelling('Spelling', 'Languages, dictionaries and your own words'),
-  files('Files', 'Where your notes are, backups, the bin, import and export'),
-  about('About', 'What the app is');
+  appearance('Appearance'),
+  layout('Layout'),
+  pen('Pen'),
+  keyboard('Keyboard'),
+  formulas('Formulas'),
+  spelling('Spelling'),
+  files('Files'),
+  about('About');
 
-  const SettingsPage(this.label, this.description);
+  const SettingsPage(this.label);
 
   final String label;
-  final String description;
 }
 
 /// Opens the settings at [page], over the window.
@@ -91,7 +85,7 @@ class _SettingsViewState extends State<SettingsView> {
           child: FloatingPane(
             pane: Pane.settings,
             natural: (area) => BoxConstraints.tight(
-              Size(math.min(area.width, 980), math.min(area.height, 780)),
+              Size(math.min(area.width, 880), math.min(area.height, 680)),
             ),
             position: (area, size) => Offset(
               (area.width - size.width) / 2,
@@ -105,8 +99,16 @@ class _SettingsViewState extends State<SettingsView> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      PaneDragArea(child: _TitleBar(page: _page)),
-                      const Divider(),
+                      PaneDragArea(
+                        child: PaneHeader(
+                          title: 'Settings',
+                          keys: const <String>[
+                            'Ctrl+Page Up/Down  another page',
+                            'Esc  close',
+                          ],
+                          onClose: () => Navigator.of(context).pop(),
+                        ),
+                      ),
                       Expanded(
                         child: narrow
                             ? Column(
@@ -125,7 +127,7 @@ class _SettingsViewState extends State<SettingsView> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
                                   SizedBox(
-                                    width: 216,
+                                    width: 180,
                                     child: _PageList(
                                       page: _page,
                                       onPicked: (page) =>
@@ -149,39 +151,6 @@ class _SettingsViewState extends State<SettingsView> {
   }
 }
 
-class _TitleBar extends StatelessWidget {
-  const _TitleBar({required this.page});
-
-  final SettingsPage page;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Sizes.panelPadding, 6, 8, 6),
-    child: Row(
-      children: <Widget>[
-        const SmallCaps('Settings'),
-        const SizedBox(width: 12),
-        // Shortened, or gone, where the window is narrow.
-        const Expanded(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: KeyHint(
-              'Ctrl+Page Up/Down  pages    Esc  close',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        MarkButton(
-          MarkShape.close,
-          tooltip: 'Close  (Esc)',
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ],
-    ),
-  );
-}
-
 class _PageList extends StatelessWidget {
   const _PageList({required this.page, required this.onPicked});
 
@@ -190,15 +159,12 @@ class _PageList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.all(Sizes.panelRows),
     children: <Widget>[
       for (final each in SettingsPage.values)
         RowTile(
           selected: each == page,
-          padding: const EdgeInsets.symmetric(
-            horizontal: Sizes.panelPadding,
-            vertical: 2,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           title: Text(each.label),
           onTap: () => onPicked(each),
         ),
@@ -230,17 +196,13 @@ class _PageBody extends StatelessWidget {
 
   final SettingsPage page;
 
+  /// No name over it: the list beside it says which page it is. Its rows
+  /// begin [Sizes.band] further in, for the band behind one pointed at.
   @override
   Widget build(BuildContext context) => ListView(
     key: PageStorageKey<SettingsPage>(page),
-    padding: const EdgeInsets.fromLTRB(28, 22, 28, 32),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
     children: <Widget>[
-      Text(page.label, style: Theme.of(context).textTheme.titleLarge),
-      Text(
-        page.description,
-        style: TextStyle(fontSize: Lettering.body, color: context.tones.muted),
-      ),
-      const SizedBox(height: Sizes.partGap),
       switch (page) {
         SettingsPage.appearance => const AppearanceSettings(),
         SettingsPage.layout => const LayoutSettings(),
@@ -255,7 +217,22 @@ class _PageBody extends StatelessWidget {
   );
 }
 
-/// A part of a settings page, under a heading.
+/// Something in the settings that is not a row — a path, a few buttons, a
+/// field — lined up with the words of the rows round it.
+class SettingBlock extends StatelessWidget {
+  const SettingBlock({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Sizes.band, vertical: 4),
+    child: child,
+  );
+}
+
+/// A part of a settings page, under a heading: rows, each with how it is set
+/// at its right.
 class SettingsSection extends StatelessWidget {
   const SettingsSection({
     required this.title,
@@ -273,86 +250,27 @@ class SettingsSection extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Sizes.partGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Heading(title, trailing: action),
-          if (description case final description?)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Sizes.groupGap),
-              child: Text(
-                description,
-                style: TextStyle(
-                  fontSize: Lettering.small,
-                  height: Lettering.smallHeight,
-                  color: tones.muted,
-                ),
-              ),
-            ),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-/// One setting: what it is on the left, the control on the right, and what
-/// it does beneath, if that needs saying.
-class SettingRow extends StatelessWidget {
-  const SettingRow({
-    required this.label,
-    required this.child,
-    this.description,
-    super.key,
-  });
-
-  final String label;
-  final String? description;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 6,
-        children: <Widget>[
-          SizedBox(
-            width: 180,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                // On the line of the first row beside it.
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Sizes.partGap),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Sizes.band),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Heading(title, trailing: action),
+              if (description case final description?)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Text(
-                    label,
-                    style: const TextStyle(fontSize: Lettering.body),
-                  ),
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(description, style: Lettering.aside),
                 ),
-                if (description case final description?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      description,
-                      style: TextStyle(
-                        fontSize: Lettering.small,
-                        color: tones.muted,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
-          child,
-        ],
-      ),
-    );
-  }
+        ),
+        ...children,
+      ],
+    ),
+  );
 }

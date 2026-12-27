@@ -48,7 +48,7 @@ thousands of pages instant.
   contents beside what happened recently, and a graph of it all.
 - **Worked from the keyboard.** Modes as in vim — normal, insert, draw
   and select — and a menu a key away that shows what every key does.
-  Nothing but the page and a line of the board until something is asked
+  Nothing but the page and a bar along its top until something is asked
   for.
 - **Fast to navigate.** Ranked full-text search with the matches marked on
   the page. Ctrl+P jumps anywhere; Ctrl+Shift+P runs any command.
@@ -224,13 +224,6 @@ aantekening is under either the [MIT License](LICENSE-MIT) or the
 [Apache License 2.0](LICENSE-APACHE), whichever you choose; but for the
 files `aantekening_spell` ports from Hunspell, which keep Hunspell's licence
 (below). Anything you contribute is under both, as the app is.
-
-The icons beside things in lists are from the
-[Papirus icon theme](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme),
-under the [GPL-3.0](app/aantekening/assets/papirus/LICENSE). On Linux the app
-takes them from the system. The packages for Android and Windows bring them
-along, and are therefore, each as a whole, passed on under the GPL-3.0; the
-code in this repository is not.
 
 Built on Flutter and Dart (BSD-3), SQLite (public domain), `sqlite3.dart`,
 Riverpod, `pdfrx` and `pdfrx_engine`, `flutter_svg`, `archive`, `image` and

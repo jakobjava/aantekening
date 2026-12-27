@@ -85,16 +85,56 @@ class SectionContents {
   /// first.
   final List<ChatWork> chats;
 
-  /// How many pages, files and chats, as the contents name them: "9 pages
-  /// · 2 files · 5 chats".
-  String get counts => countsOf(pages.length, files.length, chats.length);
+  /// How many pages, files and chats lie directly in it.
+  Counts get counts => Counts.of(<SectionContents>[this]);
 }
 
-/// "9 pages · 2 files · 5 chats", leaving out none: what a section or a
-/// notebook holds.
-String countsOf(int pages, int files, int chats) {
-  String of(int count, String one) => '$count ${count == 1 ? one : '${one}s'}';
-  return '${of(pages, 'page')} · ${of(files, 'file')} · ${of(chats, 'chat')}';
+/// How many pages, files and chats something holds.
+@immutable
+class Counts {
+  const Counts({this.pages = 0, this.files = 0, this.chats = 0});
+
+  /// What [sections] hold together, a chat that worked in two counted once,
+  /// with those [beside] them.
+  factory Counts.of(
+    Iterable<SectionContents> sections, {
+    Iterable<ChatWork> beside = const <ChatWork>[],
+  }) => Counts(
+    pages: sections.fold(0, (sum, each) => sum + each.pages.length),
+    files: sections.fold(0, (sum, each) => sum + each.files.length),
+    chats: <String>{
+      for (final section in sections)
+        for (final work in section.chats) work.chat.id,
+      for (final work in beside) work.chat.id,
+    }.length,
+  );
+
+  final int pages;
+  final int files;
+  final int chats;
+
+  /// "9 pages, 2 files, 5 chats", without those there are none of.
+  String get words => <String>[
+    for (final (count, one) in <(int, String)>[
+      (pages, 'page'),
+      (files, 'file'),
+      (chats, 'chat'),
+    ])
+      if (count > 0) '$count ${count == 1 ? one : '${one}s'}',
+  ].join(', ');
+
+  /// The number of pages alone, or in words what it holds without any.
+  String get short => pages > 0 ? '$pages' : words;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Counts &&
+      other.pages == pages &&
+      other.files == files &&
+      other.chats == chats;
+
+  @override
+  int get hashCode => Object.hash(pages, files, chats);
 }
 
 /// What happened, as a line of the library's history says it.
@@ -110,7 +150,7 @@ enum ActivityKind {
 
   const ActivityKind(this.label);
 
-  /// What the line is marked with, in small capitals.
+  /// What the line is marked with.
   final String label;
 }
 
@@ -194,20 +234,20 @@ class NotebookContents {
   /// or files.
   final List<ChatWork> wholeNotebookChats;
 
-  /// How many pages, files and chats it holds, chats counted once.
-  String get counts => countsOf(
-    sections.fold(0, (sum, each) => sum + each.pages.length),
-    sections.fold(0, (sum, each) => sum + each.files.length),
-    <String>{
-      for (final section in sections)
-        for (final work in section.chats) work.chat.id,
-      for (final work in wholeNotebookChats) work.chat.id,
-    }.length,
-  );
+  /// What it holds, chats counted once.
+  Counts get counts => Counts.of(sections, beside: wholeNotebookChats);
+
+  /// What the section at [index] holds, with what lies in the sections in it.
+  Counts within(int index) => Counts.of(<SectionContents>[
+    sections[index],
+    ...sections
+        .skip(index + 1)
+        .takeWhile((each) => each.depth > sections[index].depth),
+  ]);
 }
 
 /// One notebook as the list of all of them shows it.
-typedef NotebookSummary = ({Notebook notebook, String counts});
+typedef NotebookSummary = ({Notebook notebook, Counts counts});
 
 /// All the notebooks, as the library lists them above any one.
 @immutable
@@ -342,10 +382,10 @@ final shelfContentsProvider = FutureProvider.autoDispose<ShelfContents>((
       for (final notebook in notebooks)
         (
           notebook: notebook,
-          counts: countsOf(
-            pages[notebook.id] ?? 0,
-            fileCounts[notebook.id] ?? 0,
-            chatCounts[notebook.id] ?? 0,
+          counts: Counts(
+            pages: pages[notebook.id] ?? 0,
+            files: fileCounts[notebook.id] ?? 0,
+            chats: chatCounts[notebook.id] ?? 0,
           ),
         ),
     ],

@@ -13,11 +13,10 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
-import '../look/tones.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 import '../providers.dart';
 import '../shell/library_actions.dart';
 import '../shell/tabs.dart';
@@ -136,14 +135,12 @@ Future<void> _report(
   return showAppDialog<void>(
     context: context,
     builder: (context) => PanelDialog(
-      title: Text(outcome),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: SelectableText(
-            'Not everything could be brought over:\n\n'
-            '${warnings.map((warning) => '·  $warning').join('\n')}',
-          ),
+      title: outcome,
+      width: 540,
+      content: SingleChildScrollView(
+        child: SelectableText(
+          'Not everything could be brought over:\n\n'
+          '${warnings.map((warning) => '·  $warning').join('\n')}',
         ),
       ),
       actions: <Widget>[
@@ -255,30 +252,30 @@ class _ImportProgressState extends State<_ImportProgress> {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
     final failure = _failure;
     return PanelDialog(
-      title: Text('Importing from ${widget.importer.name}'),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            if (failure != null)
-              SelectableText(failure)
-            else ...<Widget>[
-              Text(
-                _progress.$1,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
-              ),
-              const SizedBox(height: 12),
-              if (_progress.$2 case final done?) Progress(done),
-            ],
+      title: 'Importing from ${widget.importer.name}',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (failure != null)
+            SelectableText(failure)
+          else ...<Widget>[
+            Text(
+              _progress.$1,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Lettering.aside,
+            ),
+            const SizedBox(height: 12),
+            // Its place is kept while how far it is is not known.
+            if (_progress.$2 case final done?)
+              Progress(done)
+            else
+              const SizedBox(height: 3),
           ],
-        ),
+        ],
       ),
       actions: <Widget>[
         TextButton(

@@ -11,7 +11,7 @@ import 'package:aantekening/src/editor/text/table_view.dart';
 import 'package:aantekening/src/editor/text/text_box_controller.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
 import 'package:aantekening/src/editor/text/text_styles.dart';
-import 'package:aantekening/src/look/panel.dart';
+import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening/src/look/tones.dart';
 import 'package:aantekening/src/modes/key_guide.dart';
 import 'package:aantekening/src/preferences.dart';

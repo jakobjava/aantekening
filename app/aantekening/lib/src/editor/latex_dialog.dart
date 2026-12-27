@@ -4,10 +4,11 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../look/chalk.dart';
+import '../look/controls.dart';
+import '../look/fields.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
-import '../look/tones.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 
 /// Asks for LaTeX — as many lines of it as there are, a whole document
 /// with its preamble if need be — returning what was given, or null if
@@ -40,7 +41,6 @@ class _LatexDialogState extends State<_LatexDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
     return CallbackShortcuts(
       // Enter is a new line; Ctrl+Enter puts the LaTeX in.
       bindings: <ShortcutActivator, VoidCallback>{
@@ -49,53 +49,44 @@ class _LatexDialogState extends State<_LatexDialog> {
             _insert,
       },
       child: PanelDialog(
-        title: const Text('Insert LaTeX'),
-        content: SizedBox(
-          width: 560,
+        title: 'Insert LaTeX',
+        width: 600,
+        content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(
+              const Text(
                 'Text and formulas — \$…\$ in a line, \\[…\\] or align and '
                 'the other environments on lines of their own — sections, '
                 'lists, tables and TikZ pictures. Commands defined with '
                 '\\newcommand are written out; physics, mhchem and siunitx '
                 'are read. What is brought in stays LaTeX.',
-                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
+                style: Lettering.aside,
               ),
-              const SizedBox(height: 10),
-              TextField(
+              const SizedBox(height: 12),
+              CodeField(
                 controller: _source,
                 autofocus: true,
                 minLines: 12,
                 maxLines: 20,
-                keyboardType: TextInputType.multiline,
-                style: const TextStyle(
-                  fontFamily: Lettering.mono,
-                  fontSize: Lettering.body,
-                ),
-                decoration: const InputDecoration(
-                  hintText:
-                      'Let \$f(x) = x^2\$. Then\n'
-                      '\\begin{align*}\n'
-                      "  f'(x) &= 2x \\\\\n"
-                      "  f''(x) &= 2\n"
-                      '\\end{align*}',
-                ),
+                hint:
+                    'Let \$f(x) = x^2\$. Then\n'
+                    '\\begin{align*}\n'
+                    "  f'(x) &= 2x \\\\\n"
+                    "  f''(x) &= 2\n"
+                    '\\end{align*}',
               ),
             ],
           ),
         ),
+        aside: const KeyHint('Ctrl+Enter  insert'),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Cancel'),
           ),
-          FilledButton(
-            onPressed: _insert,
-            child: const Text('Insert  (Ctrl+Enter)'),
-          ),
+          FilledButton(onPressed: _insert, child: const Text('Insert')),
         ],
       ),
     );

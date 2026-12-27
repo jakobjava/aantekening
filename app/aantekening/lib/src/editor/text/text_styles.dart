@@ -6,7 +6,7 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../look/chalk.dart';
+import '../../look/palette.dart';
 import 'typefaces.dart';
 
 abstract final class RichTextStyles {
@@ -34,30 +34,30 @@ abstract final class RichTextStyles {
 
   /// The default text colour. The paper is white in light and dark mode alike,
   /// so text is black rather than following the interface's theme.
-  static const Color ink = PaperChalk.black;
+  static const Color ink = PaperPalette.black;
 
   /// How round a text box's corners are, as its frame is drawn.
-  static const double boxCorner = 0;
+  static const double boxCorner = 6;
 
   /// What the pointer is over on the paper, shaded lightly: the same in
   /// light and dark mode, as the paper is.
-  static const Color paperHover = PaperChalk.shade;
+  static const Color paperHover = PaperPalette.shade;
 
   /// Text that says something about the page rather than being on it: the
   /// date and time beneath the title, and the title's hint.
-  static const Color inkMuted = PaperChalk.grey;
+  static const Color inkMuted = PaperPalette.grey;
 
   /// The line beneath a page's title.
-  static const Color titleRule = PaperChalk.rule;
+  static const Color titleRule = PaperPalette.rule;
 
   /// Behind a block of code.
-  static const Color codeFill = PaperChalk.shade;
+  static const Color codeFill = PaperPalette.shade;
 
   /// How round the corners behind a block of code are.
-  static const BorderRadius codeCorners = BorderRadius.zero;
+  static const BorderRadius codeCorners = BorderRadius.all(Radius.circular(6));
 
   /// The lines round a table's cells.
-  static const Color tableRule = PaperChalk.rule;
+  static const Color tableRule = PaperPalette.rule;
 
   /// The font sizes offered, in points.
   static const List<double> pointSizes = <double>[

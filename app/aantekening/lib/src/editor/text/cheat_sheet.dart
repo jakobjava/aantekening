@@ -6,10 +6,9 @@ import 'package:aantekening_math/aantekening_math.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../look/chalk.dart';
 import '../../look/controls.dart';
 import '../../look/floating_pane.dart';
-import '../../look/marks.dart';
+import '../../look/palette.dart';
 import '../../look/tones.dart';
 import '../../preferences.dart';
 import 'formula_source.dart';
@@ -69,11 +68,8 @@ class CheatSheet extends ConsumerWidget {
             PaneDragArea(
               child: PaneHeader(
                 title: 'Cheat sheet',
-                trailing: MarkButton(
-                  MarkShape.close,
-                  tooltip: 'Close the cheat sheet',
-                  onPressed: ref.read(cheatSheetProvider.notifier).toggle,
-                ),
+                closeTooltip: 'Close the cheat sheet',
+                onClose: ref.read(cheatSheetProvider.notifier).toggle,
               ),
             ),
             Padding(

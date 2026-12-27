@@ -11,8 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:url_launcher/url_launcher.dart';
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/palette.dart';
 import '../look/tones.dart';
 
 /// [text], Markdown with formulas in LaTeX — `$…$` and `\(…\)` within a
@@ -146,7 +146,7 @@ class _Setter {
                 1 => Lettering.line,
                 _ => base.fontSize,
               },
-              fontWeight: level == 1 ? FontWeight.w400 : FontWeight.w600,
+              fontWeight: level == 1 ? FontWeight.w400 : FontWeight.w700,
             ),
           ),
         );
@@ -189,7 +189,7 @@ class _Setter {
   );
 
   Widget _code(String code) => Container(
-    color: tones.lift,
+    decoration: BoxDecoration(color: tones.veil, borderRadius: Corners.sheet),
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -303,7 +303,7 @@ class _Setter {
     }
 
     return switch (node.tag) {
-      'strong' => styled(const TextStyle(fontWeight: FontWeight.w600)),
+      'strong' => styled(const TextStyle(fontWeight: FontWeight.w700)),
       'em' => styled(const TextStyle(fontStyle: FontStyle.italic)),
       'del' => styled(const TextStyle(decoration: TextDecoration.lineThrough)),
       'code' => TextSpan(
@@ -311,7 +311,7 @@ class _Setter {
         style: TextStyle(
           fontFamily: Lettering.mono,
           fontSize: (style.fontSize ?? Lettering.body) * 0.9,
-          backgroundColor: tones.lift,
+          backgroundColor: tones.veil,
         ),
       ),
       'a' => _link(node, style),
@@ -343,9 +343,9 @@ class _Setter {
         : null;
     if (follows != null) links.add(follows);
     const more = TextStyle(
-      color: Chalk.teal,
+      color: Palette.blue,
       decoration: TextDecoration.underline,
-      decorationColor: Chalk.teal,
+      decorationColor: Palette.blue,
     );
     return TextSpan(
       style: more,

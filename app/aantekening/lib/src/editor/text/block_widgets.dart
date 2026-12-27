@@ -366,7 +366,7 @@ class EmbedBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mark = context.tones.paperEmphasis;
+    final mark = context.tones.paperPicked;
     // A picked object's frame and handles are drawn in screen pixels, as the
     // page draws them round an element, so zooming does not change them.
     final pixel = selected ? 1 / CanvasScope.zoomOf(context) : 1.0;

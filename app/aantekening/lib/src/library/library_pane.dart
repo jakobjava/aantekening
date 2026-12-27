@@ -11,6 +11,7 @@ import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../chat/chat.dart';
 import '../command_menu.dart';
@@ -19,11 +20,12 @@ import '../commands/shortcuts.dart';
 import '../files/bin_view.dart';
 import '../files/section_files.dart';
 import '../graph/graph_panel.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/fields.dart';
 import '../look/motion.dart';
+import '../look/palette.dart';
 import '../look/panel.dart';
+import '../look/panel_dialog.dart';
 import '../modes/key_guide.dart';
 import '../modes/mode_keys.dart';
 import '../providers.dart';
@@ -48,6 +50,18 @@ part 'library_pane_keys.dart';
 final unfoldedSectionsProvider = NotifierProvider<RememberedRows, Set<String>>(
   () => RememberedRows('library.unfolded'),
 );
+
+/// Unfolds [sectionId], and the sections it lies in, for it to be seen.
+Future<void> unfoldTo(
+  T Function<T>(ProviderListenable<T> provider) read,
+  String notebookId,
+  String sectionId,
+) async {
+  final unfolded = read(unfoldedSectionsProvider.notifier)
+    ..add(<String>[sectionId]);
+  final sections = await read(sectionTreeProvider(notebookId).future);
+  unfolded.add(sections.ancestorsOf(sectionId));
+}
 
 /// What has the library's keys: the contents, the recent list, or the
 /// graph, which then fills the pane.
@@ -139,9 +153,8 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
       if (!mounted) return;
       // Open where its page is: that page's section unfolded.
       if (tab?.sectionId case final section?) {
-        final unfolded = ref.read(unfoldedSectionsProvider);
-        if (!unfolded.contains(section)) {
-          ref.read(unfoldedSectionsProvider.notifier).toggle(section);
+        if (tab?.notebookId case final notebook?) {
+          unawaited(unfoldTo(ref.read, notebook, section));
         }
       }
       ref.read(libraryTurnProvider.notifier).done();
@@ -216,7 +229,7 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
               filter: filter,
               now: now,
             );
-      counts = shown?.counts ?? '';
+      counts = shown?.counts.words ?? '';
     }
     _pageCount = ref.watch(timelineProvider).value?.length ?? 0;
     // The history is of every notebook, whichever is open.
@@ -237,7 +250,7 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
             _wide = constraints.maxWidth >= LibraryPane.sideBySide;
             // The margins of a page that fills the screen, less where there
             // is less room.
-            final side = _wide ? 72.0 : 16.0;
+            final side = _wide ? 36.0 : 16.0;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -255,7 +268,12 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
                   child: _on == LibraryFocus.graph
                       ? const GraphPanel()
                       : Padding(
-                          padding: EdgeInsets.fromLTRB(side, 20, side, 0),
+                          padding: EdgeInsets.fromLTRB(
+                            side - Sizes.band,
+                            14,
+                            side - Sizes.band,
+                            0,
+                          ),
                           child: _wide
                               ? Row(
                                   crossAxisAlignment:
@@ -265,7 +283,7 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
                                       flex: 54,
                                       child: _contents(cursor, counts),
                                     ),
-                                    const SizedBox(width: 72),
+                                    const SizedBox(width: 36 - Sizes.band),
                                     Expanded(flex: 46, child: _recent(tag)),
                                   ],
                                 )
@@ -291,7 +309,7 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
   Widget _contents(int? cursor, String counts) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
-      Heading(_notebook == null ? 'Notebooks' : 'Contents', aside: counts),
+      _Head(_notebook == null ? 'Notebooks' : 'Contents', aside: counts),
       // The other notebooks, a click — or [ and ] — away.
       if (_notebook != null &&
           (ref.watch(notebooksProvider).value?.length ?? 0) > 1)
@@ -328,7 +346,7 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
   Widget _recent(String? tag) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
-      const Heading('Recent', aside: 'in all notebooks'),
+      const _Head('Recent', aside: 'in all notebooks'),
       TagBar(
         tags: ref.watch(tagsProvider).value ?? const <TagCount>[],
         tag: tag,
@@ -486,9 +504,11 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
         return;
       }
     }
-    if (row.sectionId case final section? when section != row.key) {
-      setState(() => _cursor = section);
-    }
+    final above = switch (row.node) {
+      Section(:final parentId) => parentId,
+      _ => row.sectionId,
+    };
+    if (above != null) setState(() => _cursor = above);
   }
 
   void _into(String notebookId) => setState(() {
@@ -545,6 +565,20 @@ class _LibraryPaneState extends ConsumerState<LibraryPane> {
   });
 }
 
+/// A heading over the list beneath it, its words over the list's.
+class _Head extends StatelessWidget {
+  const _Head(this.title, {required this.aside});
+
+  final String title;
+  final String aside;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Sizes.band),
+    child: Heading(title, aside: aside),
+  );
+}
+
 /// The line along the top: the words the library is narrowed by, and the
 /// kinds of thing it shows.
 class _TopLine extends StatelessWidget {
@@ -576,23 +610,11 @@ class _TopLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(margin, margin >= 72 ? 28 : 12, margin, 0),
+    padding: EdgeInsets.fromLTRB(margin, margin >= 36 ? 20 : 10, margin, 0),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Heading(
-          'Search the library',
-          // Too narrow a pane for them, they are a key away: f.
-          trailing: wide
-              ? TabRow<LibraryKinds>(
-                  choices: LibraryKinds.values,
-                  selected: kinds,
-                  labelOf: (kinds) => kinds.label,
-                  onSelected: onKinds,
-                )
-              : null,
-        ),
         CallbackShortcuts(
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.escape): onDone,
@@ -603,6 +625,15 @@ class _TopLine extends StatelessWidget {
             focusNode: field,
             onChanged: (_) => onChanged(),
             onSubmitted: (_) => onDone(),
+            // Too narrow a pane for them, they are a key away: f.
+            trailing: wide
+                ? TabRow<LibraryKinds>(
+                    choices: LibraryKinds.values,
+                    selected: kinds,
+                    labelOf: (kinds) => kinds.label,
+                    onSelected: onKinds,
+                  )
+                : null,
           ),
         ),
       ],
@@ -637,7 +668,7 @@ class _FootLine extends StatelessWidget {
                 const TextSpan(text: 'on '),
                 TextSpan(
                   text: about,
-                  style: const TextStyle(color: Chalk.chalk),
+                  style: const TextStyle(color: Palette.quiet),
                 ),
                 const TextSpan(text: ':    '),
               ],
@@ -647,20 +678,16 @@ class _FootLine extends StatelessWidget {
               children: <InlineSpan>[
                 TextSpan(
                   text: key,
-                  style: const TextStyle(color: Chalk.bright),
+                  style: const TextStyle(color: Palette.text),
                 ),
-                TextSpan(text: ' $label    '),
+                TextSpan(text: '  $label      '),
               ],
             ),
         ],
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        fontSize: Lettering.small,
-        color: Chalk.chalk,
-        fontFeatures: Lettering.lining,
-      ),
+      style: Lettering.aside,
     ),
   );
 }

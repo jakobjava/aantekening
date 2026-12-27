@@ -9,8 +9,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/palette.dart';
 import '../look/tones.dart';
 import 'canvas_select.dart';
 import 'palette.dart';
@@ -150,7 +150,8 @@ class _Ink extends StatelessWidget {
         color: color == NoteColors.inverse
             ? context.tones.text
             : Color(color | 0xFF000000),
-        border: Border.all(color: context.tones.line),
+        border: Border.all(color: context.tones.frame),
+        borderRadius: Corners.mark,
       ),
     ),
   );

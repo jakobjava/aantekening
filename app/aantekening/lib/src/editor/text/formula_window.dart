@@ -9,10 +9,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../look/chalk.dart';
+import '../../look/controls.dart';
+import '../../look/fields.dart';
 import '../../look/motion.dart';
-import '../../look/panel.dart';
-import '../../look/tones.dart';
+import '../../look/palette.dart';
+import '../../look/panel_dialog.dart';
 import '../../preferences.dart';
 import 'math_syntax.dart';
 
@@ -333,52 +334,36 @@ class _FormulaWindowState extends ConsumerState<_FormulaWindow> {
             _step(back: false),
       },
       child: PanelDialog(
-        title: Text(picture ? 'TikZ picture' : 'Formula'),
-        content: SizedBox(
-          width: 560,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              // As tall as the source, until the window fills the screen;
-              // only then does it scroll.
-              Flexible(
-                child: TextField(
-                  controller: _controller,
-                  autofocus: true,
-                  minLines: 3,
-                  maxLines: null,
-                  keyboardType: TextInputType.multiline,
-                  style: const TextStyle(
-                    fontFamily: Lettering.mono,
-                    fontSize: Lettering.body,
-                  ),
+        title: picture ? 'TikZ picture' : 'Formula',
+        // How it is typed, by its name.
+        trailing: <Widget>[
+          if (!picture) MathSyntaxToggle(latexOnly: _shown.latexOnly),
+        ],
+        width: 600,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            // As tall as the source, until the window fills the screen;
+            // only then does it scroll.
+            Flexible(
+              child: CodeField(controller: _controller, autofocus: true),
+            ),
+            if (problem != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  problem,
+                  style: Lettering.label(color: Palette.red),
                 ),
               ),
-              if (problem != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    problem,
-                    style: TextStyle(
-                      fontSize: Lettering.small,
-                      fontStyle: FontStyle.italic,
-                      color: context.tones.emphasis,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          ],
         ),
-        actionsAlignment: picture
-            ? MainAxisAlignment.end
-            : MainAxisAlignment.spaceBetween,
+        aside: KeyHint(
+          picture ? 'Ctrl+Enter  done' : 'Enter  done     Shift+Enter  a line',
+        ),
         actions: <Widget>[
-          if (!picture) MathSyntaxToggle(latexOnly: _shown.latexOnly),
-          FilledButton(
-            onPressed: _done,
-            child: Text(picture ? 'Done  (Ctrl+Enter)' : 'Done  (Enter)'),
-          ),
+          FilledButton(onPressed: _done, child: const Text('Done')),
         ],
       ),
     );

@@ -3,8 +3,9 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'chalk.dart';
 import 'marks.dart';
+import 'motion.dart' show moving;
+import 'palette.dart';
 import 'tones.dart';
 
 /// The least a button here is high: more for a finger than for a pointer.
@@ -20,11 +21,12 @@ Widget withTooltip(String? message, Widget child) {
     richMessage: TextSpan(
       text: end < 0 ? message : message.substring(0, end),
       style: const TextStyle(
-        fontFamily: Lettering.serif,
+        fontFamily: Lettering.sans,
         fontSize: Lettering.body,
         height: Lettering.bodyHeight,
-        fontFeatures: Lettering.oldStyle,
-        color: Chalk.bright,
+        leadingDistribution: Lettering.even,
+        fontFeatures: Lettering.lining,
+        color: Palette.text,
       ),
       children: <InlineSpan>[
         if (end >= 0)
@@ -33,6 +35,7 @@ Widget withTooltip(String? message, Widget child) {
             style: const TextStyle(
               fontSize: Lettering.small,
               height: Lettering.smallHeight,
+              color: Palette.quiet,
             ),
           ),
       ],
@@ -67,8 +70,9 @@ class MarkButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final least = _leastHeight(context);
-    final size = this.size < least ? least : this.size;
+    final size = context.tones.touched && this.size < Sizes.touch
+        ? Sizes.touch
+        : this.size;
     return withTooltip(
       tooltip,
       SizedBox.square(
@@ -120,10 +124,11 @@ ButtonStyle bareButton(BuildContext context) {
     minimumSize: Size(0, _leastHeight(context)),
     padding: const EdgeInsets.symmetric(horizontal: 8),
     textStyle: Theme.of(context).textTheme.labelMedium,
+    shape: const RoundedRectangleBorder(borderRadius: Corners.tab),
   ).copyWith(
     backgroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.pressed)
-          ? tones.emphasis
+          ? tones.lift
           : states.contains(WidgetState.hovered) ||
                 states.contains(WidgetState.focused)
           ? tones.veil
@@ -176,8 +181,8 @@ class PillButton extends StatelessWidget {
   }
 }
 
-/// A tab to show a view by: the one showing in the colour of the text, with
-/// a line of 2 under it, the others dim.
+/// A tab to show a view by: the one showing on a band in the colour of the
+/// text, the others quiet.
 class ViewTab extends StatelessWidget {
   const ViewTab(
     this.label, {
@@ -200,9 +205,9 @@ class ViewTab extends StatelessWidget {
       button: true,
       child: InkWell(
         onTap: onPressed,
-        child: Container(
+        borderRadius: Corners.tab,
+        child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: _leastHeight(context)),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Center(
             widthFactor: 1,
             heightFactor: 1,
@@ -214,22 +219,26 @@ class ViewTab extends StatelessWidget {
   );
 }
 
-/// The words of a tab, with the line of 2 under those of the one open.
+/// The words of a tab, on a band while it is the one showing.
 class TabWords extends StatelessWidget {
   const TabWords(this.label, {required this.showing, super.key});
 
   final String label;
   final bool showing;
 
+  /// How high the band is.
+  static const double height = 24;
+
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: moving(context, Motion.arrive),
+    curve: Motion.ease,
+    height: height,
+    padding: const EdgeInsets.symmetric(horizontal: 9),
+    alignment: Alignment.center,
     decoration: BoxDecoration(
-      border: Border(
-        bottom: BorderSide(
-          color: showing ? Chalk.bright : Colors.transparent,
-          width: 2,
-        ),
-      ),
+      color: showing ? Palette.picked : Palette.picked.withValues(alpha: 0),
+      borderRadius: Corners.tab,
     ),
     child: Text(
       label,
@@ -238,7 +247,7 @@ class TabWords extends StatelessWidget {
       style: TextStyle(
         fontSize: Lettering.small,
         height: Lettering.smallHeight,
-        color: showing ? Chalk.bright : Chalk.dim,
+        color: showing ? Palette.text : Palette.quiet,
       ),
     ),
   );

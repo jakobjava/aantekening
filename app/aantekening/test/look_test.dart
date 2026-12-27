@@ -6,12 +6,19 @@ import 'package:aantekening/src/commands/fuzzy.dart';
 import 'package:aantekening/src/commands/key_chord.dart';
 import 'package:aantekening/src/commands/shortcuts.dart';
 import 'package:aantekening/src/look/appearance.dart';
-import 'package:aantekening/src/look/chalk.dart';
+import 'package:aantekening/src/look/band.dart';
 import 'package:aantekening/src/look/chooser.dart';
 import 'package:aantekening/src/look/controls.dart';
+import 'package:aantekening/src/look/cursor_list.dart';
+import 'package:aantekening/src/look/marks.dart';
+import 'package:aantekening/src/look/palette.dart';
 import 'package:aantekening/src/look/panel.dart';
+import 'package:aantekening/src/look/panel_dialog.dart';
+import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/look/tones.dart';
+import 'package:aantekening/src/look/turning.dart';
 import 'package:aantekening/src/modes/editor_mode.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -235,12 +242,59 @@ void main() {
   });
 
   group('Panel', () {
-    testWidgets('is solid board within a rule, square, with no shadow', (
+    testWidgets('a dialog has its cross at the end of its head, however long '
+        'its name', (tester) async {
+      for (final title in <String>['Tags', 'A name far too long ' * 9]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.desk(),
+            home: PanelDialog(
+              title: title,
+              onClose: () {},
+              content: const SizedBox(height: 20),
+            ),
+          ),
+        );
+        final panel = tester.getRect(find.byType(Panel));
+        expect(panel.width, Sizes.panelWide, reason: title);
+        final cross = tester.getRect(find.byType(MarkButton));
+        expect(panel.right - cross.right, lessThan(Sizes.panelPadding));
+        expect(
+          tester.getCenter(find.text(title)).dy,
+          closeTo(cross.center.dy, 0.5),
+          reason: 'on one middle',
+        );
+        expect(tester.takeException(), isNull, reason: title);
+      }
+    });
+
+    testWidgets('letters stand in the middle of a button', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.desk(),
+          home: Center(
+            child: FilledButton(onPressed: () {}, child: const Text('Done')),
+          ),
+        ),
+      );
+      expect(
+        tester.getCenter(find.text('Done')).dy,
+        closeTo(tester.getCenter(find.byType(FilledButton)).dy, 0.5),
+      );
+      final style = tester.widget<RichText>(find.byType(RichText)).text.style!;
+      expect(
+        style.leadingDistribution,
+        TextLeadingDistribution.even,
+        reason: 'as much above the letters as beneath them',
+      );
+    });
+
+    testWidgets('floats: solid, with soft corners, an edge and a shadow', (
       tester,
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: PanelDialog(content: SizedBox(width: 40, height: 20)),
+          home: PanelDialog.bare(child: SizedBox(width: 40, height: 20)),
         ),
       );
       final panel = tester.getSize(find.byType(Panel));
@@ -254,10 +308,10 @@ void main() {
             .first,
       );
       final decoration = box.decoration as BoxDecoration;
-      expect(decoration.color, Chalk.board);
-      expect(decoration.borderRadius, isNull);
-      expect(decoration.boxShadow, isNull);
-      expect((decoration.border! as Border).top.color, Chalk.dim);
+      expect(decoration.color, Palette.float);
+      expect(decoration.borderRadius, Corners.float);
+      expect(decoration.boxShadow, floatShadow);
+      expect((decoration.border! as Border).top.color, Palette.edge);
       expect(
         find.descendant(
           of: find.byType(Panel),
@@ -267,6 +321,23 @@ void main() {
         reason: 'nothing beneath it is let through',
       );
     });
+  });
+
+  testWidgets('a sign keeps its size in the middle of a wider place', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const Center(
+        child: SizedBox(
+          width: 18,
+          height: 27,
+          child: Mark(MarkShape.chevronRight, size: 9),
+        ),
+      ),
+    );
+    final drawn = tester.getRect(find.byType(CustomPaint));
+    expect(drawn.size, const Size.square(9));
+    expect(drawn.center, tester.getRect(find.byType(Mark)).center);
   });
 
   group('Chooser', () {
@@ -360,22 +431,25 @@ void main() {
     });
   });
 
-  group('The chalk palette', () {
-    test('sets text on the board as it reads', () {
+  group('The palette', () {
+    test('sets text on the dark as it reads', () {
       // Dim is for what nobody has to read: a little less.
-      expect(contrastBetween(Chalk.dim, Chalk.board), greaterThanOrEqualTo(4));
+      expect(
+        contrastBetween(Palette.dim, Palette.base),
+        greaterThanOrEqualTo(4),
+      );
       for (final colour in <Color>[
-        Chalk.chalk,
-        Chalk.bright,
-        Chalk.red,
-        Chalk.yellow,
-        Chalk.green,
-        Chalk.blue,
-        Chalk.teal,
-        Chalk.pink,
+        Palette.quiet,
+        Palette.text,
+        Palette.red,
+        Palette.yellow,
+        Palette.green,
+        Palette.blue,
+        Palette.purple,
+        Palette.pink,
       ]) {
         expect(
-          contrastBetween(colour, Chalk.board),
+          contrastBetween(colour, Palette.base),
           greaterThanOrEqualTo(4.5),
           reason: '$colour',
         );
@@ -384,16 +458,17 @@ void main() {
 
     test('makes its colours dark enough for the white paper', () {
       for (final colour in <Color>[
-        PaperChalk.ink,
-        PaperChalk.grey,
-        PaperChalk.blue,
-        PaperChalk.green,
-        PaperChalk.red,
-        PaperChalk.yellow,
-        PaperChalk.pink,
+        PaperPalette.ink,
+        PaperPalette.grey,
+        PaperPalette.blue,
+        PaperPalette.green,
+        PaperPalette.red,
+        PaperPalette.yellow,
+        PaperPalette.purple,
+        PaperPalette.pink,
       ]) {
         expect(
-          contrastBetween(colour, PaperChalk.paper),
+          contrastBetween(colour, PaperPalette.paper),
           greaterThanOrEqualTo(4.5),
           reason: '$colour',
         );
@@ -408,27 +483,146 @@ void main() {
       );
     });
 
-    test('gives each mode its colour, on the board and on the paper', () {
-      expect(EditorMode.insert.colour, Chalk.green);
-      expect(EditorMode.select.colour, Chalk.yellow);
-      expect(EditorMode.draw.colour, Chalk.pink);
-      expect(EditorMode.normal.colour, Chalk.bright);
+    test('gives each mode its colour, on the dark and on the paper', () {
+      expect(EditorMode.insert.colour, Palette.blue);
+      expect(EditorMode.select.colour, Palette.yellow);
+      expect(EditorMode.draw.colour, Palette.pink);
+      expect(EditorMode.normal.colour, Palette.green);
       for (final mode in EditorMode.values) {
         expect(
-          contrastBetween(mode.paperColour, PaperChalk.paper),
+          contrastBetween(mode.paperColour, PaperPalette.paper),
           greaterThanOrEqualTo(4.5),
           reason: mode.label,
         );
       }
     });
 
-    test('sets a heading all in small caps, spaced', () {
-      const heading = Lettering.heading;
-      expect(heading.fontFamily, Lettering.serif);
-      expect(heading.fontSize, 18);
-      expect(heading.color, Chalk.bright);
-      expect(heading.fontFeatures, Lettering.smallCaps);
-      expect(heading.letterSpacing, closeTo(1.8, 1e-9));
+    test('sets the interface in the Sans, and titles in the Serif', () {
+      expect(Lettering.heading.fontFamily, Lettering.sans);
+      expect(Lettering.heading.fontSize, Lettering.body);
+      expect(Lettering.heading.fontWeight, FontWeight.w700);
+      expect(Lettering.title.fontFamily, Lettering.serif);
+      expect(Lettering.title.fontWeight, FontWeight.w600);
+    });
+  });
+
+  group('What moves', () {
+    Future<void> pumpRows(
+      WidgetTester tester,
+      List<String> names, {
+      bool still = false,
+    }) => tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: still),
+          child: Material(
+            child: CursorList(
+              itemCount: names.length,
+              itemExtent: 20,
+              cursor: 0,
+              keys: names,
+              itemBuilder: (context, index) => Text(names[index]),
+            ),
+          ),
+        ),
+      ),
+    );
+    double top(WidgetTester tester, String name) =>
+        tester.getTopLeft(find.text(name)).dy;
+
+    testWidgets('a row below one that opens goes to its place', (tester) async {
+      await pumpRows(tester, <String>['a', 'b']);
+      final before = top(tester, 'b');
+      await pumpRows(tester, <String>['a', 'in a', 'also in a', 'b']);
+      expect(top(tester, 'b'), before, reason: 'it starts where it was');
+      await tester.pump(Motion.fold ~/ 4);
+      expect(top(tester, 'b'), greaterThan(before));
+      expect(top(tester, 'b'), lessThan(before + 40));
+      // Shut again halfway, it goes back from where it is.
+      final halfway = top(tester, 'b');
+      await pumpRows(tester, <String>['a', 'b']);
+      expect(top(tester, 'b'), closeTo(halfway, 0.5));
+      await tester.pumpAndSettle();
+      expect(top(tester, 'b'), before);
+    });
+
+    testWidgets('the row picked stays as bright under the pointer', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: CursorList(
+              itemCount: 2,
+              itemExtent: 20,
+              cursor: 0,
+              itemBuilder: (context, index) =>
+                  Band(onTap: () {}, child: Text('$index')),
+            ),
+          ),
+        ),
+      );
+      Color ground(int index) =>
+          (tester
+                      .widget<AnimatedContainer>(
+                        find.ancestor(
+                          of: find.text('$index'),
+                          matching: find.byType(AnimatedContainer),
+                        ),
+                      )
+                      .decoration!
+                  as BoxDecoration)
+              .color!;
+      final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(pointer.removePointer);
+      await pointer.addPointer(location: tester.getCenter(find.text('0')));
+      await tester.pumpAndSettle();
+      expect(ground(0).a, 0, reason: 'the band behind it shows');
+      await pointer.moveTo(tester.getCenter(find.text('1')));
+      await tester.pumpAndSettle();
+      expect(ground(1), Palette.raised);
+    });
+
+    testWidgets('nothing, where the system asks for less of it', (
+      tester,
+    ) async {
+      await pumpRows(tester, <String>['a', 'b'], still: true);
+      final before = top(tester, 'b');
+      await pumpRows(tester, <String>['a', 'in a', 'b'], still: true);
+      expect(top(tester, 'b'), before + 20);
+    });
+
+    testWidgets('a place deeper slides in, one beside it comes up', (
+      tester,
+    ) async {
+      Future<void> show(String place, int depth) => tester.pumpWidget(
+        MaterialApp(
+          home: Turning(
+            place: place,
+            depth: depth,
+            child: Text(place, textDirection: TextDirection.ltr),
+          ),
+        ),
+      );
+      double left(String place) => tester.getTopLeft(find.text(place)).dx;
+      await show('library', 0);
+      await show('notebook', 1);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(left('notebook'), greaterThan(0), reason: 'on its way in');
+      expect(left('library'), lessThan(0), reason: 'giving way');
+      await tester.pumpAndSettle();
+      expect(left('notebook'), 0);
+      expect(find.text('library'), findsNothing);
+
+      await show('library', 0);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(left('notebook'), greaterThan(0), reason: 'going the way it came');
+      await tester.pumpAndSettle();
+      await show('recent', 0);
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(left('recent'), 0);
+      await tester.pumpAndSettle();
+      expect(find.text('library'), findsNothing);
     });
   });
 }

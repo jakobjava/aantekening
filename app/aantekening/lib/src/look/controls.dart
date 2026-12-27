@@ -7,17 +7,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'band.dart';
 import 'buttons.dart';
-import 'chalk.dart';
+import 'marks.dart';
+import 'palette.dart';
 import 'thing_icons.dart';
 import 'tones.dart';
 
 export 'buttons.dart';
 export 'choices.dart';
+export 'drop_down.dart';
 
-/// A heading over a part of a page: small capitals over a hairline across
-/// the whole column, and at the right [aside], what is worth knowing at a
-/// glance — a count, an age — or [trailing], what can be done there.
+/// A heading over a part of a page: bold, and at the right [aside], what is
+/// worth knowing at a glance — a count, an age — or [trailing], what can be
+/// done there.
 class Heading extends StatelessWidget {
   const Heading(this.title, {this.aside = '', this.trailing, super.key});
 
@@ -35,7 +38,7 @@ class Heading extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) => Row(
             children: <Widget>[
-              Expanded(child: SmallCaps(title)),
+              Expanded(child: HeadingWords(title)),
               if (aside.isNotEmpty) ...<Widget>[
                 const SizedBox(width: 12),
                 // The heading keeps the greater part of a narrow column.
@@ -56,84 +59,159 @@ class Heading extends StatelessWidget {
           ),
         ),
       ),
-      const SizedBox(height: 2),
-      const Divider(height: 1),
-      const SizedBox(height: 9),
+      const SizedBox(height: 4),
     ],
   );
 }
 
-/// The words of a heading: all in small capitals, letterspaced.
-class SmallCaps extends StatelessWidget {
-  const SmallCaps(this.text, {super.key});
+/// The words of a heading.
+class HeadingWords extends StatelessWidget {
+  const HeadingWords(this.text, {this.lines = 1, super.key});
 
   final String text;
+
+  /// How many lines it may take.
+  final int lines;
 
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
     child: Text(
       text,
-      maxLines: 1,
+      maxLines: lines,
       overflow: TextOverflow.ellipsis,
-      style: Lettering.heading,
+      style: Lettering.heading.copyWith(fontSize: context.tones.body),
     ),
   );
 }
 
-/// The heading of a pane, over a hairline from edge to edge, with a button
-/// for its main command: making something new, unless it says otherwise.
+/// The head of a pane, a panel or a dialog, all alike: its name, over a
+/// hairline from edge to edge, what it is about said quietly beside it, and
+/// at the right what can be done there, the keys it answers to, and a cross
+/// to close it.
 class PaneHeader extends StatelessWidget {
   const PaneHeader({
     required this.title,
-    this.action = 'New',
-    this.actionTooltip,
-    this.onAction,
-    this.trailing,
+    this.about,
+    this.trailing = const <Widget>[],
+    this.keys = const <String>[],
+    this.onClose,
+    this.closeTooltip = 'Close  (Esc)',
+    this.lines = 1,
     super.key,
   });
 
   final String title;
 
-  /// The command's name, on its button.
-  final String action;
-  final String? actionTooltip;
+  /// What it is of: the page its tags are, say.
+  final String? about;
+  final List<Widget> trailing;
 
-  /// Carries out the command, or null while it has nothing to act on. Without
-  /// one, and without [trailing], the header has no button.
-  final VoidCallback? onAction;
+  /// The keys it answers to, each as "Esc  close"; the last of them go where
+  /// there is no room for all.
+  final List<String> keys;
+  final VoidCallback? onClose;
+  final String closeTooltip;
 
-  /// In place of the button.
-  final Widget? trailing;
+  /// How many lines its name may take: a question's.
+  final int lines;
 
-  /// How tall it is, its hairline included.
-  static const double height = 40;
+  /// How tall it is with a name of one line, its hairline included.
+  static const double height = Sizes.head;
 
   @override
   Widget build(BuildContext context) => Container(
-    height: height,
-    padding: const EdgeInsets.only(left: Sizes.panelPadding, right: 8),
+    constraints: const BoxConstraints(minHeight: height),
+    // A button ends where the name begins, from its own side.
+    padding: EdgeInsets.fromLTRB(
+      Sizes.panelPadding,
+      4,
+      trailing.isEmpty && onClose == null ? Sizes.panelPadding : 8,
+      4,
+    ),
     decoration: BoxDecoration(
       border: Border(bottom: BorderSide(color: context.tones.line)),
     ),
     child: LayoutBuilder(
       builder: (context, constraints) => Row(
         children: <Widget>[
-          Expanded(child: SmallCaps(title)),
+          if (about case final about?) ...<Widget>[
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
+              child: HeadingWords(title, lines: lines),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                about,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Lettering.aside,
+              ),
+            ),
+          ] else
+            Expanded(child: HeadingWords(title, lines: lines)),
+          if (keys.isNotEmpty) ...<Widget>[
+            const SizedBox(width: 12),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
+              child: KeyHints(keys, alignment: Alignment.centerRight),
+            ),
+            if (onClose != null) const SizedBox(width: 6),
+          ],
           // In a pane too narrow for them the buttons are scrolled along,
           // the last in view.
-          if (trailing case final trailing?)
+          if (trailing.isNotEmpty)
             ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.8),
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.7),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 reverse: true,
-                child: trailing,
+                child: Row(mainAxisSize: MainAxisSize.min, children: trailing),
               ),
-            )
-          else if (onAction != null || actionTooltip != null)
-            SmallButton(action, tooltip: actionTooltip, onPressed: onAction),
+            ),
+          if (onClose case final onClose?)
+            MarkButton(
+              MarkShape.close,
+              tooltip: closeTooltip,
+              onPressed: onClose,
+            ),
         ],
+      ),
+    ),
+  );
+}
+
+/// The keys something answers to, in one line, each as "Esc  close": those
+/// there is no room for left out, the last first.
+class KeyHints extends StatelessWidget {
+  const KeyHints(this.keys, {this.alignment = Alignment.centerLeft, super.key});
+
+  final List<String> keys;
+  final Alignment alignment;
+
+  /// Between one and the next.
+  static const double apart = 16;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: alignment,
+    widthFactor: 1,
+    heightFactor: 1,
+    child: ClipRect(
+      child: SizedBox(
+        // One line of them: the rest wrap out of sight.
+        height:
+            MediaQuery.textScalerOf(context).scale(Lettering.small) *
+            Lettering.smallHeight,
+        child: Wrap(
+          alignment: alignment == Alignment.centerRight
+              ? WrapAlignment.end
+              : WrapAlignment.start,
+          spacing: apart,
+          clipBehavior: Clip.hardEdge,
+          children: <Widget>[for (final key in keys) KeyHint(key)],
+        ),
       ),
     ),
   );
@@ -144,8 +222,11 @@ class PaneHeader extends StatelessWidget {
 class KeyStrip extends StatelessWidget {
   const KeyStrip({
     required this.children,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-    this.spacing = 16,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: Sizes.panelPadding,
+      vertical: 7,
+    ),
+    this.spacing = KeyHints.apart,
     this.runSpacing = 0,
     super.key,
   });
@@ -168,11 +249,13 @@ class KeyStrip extends StatelessWidget {
 }
 
 /// Whether what is called [label] opens something further, as its name then
-/// says: it is set in italics (grondwet 6.5).
+/// says (grondwet 6.5).
 bool opensMore(String label) => label.endsWith('…');
 
 /// A shortcut, as it is typed — "Ctrl+Shift+P" — quietly, beside what it
-/// does.
+/// does. With what it does after it, two spaces on — "Esc  close" — the key
+/// is in the text's colour, and what it does quiet: so keys are written
+/// wherever some are named.
 class KeyHint extends StatelessWidget {
   const KeyHint(this.keys, {this.color, this.overflow, super.key});
 
@@ -183,25 +266,32 @@ class KeyHint extends StatelessWidget {
   final TextOverflow? overflow;
 
   @override
-  Widget build(BuildContext context) => Text(
-    keys,
-    maxLines: 1,
-    softWrap: false,
-    overflow: overflow,
-    style: TextStyle(
-      fontSize: Lettering.small,
-      height: Lettering.smallHeight,
-      fontFeatures: Lettering.lining,
-      color: color ?? context.tones.muted,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final key = keys.indexOf('  ');
+    return Text.rich(
+      TextSpan(
+        children: <InlineSpan>[
+          if (key > 0)
+            TextSpan(
+              text: keys.substring(0, key),
+              style: const TextStyle(color: Palette.text),
+            ),
+          TextSpan(text: key > 0 ? keys.substring(key) : keys),
+        ],
+      ),
+      maxLines: 1,
+      softWrap: false,
+      overflow: overflow,
+      style: Lettering.label(color: color ?? Palette.quiet),
+    );
+  }
 }
 
 /// A row to pick: a notebook, a page, something found, a setting's page.
 ///
 /// Everything listed to be picked from is one of these, so every list looks
-/// and answers alike: a raised band behind the one picked, under the pointer
-/// or with the keyboard on it, and the text as it was.
+/// and answers alike: a band behind the one picked or under the pointer, and
+/// the text as it was.
 class RowTile extends StatefulWidget {
   const RowTile({
     required this.title,
@@ -212,7 +302,7 @@ class RowTile extends StatefulWidget {
     this.onTap,
     this.titleStyle,
     this.subtitleLines = 1,
-    this.padding = const EdgeInsets.symmetric(horizontal: Sizes.panelBand),
+    this.padding = const EdgeInsets.symmetric(horizontal: Sizes.band),
     this.focusNode,
     this.autofocus = false,
     super.key,
@@ -234,7 +324,7 @@ class RowTile extends StatefulWidget {
 
   /// How tall a row with a second line under its first is: the two, and a
   /// little to the next.
-  static const double twoLines = 54;
+  static const double twoLines = 46;
 
   @override
   State<RowTile> createState() => _RowTileState();
@@ -248,15 +338,17 @@ class _RowTileState extends State<RowTile> {
     final tones = context.tones;
     return Material(
       color: widget.selected || _focused ? tones.lift : Colors.transparent,
+      borderRadius: Corners.row,
       child: InkWell(
+        borderRadius: Corners.row,
         onTap: widget.onTap,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
-        hoverColor: tones.veil,
+        hoverColor: OnCursorBand.of(context) ? tones.lift : tones.veil,
         onFocusChange: (focused) => setState(() => _focused = focused),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: tones.touched ? Sizes.touch : Sizes.row,
+            minHeight: tones.touched ? Sizes.touchRow : Sizes.row,
           ),
           child: Padding(
             padding: widget.padding,
@@ -281,7 +373,7 @@ class _RowTileState extends State<RowTile> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: Lettering.body,
+                          fontSize: tones.body,
                           height: Lettering.bodyHeight,
                           color: tones.text,
                         ).merge(widget.titleStyle),
@@ -292,7 +384,7 @@ class _RowTileState extends State<RowTile> {
                           maxLines: widget.subtitleLines,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: Lettering.small,
+                            fontSize: tones.small,
                             height: Lettering.smallHeight,
                             color: tones.muted,
                           ),
@@ -314,8 +406,7 @@ class _RowTileState extends State<RowTile> {
   }
 }
 
-/// How far some work has got, from 0 to 1: a hairline, and over it a line of
-/// 2 as far as it is.
+/// How far some work has got, from 0 to 1: a line of 3, blue as far as it is.
 class Progress extends StatelessWidget {
   const Progress(this.value, {super.key});
 
@@ -326,19 +417,17 @@ class Progress extends StatelessWidget {
     label: 'Working',
     value: '${(value.clamp(0.0, 1.0) * 100).round()} %',
     child: SizedBox(
-      height: 2,
-      child: Stack(
-        alignment: Alignment.centerLeft,
-        children: <Widget>[
-          const Divider(height: 1),
-          FractionallySizedBox(
+      height: 3,
+      child: ClipRRect(
+        borderRadius: Corners.mark,
+        child: ColoredBox(
+          color: context.tones.line,
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
             widthFactor: value.clamp(0.0, 1.0),
-            child: ColoredBox(
-              color: context.tones.text,
-              child: const SizedBox(height: 2, width: double.infinity),
-            ),
+            child: const ColoredBox(color: Palette.blue),
           ),
-        ],
+        ),
       ),
     ),
   );
@@ -390,11 +479,7 @@ class EmptyMessage extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: Lettering.body,
-                fontStyle: FontStyle.italic,
-                color: tones.text,
-              ),
+              style: TextStyle(fontSize: tones.body, color: tones.muted),
             ),
             if (detail case final detail?)
               Padding(
@@ -462,7 +547,7 @@ class _LoadingState extends State<Loading> {
       Center(child: _long ? Working(widget.what) : null);
 }
 
-/// A note set apart: [child] between hairline rules, on its [fill] if it
+/// A note set apart: [child] on a ground of its own, or on its [fill] if it
 /// has one, [colour] being what it is about — a quotation, what a summary
 /// comes to, where a line of an answer comes from. Its words take the
 /// colour; nothing runs down its side.
@@ -489,10 +574,8 @@ class Callout extends StatelessWidget {
     margin: margin,
     padding: padding,
     decoration: BoxDecoration(
-      color: fill,
-      border: Border.symmetric(
-        horizontal: BorderSide(color: context.tones.line),
-      ),
+      color: fill ?? context.tones.control,
+      borderRadius: Corners.row,
     ),
     child: DefaultTextStyle.merge(
       style: TextStyle(color: colour),

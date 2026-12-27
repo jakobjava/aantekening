@@ -15,6 +15,7 @@ import 'cursor_list.dart';
 import 'fields.dart';
 import 'floating_pane.dart';
 import 'motion.dart';
+import 'palette.dart';
 import 'panel.dart';
 import 'thing_icons.dart';
 import 'tones.dart';
@@ -111,9 +112,8 @@ class Chooser extends ConsumerStatefulWidget {
     'Esc  close',
   ];
 
-  /// A row of running text over one of what is said about it, as basis
-  /// sets them: 27 and 21, and a little room.
-  static const double _rowHeight = RowTile.twoLines;
+  /// How tall a row is.
+  static const double _rowHeight = Sizes.panelRow;
 
   @override
   ConsumerState<Chooser> createState() => _ChooserState();
@@ -214,7 +214,7 @@ class _ChooserState extends ConsumerState<Chooser> {
       child: FloatingPane(
         pane: Pane.chooser,
         natural: (area) => BoxConstraints(
-          maxWidth: math.min(area.width, 600),
+          maxWidth: math.min(area.width, Sizes.panelSearch),
           maxHeight: math.min(area.height, 460),
         ),
         // Its top always in the same place, however many it offers.
@@ -226,28 +226,20 @@ class _ChooserState extends ConsumerState<Chooser> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              PaneDragArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Heading(widget.titleFor(typed)),
+              Focus(
+                onKeyEvent: (_, event) => _onKey(event, choices),
+                child: TypeLine(
+                  label: widget.titleFor(typed),
+                  bare: true,
+                  padding: Sizes.panelPadding,
+                  controller: _query,
+                  autofocus: true,
+                  onChanged: (_) => setState(() {
+                    _highlight.value = 0;
+                    _enterAhead = false;
+                  }),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Focus(
-                  onKeyEvent: (_, event) => _onKey(event, choices),
-                  child: TypeLine(
-                    label: widget.titleFor(typed),
-                    controller: _query,
-                    autofocus: true,
-                    onChanged: (_) => setState(() {
-                      _highlight.value = 0;
-                      _enterAhead = false;
-                    }),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
               Flexible(
                 child: choices.isEmpty
                     ? ConstrainedBox(
@@ -261,9 +253,14 @@ class _ChooserState extends ConsumerState<Chooser> {
                         builder: (context, highlight, _) => CursorList(
                           cursor: highlight,
                           shrinkWrap: true,
-                          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                          padding: const EdgeInsets.all(Sizes.panelRows),
                           itemExtent: Chooser._rowHeight,
                           itemCount: choices.length,
+                          moving: Motion.sort,
+                          keys: <String>[
+                            for (final choice in choices)
+                              '${choice.title}\n${choice.detail}',
+                          ],
                           itemBuilder: (context, index) {
                             final choice = choices[index];
                             return _ChoiceRow(
@@ -305,21 +302,44 @@ class _ChoiceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tones = context.tones;
     final hint = choice.hint;
-    final style = TextStyle(
-      color: choice.enabled ? tones.text : tones.faint,
-      fontStyle: opensMore(choice.title) ? FontStyle.italic : null,
-    );
-    return RowTile(
+    final style = TextStyle(color: choice.enabled ? tones.text : tones.faint);
+    final detail = choice.detail;
+    return Semantics(
       selected: highlighted,
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      leading: choice.thing == null
-          ? null
-          : ThingIcon(choice.thing!, beside: choice.detail != null),
-      titleStyle: choice.titleStyle?.merge(style) ?? style,
-      title: Text(choice.title),
-      subtitle: choice.detail == null ? null : Text(choice.detail!),
-      trailing: hint == null ? null : KeyHint(hint),
+      child: RowTile(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        leading: choice.thing == null ? null : ThingIcon(choice.thing!),
+        titleStyle: choice.titleStyle?.merge(style) ?? style,
+        title: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  choice.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (detail != null) ...<Widget>[
+                const SizedBox(width: 16),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.4,
+                  ),
+                  child: Text(
+                    detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Lettering.label(),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        trailing: hint == null ? null : KeyHint(hint),
+      ),
     );
   }
 }

@@ -90,7 +90,8 @@ TargetPlatformVariant platformFor(Size size) => TargetPlatformVariant.only(
 
 /// Fills [store] with a library of long names and opens the window on a
 /// page of it, [window] large, its words [scale] times their size; the
-/// window for [reading], as on a phone (ADR 65), if asked.
+/// window for [reading], as on a phone (ADR 65), if asked. The chat is with
+/// [agent], if given.
 Future<void> openLongLibrary(
   WidgetTester tester,
   AantekeningStore store,
@@ -98,6 +99,7 @@ Future<void> openLongLibrary(
   double scale = 1,
   PageDocument Function(String pageId)? contents,
   bool reading = false,
+  FakeAgent Function(AgentKind kind)? agent,
 }) async {
   final notebook = await store.library.createNotebook(
     title: 'Theoretische natuurkunde en wiskundige methoden',
@@ -163,16 +165,17 @@ Future<void> openLongLibrary(
           // An agent of the test's, with a model of a long name to show.
           agentLauncherProvider.overrideWithValue(
             FakeAgents(
-              (kind) => FakeAgent(
-                kind: kind,
-                options: const <AgentOption>[longModels],
-              ),
+              agent ??
+                  (kind) => FakeAgent(
+                    kind: kind,
+                    options: const <AgentOption>[longModels],
+                  ),
             ).launcher,
           ),
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.chalk(),
+          theme: AppTheme.desk(),
           home: reading ? const ReadingShell() : const HomeShell(),
         ),
       ),

@@ -7,9 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../editor/text/formula_preamble.dart';
 import '../editor/text/formula_window.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/tones.dart';
+import '../look/fields.dart';
+import '../look/palette.dart';
 import 'settings_view.dart';
 
 /// The formulas page of the settings.
@@ -33,7 +33,6 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
     final leftOver = ref.watch(
       formulaPreambleProvider.select((preamble) => preamble.leftOver),
     );
@@ -56,6 +55,15 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
+                  Flexible(
+                    child: Text(
+                      '${window.opensPast} characters',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Lettering.aside,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   LevelSlider(
                     label: 'Source window',
                     value: (window.opensPast - FormulaWindow.least) / range,
@@ -66,11 +74,6 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
                           ((FormulaWindow.least + level * range) / 10).round() *
                               10,
                         ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    '${window.opensPast} characters',
-                    style: const TextStyle(fontSize: Lettering.small),
                   ),
                 ],
               ),
@@ -86,32 +89,23 @@ class _FormulaSettingsState extends ConsumerState<FormulaSettings> {
               'what it says written in it; one brought in as LaTeX can also '
               'use physics, mhchem and siunitx.',
           children: <Widget>[
-            TextField(
-              controller: _source,
-              minLines: 8,
-              maxLines: 16,
-              keyboardType: TextInputType.multiline,
-              style: const TextStyle(
-                fontFamily: Lettering.mono,
-                fontSize: Lettering.body,
-              ),
-              decoration: const InputDecoration(
-                hintText:
+            SettingBlock(
+              child: CodeField(
+                controller: _source,
+                minLines: 8,
+                maxLines: 16,
+                hint:
                     '\\newcommand{\\Rn}{\\mathbb{R}^n}\n'
                     '\\DeclareMathOperator{\\sgn}{sgn}\n'
                     '\\tikzset{dot/.style={circle, fill, inner sep=1.5pt}}',
+                onChanged: ref.read(formulaPreambleSourceProvider.notifier).set,
               ),
-              onChanged: ref.read(formulaPreambleSourceProvider.notifier).set,
             ),
             if (leftOver.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
+              SettingBlock(
                 child: Text(
                   'Not read, being neither a command nor a style: $leftOver',
-                  style: TextStyle(
-                    fontSize: Lettering.small,
-                    color: tones.muted,
-                  ),
+                  style: Lettering.aside,
                 ),
               ),
           ],

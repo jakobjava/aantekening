@@ -4,7 +4,9 @@
 [grondwet](https://github.com/jakobjava/grondwet), version 5. Revises the
 measures and colours of ADR 61, the status line of ADR 40, the gestures and
 the line at the foot of ADR 65, and takes out the glide and the stretch of
-ADR 27
+ADR 27. Its colours and measures, and *nothing moves by itself* for the frame,
+are replaced by ADR 68, which follows grondwet's version 6; the keys, the
+window, the page under the wheel and where the app does otherwise stand
 
 ## Context
 

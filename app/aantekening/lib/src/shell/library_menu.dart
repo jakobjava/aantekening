@@ -14,7 +14,8 @@ import '../files/pdf_export.dart';
 import '../files/section_files.dart';
 import '../look/fields.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 import '../reported.dart';
 import '../timeline/tags_dialog.dart';
 import 'library_actions.dart';
@@ -344,9 +345,11 @@ class _NameDialogState extends State<_NameDialog> {
 
   @override
   Widget build(BuildContext context) => PanelDialog(
-    title: Text(widget.title),
-    content: TypeLine(
+    title: widget.title,
+    line: TypeLine(
       label: widget.hint,
+      bare: true,
+      padding: Sizes.panelPadding,
       controller: _controller,
       autofocus: true,
       onSubmitted: (value) => Navigator.of(context).pop(value),

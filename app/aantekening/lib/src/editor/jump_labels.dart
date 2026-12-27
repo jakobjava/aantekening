@@ -4,7 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../look/chalk.dart';
+import '../look/palette.dart';
 import '../modes/key_catch.dart';
 import '../modes/mode_keys.dart';
 
@@ -141,10 +141,10 @@ class _Label extends StatelessWidget {
           ],
         ),
         style: TextStyle(
-          fontFamily: Lettering.serif,
+          fontFamily: Lettering.sans,
           fontSize: Lettering.small,
           height: 1.1,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           fontFeatures: Lettering.lining,
           color: on,
         ),

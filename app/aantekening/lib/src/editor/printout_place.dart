@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../look/controls.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
+import '../look/panel_dialog.dart';
 
 /// Where the pages of a printout go.
 enum PrintoutPlace {
@@ -66,21 +66,14 @@ class _PrintoutPlaceDialogState extends State<_PrintoutPlaceDialog> {
         const SingleActivator(LogicalKeyboardKey.numpadEnter): _take,
       },
       child: PanelDialog(
-        title: Text('Insert a printout of $pages'),
-        content: SizedBox(
-          width: 380,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              for (final place in widget.places)
-                CheckRow(
-                  title: place.label,
-                  description: place.about,
-                  value: place == _place,
-                  onChanged: (_) => setState(() => _place = place),
-                ),
-            ],
-          ),
+        title: 'Insert a printout of $pages',
+        padding: const EdgeInsets.all(8),
+        content: ChoiceList<PrintoutPlace>(
+          choices: widget.places,
+          selected: _place,
+          labelOf: (place) => place.label,
+          aboutOf: (place) => place.about,
+          onSelected: (place) => setState(() => _place = place),
         ),
         actions: <Widget>[
           TextButton(

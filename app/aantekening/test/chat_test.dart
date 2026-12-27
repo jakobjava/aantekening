@@ -17,6 +17,7 @@ import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
 import 'package:aantekening/src/shell/library_actions.dart';
 import 'package:aantekening/src/shell/picker.dart';
+import 'package:aantekening/src/shell/status_line.dart';
 import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening_agent/aantekening_agent.dart';
 import 'package:aantekening_math/aantekening_math.dart';
@@ -91,7 +92,7 @@ void main() {
           if (support != null)
             supportFolderProvider.overrideWith((ref) async => support),
         ],
-        child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
+        child: MaterialApp(theme: AppTheme.desk(), home: const HomeShell()),
       ),
     );
     await tester.pumpAndSettle();
@@ -117,6 +118,13 @@ void main() {
 
   Finder inChat(Finder finder) =>
       find.descendant(of: find.byType(ChatPane), matching: finder);
+
+  /// Chooses another agent than Claude Code, on the drop-down at the foot.
+  Future<void> chooseAgent(WidgetTester tester, String agent) async {
+    await tester.tap(inChat(find.text('Claude Code')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(agent));
+  }
 
   group('a turn', () {
     test('knows the notes’ tools, whichever agent names them', () {
@@ -459,7 +467,7 @@ void main() {
     await toggleChat(tester);
     await ask(tester, 'One');
     await tester.pumpAndSettle();
-    await tester.tap(inChat(find.text('opencode')));
+    await chooseAgent(tester, 'opencode');
     await tester.pumpAndSettle();
     expect(agents.launched.first.closed, isTrue);
     expect(agents.launched.last.kind, AgentKind.openCode);
@@ -484,7 +492,7 @@ void main() {
     await ask(tester, 'Summarise the waves');
     await tester.pumpAndSettle();
     final first = agents.launched.single.conversationId;
-    await tester.tap(inChat(find.text('opencode')));
+    await chooseAgent(tester, 'opencode');
     await tester.pumpAndSettle();
     expect(inChat(find.text('Summarise the waves')), findsNothing);
     // Kept with the notes, not in the preferences.
@@ -543,7 +551,7 @@ void main() {
     await tester.pump();
     // It works on, its spinner turning: not settled.
     Future<void> settle() => tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(inChat(find.text('opencode')));
+    await chooseAgent(tester, 'opencode');
     await settle();
     expect(find.text('Claude Code is still at work'), findsOneWidget);
     await tester.tap(find.text('Stay'));
@@ -732,7 +740,13 @@ void main() {
       expect(shown.right, lessThan(chat.left), reason: 'side by side');
       expect(shown.width, lessThan(page.width), reason: 'sharing the window');
       expect(find.byType(FloatingPane), findsNothing, reason: 'over nothing');
-      expect(find.text('ii\u2002Chat', findRichText: true), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(StatusLine),
+          matching: find.text('Chat'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Esc goes back to the page, the chat staying; Ctrl+J again '

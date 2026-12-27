@@ -26,14 +26,14 @@ class _ZoomControls extends StatelessWidget {
             style: IconButton.styleFrom(
               minimumSize: const Size.square(34),
               fixedSize: const Size.square(34),
-              shape: const RoundedRectangleBorder(),
             ),
             icon: Text(
               sign,
               style: const TextStyle(
-                fontFamily: Lettering.serif,
+                fontFamily: Lettering.sans,
                 fontSize: Lettering.body,
-                height: 1,
+                height: Lettering.bodyHeight,
+                leadingDistribution: Lettering.even,
               ),
             ),
           ),

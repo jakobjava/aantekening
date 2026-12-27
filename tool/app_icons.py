@@ -3,7 +3,7 @@
 The picture, packaging/icon/aantekening.png, is 512 pixels square. From it
 come Windows's icon, at the sizes Explorer and the taskbar ask for, and
 Android's launcher icons at each screen density: whole, and the letters
-alone, which the system lays on the board's colour and cuts to its own shape,
+alone, which the system lays on the app's own dark and cuts to its own shape,
 or tints in one colour (mipmap-anydpi-v26/ic_launcher.xml). Linux takes the
 picture as it is (packaging/arch/PKGBUILD). Run with Pillow, from the
 repository:
@@ -27,7 +27,7 @@ ANDROID_SIZES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 
 LAYER = 108
 SEEN = 66
 
-# Chalk.bright, in lib/src/look/chalk.dart.
+# White a little off, as chalk is: the picture's own.
 BRIGHT = (0xE6, 0xE4, 0xDC)
 
 

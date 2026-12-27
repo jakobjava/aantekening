@@ -41,7 +41,8 @@ class _PenSettingsPageState extends ConsumerState<PenSettingsPage> {
     Widget button({required bool first}) => SettingRow(
       label: first ? 'First button' : 'Second button',
       description: _pressed == first ? 'Just pressed' : null,
-      child: ChoiceRow<PenButtonAction>(
+      child: DropDown<PenButtonAction>(
+        name: first ? 'First button' : 'Second button',
         choices: PenButtonAction.values,
         selected: first ? pen.buttons.first : pen.buttons.second,
         labelOf: (action) => action.label,
@@ -55,16 +56,17 @@ class _PenSettingsPageState extends ConsumerState<PenSettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           SettingsSection(
-            title: 'Smoothing',
-            description:
-                'The line trails the pen a little, as if pulled along on a '
-                'string, so a shaking hand draws it steady; it catches up '
-                'where the pen lifts. The stronger, the steadier, and the '
-                'rounder small letters come out.',
+            title: 'Line',
             children: <Widget>[
               SettingRow(
                 label: 'Smoothing',
-                child: ChoiceRow<PenSmoothing>(
+                description:
+                    'The line trails the pen a little, as if pulled along on '
+                    'a string, so a shaking hand draws it steady. The '
+                    'stronger, the steadier, and the rounder small letters '
+                    'come out.',
+                child: DropDown<PenSmoothing>(
+                  name: 'Smoothing',
                   choices: PenSmoothing.values,
                   selected: pen.smoothing,
                   labelOf: (smoothing) => smoothing.label,

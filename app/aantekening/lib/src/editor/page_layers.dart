@@ -17,6 +17,7 @@ import '../commands/shortcuts.dart';
 import '../look/chooser.dart';
 import '../look/colour_picker.dart';
 import '../look/marks.dart';
+import '../look/palette.dart';
 import '../look/tones.dart';
 import '../modes/mode_keys.dart';
 import '../spelling/dictionaries.dart';
@@ -684,7 +685,8 @@ class _Dot extends StatelessWidget {
       width: 16,
       height: 16,
       decoration: BoxDecoration(
-        border: Border.all(color: tones.strongLine),
+        border: Border.all(color: tones.frame),
+        borderRadius: Corners.mark,
         color: color == null || color == NoteColors.inverse
             ? null
             : Color(color | 0xFF000000),

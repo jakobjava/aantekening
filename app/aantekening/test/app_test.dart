@@ -7,13 +7,16 @@ import 'package:aantekening/src/editor/text/block_paragraph.dart';
 import 'package:aantekening/src/files/bin_view.dart';
 import 'package:aantekening/src/graph/graph_panel.dart';
 import 'package:aantekening/src/graph/note_graph.dart';
-import 'package:aantekening/src/look/chalk.dart';
 import 'package:aantekening/src/look/controls.dart';
 import 'package:aantekening/src/look/dates.dart';
 import 'package:aantekening/src/look/marks.dart';
+import 'package:aantekening/src/look/palette.dart';
 import 'package:aantekening/src/look/panel.dart';
+import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening/src/look/theme.dart';
+import 'package:aantekening/src/look/thing_icons.dart';
 import 'package:aantekening/src/look/tones.dart';
+import 'package:aantekening/src/look/tree_row.dart';
 import 'package:aantekening/src/modes/key_catch.dart';
 import 'package:aantekening/src/modes/key_guide.dart';
 import 'package:aantekening/src/preferences.dart';
@@ -45,7 +48,7 @@ Widget shellWith(AantekeningStore store, {Preferences? preferences}) =>
           (ref) async => preferences ?? Preferences.inMemory(),
         ),
       ],
-      child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
+      child: MaterialApp(theme: AppTheme.desk(), home: const HomeShell()),
     );
 
 /// Fixes the surface size so a test targets a known layout.
@@ -94,17 +97,8 @@ Finder inPanes(Finder finder) =>
 Finder inMenu(String label) => find.widgetWithText(KeyGuideRow, label);
 
 /// The tab on the status line named [title].
-/// The tab on the status line named [title], after its numeral.
-Finder tabNamed(String title) => find.descendant(
-  of: find.byType(StatusLine),
-  matching: find.byWidgetPredicate(
-    (widget) =>
-        widget is Text &&
-        (widget.textSpan?.toPlainText() ?? widget.data ?? '').endsWith(
-          '\u2002$title',
-        ),
-  ),
-);
+Finder tabNamed(String title) =>
+    find.descendant(of: find.byType(StatusLine), matching: find.text(title));
 
 /// Opens the picker on the notebooks and pages, unless it is open.
 Future<void> showPanes(WidgetTester tester) async {
@@ -201,7 +195,10 @@ void main() {
       expect(find.text('Notebooks and pages'), findsOneWidget);
 
       await showPanes(tester);
-      expect(find.widgetWithText(SmallCaps, 'Notebooks'), findsOneWidget);
+      expect(
+        find.widgetWithText(HeadingWords, 'Notebooks and pages'),
+        findsOneWidget,
+      );
       expect(find.text('No notebooks yet — n makes one'), findsOneWidget);
     });
 
@@ -219,7 +216,7 @@ void main() {
             ),
           ],
           retry: (_, _) => null,
-          child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
+          child: MaterialApp(theme: AppTheme.desk(), home: const HomeShell()),
         ),
       );
       await tester.pump();
@@ -309,7 +306,7 @@ void main() {
             ),
           ],
           retry: (_, _) => null,
-          child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
+          child: MaterialApp(theme: AppTheme.desk(), home: const HomeShell()),
         ),
       );
       await tester.pumpAndSettle();
@@ -352,20 +349,73 @@ void main() {
       await openPage(tester);
 
       final line = tester.getRect(find.byType(StatusLine));
-      expect(line.bottom, wideWindow.height, reason: 'along its foot');
+      expect(line.topLeft, Offset.zero, reason: 'along its top');
       expect(line.width, wideWindow.width, reason: 'the whole width of it');
       final page = tester.getRect(find.byType(InfiniteCanvas));
-      expect(page.bottom, line.top, reason: 'above the bar, not under it');
-      expect(page.left, 0);
+      expect(page.top, line.bottom, reason: 'beneath the bar, not behind it');
+      expect(page.left, Sizes.sheetGap, reason: 'a sheet, a little in');
+      expect(page.bottom, wideWindow.height - Sizes.sheetGap);
       expect(find.byType(Picker), findsNothing, reason: 'put away');
     });
+
+    testWidgets('a tab’s name stands in the middle of it, the cross only over '
+        'its end while the pointer is on it', (tester) async {
+      await openPage(tester);
+      final tab = find.ancestor(
+        of: tabNamed('Lecture 1'),
+        matching: find.byType(AnimatedContainer),
+      );
+      final cross = find.descendant(
+        of: find.byType(StatusLine),
+        matching: find.byType(MarkButton),
+      );
+      final before = tester.getRect(tab.first);
+      expect(
+        tester.getCenter(tabNamed('Lecture 1')).dx,
+        closeTo(before.center.dx, 0.5),
+      );
+      expect(
+        tester.getCenter(tabNamed('Lecture 1')).dy,
+        closeTo(before.center.dy, 0.5),
+      );
+      expect(cross, findsNothing);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: before.center);
+      await tester.pumpAndSettle();
+      expect(cross, findsOneWidget);
+      expect(tester.getRect(tab.first), before, reason: 'nothing moves');
+      expect(tester.getRect(cross).right, before.right);
+    });
+
+    testWidgets(
+      'a row of the picker fills the band behind it, its words in the '
+      'middle',
+      (tester) async {
+        await openPage(tester);
+        await showPanes(tester);
+        for (final name in <String>['Physics', 'Mechanics', 'Lecture 1']) {
+          final words = inPanes(find.text(name));
+          final row = tester.getRect(
+            find.ancestor(of: words, matching: find.byType(InkWell)).first,
+          );
+          expect(row.height, Sizes.row, reason: name);
+          expect(
+            tester.getCenter(words).dy,
+            closeTo(row.center.dy, 1),
+            reason: name,
+          );
+        }
+      },
+    );
 
     testWidgets('opens the editor when a page is selected', (tester) async {
       await openPage(tester);
 
       // The page takes the keys, and the text is on the canvas itself,
       // not merely echoed in the page list's preview line.
-      expect(find.text('normal'), findsOneWidget);
+      expect(find.text('Normal'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(InfiniteCanvas),
@@ -514,7 +564,10 @@ void main() {
       await tester.pumpAndSettle();
       await showPanes(tester);
 
-      expect(find.widgetWithText(SmallCaps, 'Notebooks'), findsOneWidget);
+      expect(
+        find.widgetWithText(HeadingWords, 'Notebooks and pages'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Pocket'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Notes'));
@@ -1075,6 +1128,117 @@ void main() {
       expect(optics(), before);
     });
 
+    testWidgets('a section of the picker looks as it does in the library', (
+      tester,
+    ) async {
+      final notebook = await store.library.createNotebook(title: 'Physics');
+      final sky = await store.library.createSection(
+        notebookId: notebook.id,
+        title: 'Sky',
+      );
+      final sun = await store.library.createSection(
+        notebookId: notebook.id,
+        parentId: sky.id,
+        title: 'Sun',
+      );
+      await store.pages.createPage(sectionId: sun.id, title: 'Fusion');
+      useSurface(tester, wideWindow);
+      await tester.pumpWidget(shellWith(store));
+      await tester.pumpAndSettle();
+      await showPanes(tester);
+      await tester.tap(find.text('Physics'));
+      await tester.pumpAndSettle();
+      TreeRow rowOf(String name) => tester.widget<TreeRow>(
+        find.ancestor(
+          of: inPanes(find.text(name)),
+          matching: find.byType(TreeRow),
+        ),
+      );
+      // A chevron in place of the icon, and a line down beside what is in it.
+      expect(rowOf('Sky').unfolded, isTrue);
+      expect(rowOf('Sun').level, rowOf('Sky').level + 1);
+      double left(String name) =>
+          tester.getTopLeft(inPanes(find.text(name))).dx;
+      expect(left('Sun') - left('Sky'), Sizes.indent);
+      expect(
+        find.descendant(
+          of: find.byWidget(rowOf('Sky')),
+          matching: find.byType(ThingIcon),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a click on the name of a section unfolds it, and folds the '
+        'one picked', (tester) async {
+      final notebook = await store.library.createNotebook(title: 'Physics');
+      final mechanics = await store.library.createSection(
+        notebookId: notebook.id,
+        title: 'Mechanics',
+      );
+      await store.library.createSection(
+        notebookId: notebook.id,
+        parentId: mechanics.id,
+        title: 'Waves',
+      );
+      await store.library.createSection(
+        notebookId: notebook.id,
+        title: 'Optics',
+      );
+      useSurface(tester, wideWindow);
+      await tester.pumpWidget(shellWith(store));
+      await tester.pumpAndSettle();
+      await showPanes(tester);
+      Future<void> click(String name) async {
+        await tester.tap(inPanes(find.text(name)));
+        await tester.pumpAndSettle();
+      }
+
+      await click('Physics');
+      await click('Optics');
+      await click('Mechanics');
+      expect(find.text('Waves'), findsOneWidget, reason: 'picked, still open');
+      await click('Mechanics');
+      expect(find.text('Waves'), findsNothing, reason: 'folded');
+      await click('Optics');
+      await click('Mechanics');
+      expect(find.text('Waves'), findsOneWidget, reason: 'unfolded at once');
+    });
+
+    testWidgets('a row clicked with the mouse is on its band, not on black', (
+      tester,
+    ) async {
+      await store.library.createNotebook(title: 'Physics');
+      await store.library.createNotebook(title: 'Chemistry');
+      useSurface(tester, wideWindow);
+      await tester.pumpWidget(shellWith(store));
+      await tester.pumpAndSettle();
+      await showPanes(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      for (final name in <String>['Physics', 'Chemistry']) {
+        final words = inPanes(find.text(name));
+        await mouse.moveTo(tester.getCenter(words));
+        await tester.pumpAndSettle();
+        await mouse.down(tester.getCenter(words));
+        await tester.pumpAndSettle();
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(
+          Material.of(tester.element(words)) as RenderBox,
+          isNot(
+            paints..something(
+              (method, arguments) => arguments.whereType<Paint>().any(
+                (paint) => paint.color == const Color(0xFF000000),
+              ),
+            ),
+          ),
+          reason: name,
+        );
+      }
+    });
+
     testWidgets('a section collapses by its line, and opens out again', (
       tester,
     ) async {
@@ -1428,7 +1592,7 @@ void main() {
       expect(children.map((c) => c.text).join(), 'the residue theorem');
       expect(
         children.firstWhere((c) => c.text == 'residue').style?.backgroundColor,
-        Chalk.yellow,
+        Palette.yellow,
       );
     });
 

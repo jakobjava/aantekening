@@ -9,8 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../editor/trackpad.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/palette.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../shell/library_actions.dart';
@@ -100,7 +100,7 @@ class _GraphPanelState extends ConsumerState<GraphPanel> {
           color: faded ? tones.faint : tones.text,
           fontWeight: node.kind == GraphNodeKind.page
               ? FontWeight.w400
-              : FontWeight.w600,
+              : FontWeight.w700,
         ),
       ),
       maxLines: 1,
@@ -434,7 +434,7 @@ class _GraphPainter extends CustomPainter {
     final link = Paint()
       ..strokeWidth = math.max(1.2, zoom * 1.5)
       ..strokeCap = StrokeCap.round
-      ..color = dimmed ? tones.line : tones.strongLine;
+      ..color = dimmed ? tones.line : Palette.dim;
     final litLink = Paint()
       ..strokeWidth = math.max(1.8, zoom * 2.2)
       ..strokeCap = StrokeCap.round
@@ -459,7 +459,7 @@ class _GraphPainter extends CustomPainter {
       final faded = dimmed && !lit.contains(i);
       final color = switch (node.kind) {
         GraphNodeKind.page => tones.muted,
-        _ => Chalk.blue,
+        _ => Palette.blue,
       }.withValues(alpha: faded ? 0.3 : 1);
       if (node.kind == GraphNodeKind.section) {
         canvas

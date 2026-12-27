@@ -2,8 +2,9 @@ import 'dart:io';
 
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
 import 'package:aantekening/src/files/notes_location.dart';
-import 'package:aantekening/src/look/chalk.dart';
+import 'package:aantekening/src/library/library_view.dart';
 import 'package:aantekening/src/look/motion.dart';
+import 'package:aantekening/src/look/palette.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/look/thing_icons.dart';
 import 'package:aantekening/src/preferences.dart';
@@ -345,7 +346,7 @@ void main() {
       expect(find.text('Waves'), findsNothing);
       await tester.tap(find.text('Lectures'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ReadingRow, 'Waves'));
+      await tester.tap(find.widgetWithText(LibraryRowView, 'Waves'));
       await tester.pumpAndSettle();
       expect(find.byType(PageReader), findsOneWidget);
 
@@ -358,15 +359,8 @@ void main() {
     testWidgets('each thing has its icon, and its name beside it', (
       tester,
     ) async {
-      await tester.runAsync(
-        () => ThingIcons.load(
-          read: (thing) async =>
-              File('assets/papirus/${thing.icon}.svg').readAsStringSync(),
-        ),
-      );
-      addTearDown(ThingIcons.forget);
       await open(tester);
-      final row = find.widgetWithText(ReadingRow, 'Physics');
+      final row = find.widgetWithText(LibraryRowView, 'Physics');
       final icon = tester.widget<ThingIcon>(
         find.descendant(of: row, matching: find.byType(ThingIcon)),
       );
@@ -394,10 +388,10 @@ void main() {
       await open(tester);
       await tester.tap(find.text('Physics'));
       await tester.pumpAndSettle();
-      for (final row in tester.widgetList(find.byType(ReadingRow))) {
+      for (final row in tester.widgetList(find.byType(LibraryRowView))) {
         expect(
           tester.getSize(find.byWidget(row)).height,
-          greaterThanOrEqualTo(48),
+          greaterThanOrEqualTo(Sizes.touchRow),
         );
       }
     });
@@ -430,13 +424,13 @@ void main() {
       tester,
     ) async {
       await open(tester, page: waves);
-      expect(find.text('contents'), findsOneWidget);
+      expect(find.text('Contents').hitTestable(), findsOneWidget);
       await tester.dragFrom(const Offset(200, 600), const Offset(0, -300));
       await tester.pumpAndSettle();
-      expect(find.text('contents'), findsNothing);
+      expect(find.text('Contents').hitTestable(), findsNothing);
       await tester.tapAt(const Offset(300, 500));
       await tester.pumpAndSettle();
-      expect(find.text('contents'), findsOneWidget);
+      expect(find.text('Contents').hitTestable(), findsOneWidget);
     });
 
     testWidgets('zooming leaves the foot line as it is, wherever on the page', (
@@ -465,22 +459,38 @@ void main() {
       final before = view.viewport.zoom;
       await pinch(200, 100);
       expect(view.viewport.zoom, greaterThan(before * 1.5));
-      expect(find.text('contents'), findsOneWidget, reason: 'zoomed in');
+      expect(
+        find.text('Contents').hitTestable(),
+        findsOneWidget,
+        reason: 'zoomed in',
+      );
       await pinch(400, -150);
       expect(view.viewport.zoom, lessThan(before * 1.1));
-      expect(find.text('contents'), findsOneWidget, reason: 'out, at the top');
+      expect(
+        find.text('Contents').hitTestable(),
+        findsOneWidget,
+        reason: 'out, at the top',
+      );
       await pinch(400, -150, down: -200);
-      expect(find.text('contents'), findsOneWidget, reason: 'out, moving up');
+      expect(
+        find.text('Contents').hitTestable(),
+        findsOneWidget,
+        reason: 'out, moving up',
+      );
 
       // Put away far down the page, it stays away.
       reader(tester).goTo(
         const OutlineEntry(elementId: 'far', bounds: Aabb(0, 4000, 500, 4100)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('contents'), findsNothing);
+      expect(find.text('Contents').hitTestable(), findsNothing);
       await pinch(200, 100);
       await pinch(400, -150);
-      expect(find.text('contents'), findsNothing, reason: 'put away before');
+      expect(
+        find.text('Contents').hitTestable(),
+        findsNothing,
+        reason: 'put away before',
+      );
     });
 
     testWidgets('pulled past its top, a page keeps the foot line', (
@@ -489,15 +499,15 @@ void main() {
       await open(tester, page: forces);
       await tester.dragFrom(const Offset(200, 300), const Offset(0, 300));
       await tester.pumpAndSettle();
-      expect(find.text('contents'), findsOneWidget);
+      expect(find.text('Contents').hitTestable(), findsOneWidget);
       // Put away by a tap on a page too short to scroll, it comes back by
       // another.
       await tester.tapAt(const Offset(300, 600));
       await tester.pumpAndSettle();
-      expect(find.text('contents'), findsNothing);
+      expect(find.text('Contents').hitTestable(), findsNothing);
       await tester.tapAt(const Offset(300, 600));
       await tester.pumpAndSettle();
-      expect(find.text('contents'), findsOneWidget);
+      expect(find.text('Contents').hitTestable(), findsOneWidget);
     });
 
     testWidgets('zoomed in, a tap fits the page to the width again', (
@@ -508,7 +518,7 @@ void main() {
       final before = view.viewport.zoom;
       view.zoomBy(2, const Offset(200, 300));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('contents'));
+      await tester.tap(find.text('Contents'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Fit it to the width'));
       await tester.pumpAndSettle();
@@ -519,7 +529,7 @@ void main() {
       tester,
     ) async {
       await open(tester, page: forces);
-      await tester.tap(find.text('contents'));
+      await tester.tap(find.text('Contents'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Copy the words in view …'));
       await tester.pumpAndSettle();
@@ -543,8 +553,8 @@ void main() {
     testWidgets('a tablet shows the library beside the page', (tester) async {
       await open(tester, page: waves, size: const Size(1000, 800));
       expect(find.byType(ReadingNotebookView), findsOneWidget);
-      expect(tester.getSize(find.byType(PageReader)).width, 1000 - 361);
-      await tester.tap(find.text('recent'));
+      expect(tester.getSize(find.byType(PageReader)).width, 1000 - 360);
+      await tester.tap(find.text('Recent'));
       await tester.pumpAndSettle();
       expect(find.byType(ReadingRecentView), findsOneWidget);
       expect(find.byType(PageReader), findsOneWidget);
@@ -558,10 +568,10 @@ void main() {
       final left = reader(tester).controller.viewport;
       await tester.tap(find.byType(PageReader));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('library'));
+      await tester.tap(find.text('Library'));
       await tester.pumpAndSettle();
       expect(find.byType(PageReader), findsNothing);
-      await tester.tap(find.text('page'));
+      await tester.tap(find.text('Page'));
       await tester.pumpAndSettle();
       final again = reader(tester).controller.viewport;
       expect(again.origin.dy, closeTo(left.origin.dy, 1));
@@ -591,7 +601,7 @@ void main() {
       tester,
     ) async {
       await open(tester, page: waves);
-      await tester.tap(find.text('contents'));
+      await tester.tap(find.text('Contents'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ReadingRow, 'Standing waves'));
       await tester.pumpAndSettle();
@@ -626,7 +636,7 @@ void main() {
       tester,
     ) async {
       await open(tester);
-      await tester.tap(find.text('search'));
+      await tester.tap(find.text('Search'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'string');
       await tester.pump(const Duration(milliseconds: 300));
@@ -652,7 +662,7 @@ void main() {
       await open(tester);
       await tester.tap(find.text('Physics'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ReadingRow, 'About waves'));
+      await tester.tap(find.widgetWithText(LibraryRowView, 'About waves'));
       await tester.pumpAndSettle();
       expect(find.text('What is a standing wave?'), findsOneWidget);
       expect(
@@ -683,11 +693,11 @@ void main() {
       await preferences.set('library.unfolded', <Object?>[section]);
       await open(tester, page: waves, size: const Size(330, 600));
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('library'));
+      await tester.tap(find.text('Library'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await back(tester);
-      await tester.tap(find.text('recent'));
+      await tester.tap(find.text('Recent'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

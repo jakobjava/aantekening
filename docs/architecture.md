@@ -69,10 +69,11 @@ three of them. Dependencies point in one direction only.
   ported, and a checker that runs it in an isolate of its own (ADR 12). It
   depends on nothing else here.
 * **`app/aantekening`** — the window, navigation, and the wiring between them:
-  `look/` the visual language (that of grondwet, ADR 66: `chalk.dart` has every
-  colour, size and style of type, `tones.dart` the job each does,
-  `thing_icons.dart` the icons beside things in lists, ADR 67, and the rest
-  what every part is made of: headings, rows, fields, tabs, buttons, panels),
+  `look/` the visual language (that of grondwet, ADRs 66 and 68: `palette.dart`
+  has every colour, size, style of type and length of a movement, `tones.dart`
+  the job each colour does, `thing_icons.dart` the icons beside things in
+  lists, and the rest what every part is made of: headings, rows and how they
+  move, fields, tabs, buttons, drop-downs, panels and dialogs),
   `commands/` every command with a shortcut, the palette that finds them, the
   keys that run them and those of typing in a field, `modes/` the modes, their
   layers of keys, the guide that shows them and the catching of keys ahead of

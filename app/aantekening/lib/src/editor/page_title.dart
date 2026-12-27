@@ -14,9 +14,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../chat/chat.dart';
 import '../chat/kept_chats.dart';
 import '../command_menu.dart';
-import '../look/chalk.dart';
 import '../look/date_time_dialogs.dart';
 import '../look/dates.dart';
+import '../look/palette.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../shell/library_actions.dart';
@@ -381,7 +381,7 @@ extension on _PageTitleState {
           child: _DateButton(
             label: tags.map((tag) => '#$tag').join('  '),
             tooltip: 'Change the tags',
-            style: muted.copyWith(color: PaperChalk.teal),
+            style: muted.copyWith(color: PaperPalette.blue),
             onPressed: () => unawaited(_editTags()),
           ),
         ),
@@ -499,7 +499,7 @@ class _DateButton extends StatelessWidget {
     // Lit as things on the paper are, which is white in dark mode too.
     child: InkWell(
       onTap: onPressed,
-      borderRadius: BorderRadius.zero,
+      borderRadius: Corners.mark,
       hoverColor: RichTextStyles.paperHover,
       highlightColor: context.tones.paperEmphasis.withValues(alpha: 0.12),
       child: Padding(

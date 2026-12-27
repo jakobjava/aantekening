@@ -21,6 +21,7 @@ import '../library/library_pane.dart';
 import '../look/control_warmup.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
+import '../look/palette.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 import '../providers.dart';
@@ -31,9 +32,9 @@ import 'tab_titles.dart';
 import 'tabs.dart';
 import 'window_commands.dart';
 
-/// The page of the tab showing, filling the window, with the bar
-/// along its foot — and nothing else, until it is
-/// summoned: the menu, the picker, the search line.
+/// The page of the tab showing, filling the window under the bar along its
+/// top — and nothing else, until it is summoned: the menu, the picker, the
+/// search line.
 ///
 /// There is one editor, which shows whichever tab is showing: what each tab
 /// has open is kept by [tabsProvider].
@@ -153,14 +154,28 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   ),
               ],
             ),
-            // The bar along the foot, the whole width of the window; the
+            // The bar along the top, the whole width of the window; the
             // pages, and what floats over them, in the rest.
             data: (_) => Column(
               children: <Widget>[
+                const StatusLine(),
                 Expanded(
                   child: Stack(
                     children: <Widget>[
-                      const Positioned.fill(child: _Panes()),
+                      Positioned.fill(
+                        child: ColoredBox(
+                          color: context.tones.pane,
+                          child: const Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              Sizes.sheetGap,
+                              0,
+                              Sizes.sheetGap,
+                              Sizes.sheetGap,
+                            ),
+                            child: _Panes(),
+                          ),
+                        ),
+                      ),
                       if (ref.watch(searchLineProvider))
                         Positioned.fill(
                           child: Padding(
@@ -168,10 +183,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                             child: FloatingPane(
                               pane: Pane.search,
                               natural: SearchLine.natural,
-                              // By the bar.
+                              // By the bar, growing down from it.
                               position: (area, size) => Offset(
                                 (area.width - size.width) / 2,
-                                area.height - _searchGap - size.height,
+                                _searchGap,
                               ),
                               minSize: const Size(280, SearchLine.height),
                               child: const SearchLine(),
@@ -181,7 +196,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                     ],
                   ),
                 ),
-                const StatusLine(),
               ],
             ),
           ),
@@ -261,10 +275,7 @@ class _PanesState extends ConsumerState<_Panes> {
                   height: stacked ? firstExtent : null,
                   child: _Pane(slot: _Slot.first, index: first),
                 ),
-                if (stacked)
-                  const Divider(height: _SplitLine.thickness)
-                else
-                  const VerticalDivider(width: _SplitLine.thickness),
+                const SizedBox.square(dimension: _SplitLine.thickness),
                 Expanded(
                   child: _Pane(slot: _Slot.second, index: second),
                 ),
@@ -311,8 +322,8 @@ class _SplitLine extends StatefulWidget {
     required this.onReset,
   });
 
-  /// How thick the line drawn between the panes is.
-  static const double thickness = 1;
+  /// How far the panes are apart.
+  static const double thickness = Sizes.sheetGap;
 
   /// How wide the strip it is taken hold of by is.
   static const double reach = 9;
@@ -409,8 +420,27 @@ class _Pane extends ConsumerWidget {
   /// The tab it shows.
   final int index;
 
+  /// A sheet with soft corners; of two, the one with the keys has an edge of
+  /// blue.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final keys = ref.watch(
+      tabsProvider.select(
+        (tabs) => tabs.beside != null && index == tabs.active,
+      ),
+    );
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: const BoxDecoration(borderRadius: Corners.sheet),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: Corners.sheet,
+        border: Border.all(color: keys ? Palette.blue : Colors.transparent),
+      ),
+      child: _shown(context, ref),
+    );
+  }
+
+  Widget _shown(BuildContext context, WidgetRef ref) {
     // Only what the editor is given: a search, or another tab changing,
     // builds it no more.
     final (pageId, active, chat, library) = ref.watch(

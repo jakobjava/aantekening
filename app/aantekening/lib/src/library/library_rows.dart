@@ -5,10 +5,8 @@ library;
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/foundation.dart';
 
-import '../files/section_files.dart';
 import '../look/dates.dart';
 import '../look/thing.dart';
-import '../shell/status_line.dart';
 import 'library_contents.dart';
 
 /// What a row of the contents is.
@@ -19,8 +17,8 @@ enum LibraryRowKind {
   /// A section of the notebook open.
   section,
 
-  /// A head over a run of rows — "pages", "files", "chats that worked
-  /// here" — which the cursor passes over.
+  /// A head over a run of rows — "Chats about the whole notebook" — which the
+  /// cursor passes over.
   heading,
 
   page,
@@ -52,7 +50,7 @@ class LibraryRow {
     required this.key,
     required this.title,
     this.depth = 0,
-    this.numeral = '',
+    this.isOpen = false,
     this.detail = '',
     this.mark = '',
     this.unfolded,
@@ -71,14 +69,13 @@ class LibraryRow {
   /// How far it is set in: 0 for a section of the notebook's own.
   final int depth;
 
-  /// A section's or notebook's number, as a book numbers its chapters.
-  final String numeral;
+  /// Whether it is the notebook open, over what is in it.
+  final bool isOpen;
 
   /// What is set at the right: a date, a time, how many things it holds.
   final String detail;
 
-  /// What is set after the title in small capitals: a file's kind, what a
-  /// chat did.
+  /// What is set after the title, more quietly: what a chat did.
   final String mark;
 
   /// For a section or a page with chats: whether what is in it shows; null
@@ -140,8 +137,7 @@ String shortDay(DateTime date, {required DateTime now}) {
   return date.year == now.year ? dayMonth : '$dayMonth ${date.year}';
 }
 
-/// The rows of every notebook, numbered I, II, III, and the chats that
-/// touched none.
+/// The rows of every notebook, and the chats that touched none.
 List<LibraryRow> shelfRows(
   ShelfContents shelf, {
   LibraryFilter filter = noFilter,
@@ -149,14 +145,13 @@ List<LibraryRow> shelfRows(
 }) {
   final query = filter.query.trim().isNotEmpty;
   final rows = <LibraryRow>[
-    for (final (index, (:notebook, :counts)) in shelf.notebooks.indexed)
+    for (final (:notebook, :counts) in shelf.notebooks)
       if (!query || _matches(filter, notebook.id, notebook.title))
         LibraryRow(
           kind: LibraryRowKind.notebook,
           key: notebook.id,
           title: notebook.title,
-          numeral: romanNumeral(index + 1).toUpperCase(),
-          detail: counts,
+          detail: counts.words,
           node: notebook,
         ),
   ];
@@ -170,7 +165,7 @@ List<LibraryRow> shelfRows(
         const LibraryRow(
           kind: LibraryRowKind.heading,
           key: 'loose chats',
-          title: 'chats with no notebook',
+          title: 'Chats with no notebook',
         ),
       );
       for (final chat in chats) {
@@ -182,7 +177,7 @@ List<LibraryRow> shelfRows(
 }
 
 /// The rows of [contents]: the notebook, its sections — those in
-/// [unfolded] with their pages, files and chats beneath — and the chats
+/// [unfolded] with their pages, files, chats and sections beneath — and the chats
 /// about the whole of it. A page in [pagesWithChats] has the chats that
 /// touched it beneath it. Narrowed by words, the sections holding what
 /// has them are unfolded, and the rest go.
@@ -201,14 +196,17 @@ List<LibraryRow> notebookRows(
       kind: LibraryRowKind.notebook,
       key: notebook.id,
       title: notebook.title,
-      detail: contents.counts,
+      detail: contents.counts.words,
       node: notebook,
+      isOpen: true,
     ),
   ];
-  var number = 0;
-  for (final each in contents.sections) {
+  // The depth of a section folded, what lies deeper after it being in it.
+  int? folded;
+  for (final (index, each) in contents.sections.indexed) {
+    if (folded != null && each.depth > folded) continue;
+    folded = null;
     final section = each.section;
-    if (each.depth == 0) number++;
     final pages = <({PageRef page, int depth})>[
       if (kinds.showsPages)
         for (final entry in each.pages)
@@ -224,7 +222,13 @@ List<LibraryRow> notebookRows(
         for (final work in each.chats)
           if (_matches(filter, work.chat.id, work.chat.title)) work,
     ];
-    final holds = pages.isNotEmpty || files.isNotEmpty || chats.isNotEmpty;
+    final within = contents.sections.elementAtOrNull(index + 1);
+    final holds =
+        pages.isNotEmpty ||
+        files.isNotEmpty ||
+        chats.isNotEmpty ||
+        // The sections in it are gone through one by one while looking.
+        (!query && within != null && within.depth > each.depth);
     if (query && !holds && !_matches(filter, section.id, section.title)) {
       continue;
     }
@@ -235,17 +239,19 @@ List<LibraryRow> notebookRows(
         key: section.id,
         title: section.title,
         depth: each.depth,
-        numeral: each.depth == 0 ? romanNumeral(number) : '',
-        detail: each.counts,
+        // With what lies in the sections in it.
+        detail: contents.within(index).short,
         unfolded: holds ? open : null,
         node: section,
         sectionId: section.id,
       ),
     );
-    if (!open) continue;
+    if (!open) {
+      if (!query) folded = each.depth;
+      continue;
+    }
     final inner = each.depth + 1;
     if (pages.isNotEmpty) {
-      rows.add(_heading(section.id, 'Pages', inner));
       for (final (:page, :depth) in pages) {
         final about = <ChatWork>[
           for (final work in each.chats)
@@ -284,7 +290,6 @@ List<LibraryRow> notebookRows(
       }
     }
     if (files.isNotEmpty) {
-      rows.add(_heading(section.id, 'Files', inner));
       for (final file in files) {
         rows.add(
           LibraryRow(
@@ -292,7 +297,6 @@ List<LibraryRow> notebookRows(
             key: file.id,
             title: file.title,
             depth: inner,
-            mark: fileKind(file).toLowerCase(),
             detail: shortDay(
               DateTime.fromMillisecondsSinceEpoch(file.contents.at),
               now: now,
@@ -304,7 +308,6 @@ List<LibraryRow> notebookRows(
       }
     }
     if (chats.isNotEmpty) {
-      rows.add(_heading(section.id, 'chats that worked here', inner));
       for (final work in chats) {
         rows.add(
           _chatRow(
@@ -324,7 +327,7 @@ List<LibraryRow> notebookRows(
         if (_matches(filter, work.chat.id, work.chat.title)) work,
     ];
     if (whole.isNotEmpty) {
-      rows.add(_heading(notebook.id, 'chats about the whole notebook', 0));
+      rows.add(_heading(notebook.id, 'Chats about the whole notebook', 0));
       for (final work in whole) {
         rows.add(
           _chatRow(

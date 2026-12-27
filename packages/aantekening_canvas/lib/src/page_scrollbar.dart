@@ -101,7 +101,6 @@ class _PageScrollbarState extends State<PageScrollbar> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final active = _hovering || _drag != null;
     final thumb = active ? _ScrollbarPainter.full : _ScrollbarPainter.slim;
     return MouseRegion(
@@ -119,8 +118,9 @@ class _PageScrollbarState extends State<PageScrollbar> {
         child: RepaintBoundary(
           child: TweenAnimationBuilder<double>(
             tween: Tween<double>(end: thumb),
-            // At once, as nothing in the app glides.
-            duration: Duration.zero,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 120),
             builder: (context, width, _) => CustomPaint(
               size: _axis == Axis.vertical
                   ? const Size.fromWidth(PageScrollbar.thickness)
@@ -128,9 +128,7 @@ class _PageScrollbarState extends State<PageScrollbar> {
               painter: _ScrollbarPainter(
                 controller: widget.controller,
                 axis: _axis,
-                // In the theme's outline: dim, and seen on the white paper
-                // as on the board.
-                colour: scheme.outline,
+                colour: active ? _held : _rest,
                 width: width,
               ),
             ),
@@ -140,6 +138,11 @@ class _PageScrollbarState extends State<PageScrollbar> {
     );
   }
 }
+
+/// The thumb at rest, and under the hand: greys let through, seen on the
+/// white paper as on the dark desk about sheets of it.
+const Color _rest = Color(0x598A8882);
+const Color _held = Color(0xB38A8882);
 
 class _ScrollbarPainter extends CustomPainter {
   _ScrollbarPainter({
@@ -185,14 +188,17 @@ class _ScrollbarPainter extends CustomPainter {
     if (span.lengthFraction >= 1 && span.start <= 0) return;
     final vertical = axis == Axis.vertical;
     final along = thumbOf(span, vertical ? size.height : size.width);
-    // Along the far edge, square.
+    // Along the far edge, its ends round.
     const edge = 2.0;
     final across = vertical ? size.width : size.height;
     final from = across - edge - width;
     final rect = vertical
         ? Rect.fromLTRB(from, along.start, from + width, along.end)
         : Rect.fromLTRB(along.start, from, along.end, from + width);
-    canvas.drawRect(rect, Paint()..color = colour);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(width / 2)),
+      Paint()..color = colour,
+    );
   }
 
   @override

@@ -8,14 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/dates.dart';
-import '../look/marks.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 import '../look/thing_icons.dart';
-import '../look/tones.dart';
 import '../providers.dart';
 import '../reported.dart';
 
@@ -54,7 +52,7 @@ Future<bool> confirmPurge(BuildContext context, String what) async =>
     await showAppDialog<bool>(
       context: context,
       builder: (context) => PanelDialog(
-        title: Text('Delete $what for good?'),
+        title: 'Delete $what for good?',
         content: const Text(
           'It cannot be restored afterwards, here or on any computer that '
           'shares these notes.',
@@ -96,7 +94,6 @@ class BinView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tones = context.tones;
     final bin = ref.watch(binProvider);
     final entries = bin.value ?? const <BinEntry>[];
 
@@ -119,44 +116,32 @@ class BinView extends ConsumerWidget {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             Navigator.of(context).pop(),
       },
-      child: PanelDialog.bare(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640, maxHeight: 620),
+      child: PanelDialog(
+        title: 'Bin',
+        trailing: <Widget>[
+          SmallButton(
+            'Empty the bin',
+            tooltip: 'Delete everything in it for good',
+            onPressed: entries.isEmpty
+                ? null
+                : () => unawaited(emptyBin(context, ref)),
+          ),
+        ],
+        onClose: () => Navigator.of(context).pop(),
+        width: 640,
+        padding: EdgeInsets.zero,
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 580),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Sizes.panelPadding, 6, 8, 6),
-                child: Row(
-                  children: <Widget>[
-                    const Expanded(child: SmallCaps('Bin')),
-                    SmallButton(
-                      'Empty the bin',
-                      tooltip: 'Delete everything in it for good',
-                      onPressed: entries.isEmpty
-                          ? null
-                          : () => unawaited(emptyBin(context, ref)),
-                    ),
-                    const SizedBox(width: 8),
-                    MarkButton(
-                      MarkShape.close,
-                      tooltip: 'Close  (Esc)',
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 10, 16, 6),
                 child: Text(
                   'What you delete stays here, with everything in it, until '
                   'you restore it or delete it for good.',
-                  style: TextStyle(
-                    fontSize: Lettering.small,
-                    color: tones.muted,
-                  ),
+                  style: Lettering.aside,
                 ),
               ),
               Flexible(
@@ -169,7 +154,7 @@ class BinView extends ConsumerWidget {
                       )
                     : ListView(
                         shrinkWrap: true,
-                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
+                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                         children: <Widget>[
                           for (final entry in entries)
                             RowTile(
@@ -179,7 +164,7 @@ class BinView extends ConsumerWidget {
                                 BinKind.page => Thing.page,
                                 BinKind.file => Thing.ofFile(entry.title),
                                 BinKind.chat => Thing.chat,
-                              }, beside: true),
+                              }),
                               title: Text(
                                 entry.title.isEmpty ? 'Untitled' : entry.title,
                               ),

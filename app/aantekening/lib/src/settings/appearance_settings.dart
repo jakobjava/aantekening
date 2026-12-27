@@ -1,5 +1,5 @@
-/// How the interface looks: the chalk look, which has one thing to choose,
-/// its size (ADR 61).
+/// How the interface looks: one look, of which its size is there to choose
+/// (ADR 68).
 library;
 
 import 'package:flutter/material.dart';
@@ -17,38 +17,20 @@ class AppearanceSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appearance = ref.watch(appearanceProvider);
-    final controller = ref.read(appearanceProvider.notifier);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SettingsSection(
+      title: 'Window',
       children: <Widget>[
-        SettingsSection(
-          title: 'Size',
-          description:
-              'The app has one look, a dark board round white paper, and '
-              'only its size to choose.',
-          children: <Widget>[
-            SettingRow(
-              label: 'Size',
-              description: 'Of everything, the page included',
-              child: ChoiceRow<double>(
-                choices: Appearance.scales,
-                selected: appearance.scale,
-                labelOf: (scale) => '${(scale * 100).round()} %',
-                onSelected: (scale) => controller.update(
-                  (appearance) => appearance.copyWith(scale: scale),
-                ),
-              ),
-            ),
-          ],
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton(
-            onPressed: appearance == const Appearance()
-                ? null
-                : controller.reset,
-            child: const Text('Back to how it started'),
+        SettingRow(
+          label: 'Size',
+          description: 'Of everything, the page included',
+          child: DropDown<double>(
+            name: 'Size',
+            choices: Appearance.scales,
+            selected: appearance.scale,
+            labelOf: (scale) => '${(scale * 100).round()} %',
+            onSelected: (scale) => ref
+                .read(appearanceProvider.notifier)
+                .update((appearance) => appearance.copyWith(scale: scale)),
           ),
         ),
       ],

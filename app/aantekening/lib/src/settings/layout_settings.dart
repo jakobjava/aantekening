@@ -5,10 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../editor/page_minimap.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
-import '../look/tones.dart';
+import '../look/palette.dart';
 import 'settings_view.dart';
 
 /// The layout page of the settings.
@@ -18,6 +17,12 @@ class LayoutSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final preview = ref.watch(minimapProvider);
+    final moved = <Pane>[
+      for (final pane in Pane.values)
+        if (ref.watch(panePlacementProvider(pane)) case (:final at, :final size)
+            when at != null || size != null)
+          pane,
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -43,48 +48,67 @@ class LayoutSettings extends ConsumerWidget {
               'stays where it is left. A double-click on its top edge puts '
               'it back.',
           children: <Widget>[
-            for (final pane in Pane.values)
-              SettingRow(
-                label: pane.label,
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        switch (ref.watch(panePlacementProvider(pane))) {
-                          (at: null, size: null) => 'Where it goes by itself',
-                          (at: _, size: null) => 'Moved',
-                          (at: null, size: _) => 'Sized',
-                          _ => 'Moved and sized',
-                        },
-                        style: TextStyle(
-                          fontSize: Lettering.small,
-                          color: context.tones.muted,
-                        ),
-                      ),
-                    ),
-                    SmallButton(
-                      'Put back',
-                      onPressed:
-                          ref.watch(panePlacementProvider(pane)) ==
-                              (at: null, size: null)
-                          ? null
-                          : ref
-                                .read(panePlacementProvider(pane).notifier)
-                                .reset,
-                    ),
-                  ],
+            if (moved.isEmpty)
+              const SettingBlock(
+                child: Text(
+                  'All of them are where they go by themselves.',
+                  style: Lettering.aside,
                 ),
-              ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton(
-                onPressed: () => resetPanes(ref),
-                child: const Text('Put them all back'),
-              ),
-            ),
+              )
+            else ...<Widget>[
+              for (final pane in moved) _PaneRow(pane),
+              if (moved.length > 1)
+                SettingBlock(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton(
+                      onPressed: () => resetPanes(ref),
+                      child: const Text('Put them all back'),
+                    ),
+                  ),
+                ),
+            ],
           ],
         ),
       ],
+    );
+  }
+}
+
+/// A pane that was moved or sized, and putting it back.
+class _PaneRow extends ConsumerWidget {
+  const _PaneRow(this.pane);
+
+  final Pane pane;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final placement = ref.watch(panePlacementProvider(pane));
+    final said = switch (placement) {
+      (at: _, size: null) => 'moved',
+      (at: null, size: _) => 'sized',
+      _ => 'moved and sized',
+    };
+    return SettingRow(
+      label: pane.label,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Flexible(
+            child: Text(
+              said,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Lettering.aside,
+            ),
+          ),
+          const SizedBox(width: 8),
+          SmallButton(
+            'Put back',
+            onPressed: ref.read(panePlacementProvider(pane).notifier).reset,
+          ),
+        ],
+      ),
     );
   }
 }

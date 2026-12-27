@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The window while the app starts: the board, as the app itself is, so
+    <!-- The window while the app starts: dark, as the app itself is, so
          that nothing white is seen first (grondwet A8). The same in the
          light and in the dark: the app has one look. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
@@ -11,7 +11,7 @@
     </style>
     <!-- The window behind the app once it has started. -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowBackground">@color/board</item>
+        <item name="android:windowBackground">@color/base</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:forceDarkAllowed">false</item>

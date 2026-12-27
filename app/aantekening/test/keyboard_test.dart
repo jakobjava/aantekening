@@ -74,7 +74,7 @@ void main() {
           preferencesProvider.overrideWith((ref) async => preferences),
         ],
         child: MaterialApp(
-          theme: AppTheme.chalk(),
+          theme: AppTheme.desk(),
           builder: (context, child) => TypingKeys(child: child!),
           home: const HomeShell(),
         ),

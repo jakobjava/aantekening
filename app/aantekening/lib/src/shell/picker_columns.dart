@@ -49,6 +49,21 @@ extension _Columns on _PickerState {
                           : 'No pages yet — n makes one',
                   },
                   onTap: (node) {
+                    // A click on a section shows what is in it, and one on
+                    // the section picked already folds that away again.
+                    if (node is Section) {
+                      final row = _rowsOf(column)
+                          .firstWhere((row) => row.node.id == node.id);
+                      final picked = _cursorOf(column) == node.id;
+                      if (switch (row.place.expanded) {
+                        null => false,
+                        final open => !open || picked,
+                      }) {
+                        ref
+                            .read(collapsedRowsProvider.notifier)
+                            .toggle(node.id);
+                      }
+                    }
                     _update(() => _column = column);
                     _put(column, node.id);
                     _open(node);
@@ -126,26 +141,9 @@ class _Head extends StatelessWidget {
   const _Head();
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    // At least as tall as its words, however large they are.
-    constraints: const BoxConstraints(minHeight: 40),
-    child: const Row(
-      children: <Widget>[
-        SizedBox(width: 16),
-        SmallCaps('notebooks'),
-        SizedBox(width: 12),
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: KeyHint(
-              'Tab  the library     ?  keys     Esc  close',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
-        SizedBox(width: 16),
-      ],
-    ),
+  Widget build(BuildContext context) => const PaneHeader(
+    title: 'Notebooks and pages',
+    keys: <String>['Tab  the library', '?  keys', 'Esc  close'],
   );
 }
 
@@ -204,12 +202,17 @@ class _ColumnView extends ConsumerWidget {
   }
 
   Widget _column(BuildContext context, WidgetRef ref) {
-    final folds = rows.any((row) => row.place.expanded != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(13, 8, 13, 0),
+          // Under the head's words, as the rows' are.
+          padding: const EdgeInsets.fromLTRB(
+            Sizes.panelPadding,
+            8,
+            Sizes.panelPadding,
+            0,
+          ),
           child: Heading(
             label,
             aside: order == ListOrder.arranged ? '' : order.label,
@@ -218,7 +221,9 @@ class _ColumnView extends ConsumerWidget {
         Expanded(
           child: rows.isEmpty
               ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Sizes.panelPadding,
+                  ),
                   child: Text(empty, style: Lettering.aside),
                 )
               : CursorList(
@@ -228,23 +233,24 @@ class _ColumnView extends ConsumerWidget {
                     -1 => null,
                     final index => index,
                   },
-                  padding: const EdgeInsets.fromLTRB(5, 0, 5, 6),
+                  padding: const EdgeInsets.fromLTRB(
+                    Sizes.panelPadding - Sizes.band,
+                    0,
+                    Sizes.panelPadding - Sizes.band,
+                    6,
+                  ),
+                  active: active,
                   itemCount: rows.length,
                   itemExtent: _PickerRow.height,
+                  keys: <String>[for (final row in rows) row.node.id],
                   itemBuilder: (context, index) {
                     final (:node, :place) = rows[index];
                     final row = _PickerRow(
                       node: node,
                       place: place,
-                      // The files set off from the pages above them.
-                      ruled:
-                          node is FileRef &&
-                          index > 0 &&
-                          rows[index - 1].node is! FileRef,
                       cursor: node.id == cursor,
                       active: active,
                       open: open.contains(node.id),
-                      folds: folds,
                       onTap: () => onTap(node),
                       onMenu: () => onMenu(node),
                       onFold: () => onFold(node.id),
@@ -292,16 +298,10 @@ class _PickerRow extends StatelessWidget {
     required this.onTap,
     required this.onMenu,
     required this.onFold,
-    this.folds = false,
-    this.ruled = false,
   });
 
   final TreeNode node;
   final TreePlace place;
-
-  /// Whether a rule is drawn along its top: the first of a section's files,
-  /// beneath its pages.
-  final bool ruled;
 
   /// Whether the cursor of its column is on it.
   final bool cursor;
@@ -312,8 +312,6 @@ class _PickerRow extends StatelessWidget {
   /// Whether the tab has it open.
   final bool open;
 
-  /// Whether any row of its column folds, and all leave room for the mark.
-  final bool folds;
   final VoidCallback onTap;
   final VoidCallback onMenu;
   final VoidCallback onFold;
@@ -323,75 +321,68 @@ class _PickerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
-    final lit = cursor && active;
-    final expanded = place.expanded;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: ruled ? Border(top: BorderSide(color: tones.line)) : null,
-      ),
-      child: Material(
-        color: lit ? tones.lift : Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.zero,
-          hoverColor: tones.veil,
-          onTap: onTap,
-          onSecondaryTap: onMenu,
-          onLongPress: onMenu,
+    final unfolded = place.expanded;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: Corners.row,
+        hoverColor: OnCursorBand.of(context) ? tones.lift : tones.veil,
+        onTap: onTap,
+        onSecondaryTap: onMenu,
+        onLongPress: onMenu,
+        child: TreeRow(
+          thing: Thing.of(node),
+          colour: switch (node) {
+            final Notebook notebook => notebookColour(notebook),
+            _ => null,
+          },
+          level: place.depth,
+          // A page keeps its icon, its chevron after its name.
+          unfolded: node is PageRef ? null : unfolded,
+          onFold: onFold,
           child: Row(
             children: <Widget>[
-              // The cursor is the row raised, in the column the keys are in,
-              // and semibold in the others; what the tab has open, a point
-              // before it.
-              SizedBox(
-                width: 12,
-                child: open ? const Center(child: Text('·')) : null,
-              ),
-              SizedBox(width: place.depth * 14.0),
-              SizedBox(
-                width: folds ? 18 : 2,
-                child: expanded == null
-                    ? null
-                    : GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onFold,
-                        child: Mark(
-                          expanded
-                              ? MarkShape.chevronDown
-                              : MarkShape.chevronRight,
-                          size: 9,
-                          color: tones.muted,
+              Expanded(
+                child: Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        displayTitle(node),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        // The cursor is the row on a band, in the column the keys
+                        // are in, and bold in the others, as is what the tab has
+                        // open.
+                        style: TextStyle(
+                          fontSize: Lettering.body,
+                          fontWeight: open || (cursor && !active)
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          color: tones.text,
                         ),
                       ),
-              ),
-              ThingIcon(Thing.of(node)),
-              Expanded(
-                child: Text(
-                  displayTitle(node),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: Lettering.body,
-                    fontWeight: open || (cursor && !active)
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                    color: tones.text,
-                  ),
+                    ),
+                    if (node is PageRef)
+                      if (unfolded case final open?)
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onFold,
+                          child: SizedBox(
+                            width: 26,
+                            height: double.infinity,
+                            child: FoldMark(open: open, size: 10),
+                          ),
+                        ),
+                  ],
                 ),
               ),
-              if (node case final FileRef file)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Text(fileKind(file), style: Lettering.label()),
-                )
-              else if (node is! PageRef)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Mark(
-                    MarkShape.chevronRight,
-                    size: 8,
-                    color: tones.faint,
-                  ),
-                ),
+              if (node case final FileRef file) ...<Widget>[
+                const SizedBox(width: Sizes.band),
+                Text(fileKind(file), style: Lettering.label()),
+              ] else if (node is! PageRef) ...<Widget>[
+                const SizedBox(width: Sizes.band),
+                Mark(MarkShape.chevronRight, size: 8, color: tones.faint),
+              ],
             ],
           ),
         ),
@@ -406,13 +397,14 @@ class _Footer extends StatelessWidget {
 
   final KeyLayer layer;
 
-  /// The keys shown, and what they are called here, where shorter.
+  /// The keys shown, and how they are written here with what they do, where
+  /// that is not the key's own name and the action's.
   final List<(String, String?)> most;
 
   /// The columns' keys shown.
   static const List<(String, String?)> columns = <(String, String?)>[
-    ('j', 'k  up and down'),
-    ('h', 'l  between columns'),
+    ('j', 'j k  up and down'),
+    ('h', 'h l  between columns'),
     (ModeKey.enter, null),
     ('n', null),
     ('r', null),
@@ -423,31 +415,13 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
     return KeyStrip(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 7),
-      spacing: 14,
-      runSpacing: 4,
       children: <Widget>[
-        for (final (key, called) in most)
+        for (final (key, written) in most)
           if (layer.actionFor(key) case final action?)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                KeyCap(action.written ?? key),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    called ?? action.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: Lettering.small,
-                      color: tones.muted,
-                    ),
-                  ),
-                ),
-              ],
+            KeyHint(
+              written ??
+                  '${KeyCap.nameOf(action.written ?? key)}  ${action.label}',
             ),
       ],
     );

@@ -7,8 +7,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/palette.dart';
 import '../look/tones.dart';
 import 'foot_panel.dart';
 

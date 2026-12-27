@@ -392,9 +392,12 @@ abstract final class SelectionHandles {
           ..strokeWidth = 1.5,
       );
 
-  /// How round the corners of an outline are, in screen pixels: square,
+  /// How round the corners of an outline are, in screen pixels: a little,
   /// as everything the app draws is.
-  static const double outlineCorner = 0;
+  static const double outlineCorner = 6;
+
+  /// How round those of a handle are.
+  static const Radius handleCorner = Radius.circular(3);
 
   /// [outline], a box's corners in order, as a path with its corners
   /// rounded — however the box is turned, and less where it is small.
@@ -425,8 +428,9 @@ abstract final class SelectionHandles {
   }
 
   /// Draws the resize handles at [positions] in [accent], in screen pixels,
-  /// turned with the box by [rotation]: a square at a corner, a longer one
-  /// along a side, each white within a line of [accent]. The rotation knob
+  /// turned with the box by [rotation]: a rounded square at a corner, a
+  /// longer one along a side, each white within a line of [accent]. The
+  /// rotation knob
   /// is the canvas's own.
   static void paintHandles(
     Canvas canvas,
@@ -456,17 +460,25 @@ abstract final class SelectionHandles {
     }
   }
 
-  /// Draws one handle filling [bounds]: square and white, within a line of
-  /// [accent] that sets it off anything.
-  static void paintHandle(Canvas canvas, Rect bounds, Color accent) => canvas
-    ..drawRect(bounds, Paint()..color = const Color(0xFFFFFFFF))
-    ..drawRect(
-      bounds,
-      Paint()
-        ..color = accent
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
-    );
+  /// Draws one handle filling [bounds]: white, within a line of [accent]
+  /// that sets it off anything, its corners rounded by [corner].
+  static void paintHandle(
+    Canvas canvas,
+    Rect bounds,
+    Color accent, {
+    Radius corner = handleCorner,
+  }) {
+    final shape = RRect.fromRectAndRadius(bounds, corner);
+    canvas
+      ..drawRRect(shape, Paint()..color = const Color(0xFFFFFFFF))
+      ..drawRRect(
+        shape,
+        Paint()
+          ..color = accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+  }
 
   static double _distanceToSegment(Offset point, Offset from, Offset to) {
     final along = to - from;

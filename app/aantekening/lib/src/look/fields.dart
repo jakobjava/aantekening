@@ -4,19 +4,22 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'chalk.dart';
+import 'palette.dart';
 import 'tones.dart';
 
 /// A field with nothing round it, set in whatever it lies on.
 const InputDecoration bareField = InputDecoration(
   isCollapsed: true,
+  // None of the theme's either: its words begin where those beneath do.
+  contentPadding: EdgeInsets.zero,
   filled: false,
   border: InputBorder.none,
 );
 
-/// The line typed into (grondwet 6.4): a raised band with words of 24 and a
-/// caret that stands still. It says nothing itself: what it is for is said by
-/// the heading over it, and to a screen reader by [label].
+/// The line typed into (grondwet 6.4): words of 17 and a caret that stands
+/// still. In a page it is a field; in a panel, [bare], it lies along the top
+/// with a hairline under it. What it is for, [label], is said in dim words
+/// that go with the first letter.
 class TypeLine extends StatelessWidget {
   const TypeLine({
     required this.label,
@@ -27,7 +30,8 @@ class TypeLine extends StatelessWidget {
     this.onSubmitted,
     this.trailing,
     this.action,
-    this.padding = Sizes.panelBand,
+    this.padding = 10,
+    this.bare = false,
     super.key,
   });
 
@@ -49,14 +53,25 @@ class TypeLine extends StatelessWidget {
   /// edge to edge.
   final double padding;
 
-  static const double height = 40;
+  /// Whether it lies along the top of a panel.
+  final bool bare;
+
+  static const double height = 38;
 
   @override
   Widget build(BuildContext context) => Container(
     constraints: BoxConstraints(
       minHeight: context.tones.touched ? Sizes.touch : height,
     ),
-    color: context.tones.lift,
+    decoration: bare
+        ? BoxDecoration(
+            border: Border(bottom: BorderSide(color: context.tones.line)),
+          )
+        : BoxDecoration(
+            color: context.tones.control,
+            border: Border.all(color: context.tones.frame),
+            borderRadius: Corners.row,
+          ),
     padding: EdgeInsets.symmetric(horizontal: padding),
     child: Row(
       children: <Widget>[
@@ -71,10 +86,16 @@ class TypeLine extends StatelessWidget {
               cursorWidth: 1.5,
               style: const TextStyle(
                 fontSize: Lettering.line,
-                height: 36 / Lettering.line,
+                height: Lettering.lineHeight,
                 fontFeatures: Lettering.lining,
               ),
-              decoration: bareField,
+              decoration: bareField.copyWith(
+                hintText: label,
+                hintStyle: TextStyle(
+                  color: context.tones.faint,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
               onChanged: onChanged,
               onSubmitted: onSubmitted,
             ),
@@ -86,5 +107,48 @@ class TypeLine extends StatelessWidget {
         ],
       ],
     ),
+  );
+}
+
+/// A field for code, as many lines as it needs between [minLines] and
+/// [maxLines]: what is typed in it is in the Mono.
+class CodeField extends StatelessWidget {
+  const CodeField({
+    required this.controller,
+    this.autofocus = false,
+    this.minLines = 3,
+    this.maxLines,
+    this.hint,
+    this.onChanged,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final bool autofocus;
+  final int minLines;
+  final int? maxLines;
+
+  /// An example of what goes in it.
+  final String? hint;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    autofocus: autofocus,
+    minLines: minLines,
+    maxLines: maxLines,
+    keyboardType: TextInputType.multiline,
+    cursorWidth: 1.5,
+    style: const TextStyle(
+      fontFamily: Lettering.mono,
+      fontSize: Lettering.code,
+      height: 20 / Lettering.code,
+    ),
+    decoration: InputDecoration(
+      hintText: hint,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+    ),
+    onChanged: onChanged,
   );
 }

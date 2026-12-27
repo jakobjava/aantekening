@@ -1,26 +1,79 @@
-/// Dialogs and messages: they appear and go at once, as everything does —
-/// nothing settles, fades or glides.
+/// Dialogs and messages, and how they come and go: a little up and into
+/// their place, there to be used from the first frame (grondwet 9.3).
 library;
 
 import 'package:flutter/material.dart';
 
+import 'palette.dart';
 import 'panel.dart';
 import 'tones.dart';
 
+/// Whether the system asks for less movement: then there is none.
+bool stillness(BuildContext context) => MediaQuery.disableAnimationsOf(context);
+
+/// [duration], or none where the system asks for less movement.
+Duration moving(BuildContext context, Duration duration) =>
+    stillness(context) ? Duration.zero : duration;
+
 /// Shows the dialog [builder] makes — on a [Panel], as every one is — over
-/// [context], at once.
+/// [context]. With [fromFoot] it slides up from the foot of the window.
 Future<T?> showAppDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
+  bool fromFoot = false,
 }) => showGeneralDialog<T>(
   context: context,
   barrierDismissible: barrierDismissible,
   barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
   barrierColor: context.tones.scrim,
-  transitionDuration: Duration.zero,
+  transitionDuration: moving(context, Motion.arrive),
   pageBuilder: (context, _, _) => SafeArea(child: Builder(builder: builder)),
+  transitionBuilder: (context, animation, _, child) =>
+      Coming(animation, fromFoot: fromFoot, child: child),
 );
+
+/// [child], coming as [animation] runs up and going as it runs back: fading,
+/// up by 6 and from 98 % of its size — or up from the foot of the window.
+class Coming extends StatelessWidget {
+  const Coming(
+    this.animation, {
+    required this.child,
+    this.fromFoot = false,
+    super.key,
+  });
+
+  final Animation<double> animation;
+  final Widget child;
+  final bool fromFoot;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: animation,
+    child: child,
+    builder: (context, child) {
+      final there = Motion.ease.transform(animation.value);
+      if (fromFoot) {
+        return FractionalTranslation(
+          translation: Offset(0, 1 - there),
+          child: child,
+        );
+      }
+      final going = animation.status == AnimationStatus.reverse;
+      return Opacity(
+        opacity: there,
+        // What goes only fades.
+        child: Transform.translate(
+          offset: Offset(0, going ? 0 : 6 * (1 - there)),
+          child: Transform.scale(
+            scale: going ? 1 : 0.98 + 0.02 * there,
+            child: child,
+          ),
+        ),
+      );
+    },
+  );
+}
 
 /// Saying something along the foot of the window [context] is in.
 extension SayInWindow on BuildContext {
@@ -72,7 +125,12 @@ extension AppMessages on ScaffoldMessengerState {
                 ),
         ),
       ),
-      snackBarAnimationStyle: AnimationStyle.noAnimation,
+      snackBarAnimationStyle: stillness(context)
+          ? AnimationStyle.noAnimation
+          : const AnimationStyle(
+              duration: Motion.arrive,
+              reverseDuration: Motion.go,
+            ),
     );
   }
 
@@ -131,18 +189,4 @@ class _Message extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Pages that take each other's place at once.
-class SuddenPageTransitions extends PageTransitionsBuilder {
-  const SuddenPageTransitions();
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) => child;
 }

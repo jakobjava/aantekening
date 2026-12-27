@@ -10,11 +10,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../files/bin_view.dart' show timeSaid;
-import '../look/chalk.dart';
 import '../look/controls.dart';
-import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/palette.dart';
 import '../look/panel.dart';
+import '../look/panel_dialog.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 
@@ -61,8 +61,8 @@ final class AgentMarks {
 /// What is drawn of agents' changes on the white paper: green for what
 /// they added, red for what they hid, as a red pen (ADR 61).
 abstract final class AgentColors {
-  static const Color added = PaperChalk.green;
-  static const Color hidden = PaperChalk.red;
+  static const Color added = PaperPalette.green;
+  static const Color hidden = PaperPalette.red;
 }
 
 /// Outlines round the elements agents added, other than text, and dashed
@@ -177,44 +177,33 @@ class AgentChangesView extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             Navigator.of(context).pop(),
       },
-      child: PanelDialog.bare(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 620),
-          child: ListenableBuilder(
-            listenable: controller,
-            builder: (context, _) {
-              final page = controller.document;
-              final changes = page.agentChanges.reversed.toList();
-              return Column(
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          final page = controller.document;
+          final changes = page.agentChanges.reversed.toList();
+          return PanelDialog(
+            title: 'Changes by agents',
+            trailing: <Widget>[
+              SmallButton(
+                'Keep all',
+                tooltip:
+                    'Make every change as it is now your own: what is undone '
+                    'goes, the rest stays, unmarked',
+                onPressed: changes.isEmpty
+                    ? null
+                    : () => _do((page) => page.withAgentChangesLetGo()),
+              ),
+            ],
+            onClose: () => Navigator.of(context).pop(),
+            width: 600,
+            padding: EdgeInsets.zero,
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 580),
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-                    child: Row(
-                      children: <Widget>[
-                        const Expanded(child: SmallCaps('Changes by agents')),
-                        SmallButton(
-                          'Keep all',
-                          tooltip:
-                              'Make every change as it is now your own: '
-                              'what is undone goes, the rest stays, '
-                              'unmarked',
-                          onPressed: changes.isEmpty
-                              ? null
-                              : () =>
-                                    _do((page) => page.withAgentChangesLetGo()),
-                        ),
-                        const SizedBox(width: 8),
-                        MarkButton(
-                          MarkShape.close,
-                          tooltip: 'Close  (Esc)',
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                     child: Text(
@@ -237,7 +226,7 @@ class AgentChangesView extends StatelessWidget {
                           )
                         : ListView(
                             shrinkWrap: true,
-                            padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                             children: <Widget>[
                               for (final change in changes)
                                 _ChangeRow(
@@ -258,10 +247,10 @@ class AgentChangesView extends StatelessWidget {
                           ),
                   ),
                 ],
-              );
-            },
-          ),
-        ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -291,7 +280,7 @@ class _ChangeRow extends StatelessWidget {
     ].join(' · ');
     return RowTile(
       // Green while it is there; undone, dim, and said so beneath.
-      leading: Dot(colour: change.on ? Chalk.green : Chalk.dim),
+      leading: Dot(colour: change.on ? Palette.green : Palette.dim),
       title: Text(
         why,
         style: change.on
@@ -341,14 +330,14 @@ class AgentChangesBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Panel(
     child: InkWell(
-      borderRadius: BorderRadius.zero,
+      borderRadius: Corners.float,
       onTap: onPressed,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Dot(colour: Chalk.green),
+            const Dot(colour: Palette.green),
             const SizedBox(width: 8),
             Text(
               count == 1 ? '1 change by an agent' : '$count changes by agents',

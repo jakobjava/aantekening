@@ -18,12 +18,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../editor/page_title.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/dates.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
-import '../look/tones.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 import '../preferences.dart';
 import '../providers.dart';
 import '../shell/library_menu.dart';
@@ -582,71 +581,55 @@ class _PdfChoicesDialogState extends State<_PdfChoicesDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
-    final about = TextStyle(fontSize: Lettering.small, color: tones.muted);
-    Widget row(String label, Widget choice) => Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: SizedBox(width: 132, child: Text(label)),
-          ),
-          Flexible(child: choice),
-        ],
-      ),
-    );
     return PanelDialog(
-      title: Text('Save ${widget.title} as a PDF'),
-      content: SizedBox(
-        width: 460,
+      title: 'Save as PDF',
+      about: widget.title,
+      width: 500,
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+      content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(
-              'A page shown as sheets is saved a sheet to a page, as it is. '
-              'Its text is in the PDF as text, to select, search and copy '
-              'and for an AI to read: formulas as LaTeX, and what is typed '
-              'onto a printout in its text, where it was typed.',
-              style: about,
-            ),
-            if (widget.canvas) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                _choices.print == CanvasPrint.sheets
-                    ? 'A page without sheets is cut onto sheets of A4 '
-                          'between lines and drawings, never through them, '
-                          'each turned or made smaller as what is on it '
-                          'needs.'
-                    : 'A page without sheets is saved on one page as long '
-                          'as it is, to read on a screen.',
-                style: about,
+            const Padding(
+              padding: EdgeInsets.fromLTRB(Sizes.band, 0, Sizes.band, 8),
+              child: Text(
+                'A page shown as sheets is saved a sheet to a page, as it is. '
+                'Its text is in the PDF as text, to select, search and copy '
+                'and for an AI to read: formulas as LaTeX, and what is typed '
+                'onto a printout in its text, where it was typed.',
+                style: Lettering.aside,
               ),
-              row(
-                'Without sheets',
-                ChoiceRow<CanvasPrint>(
+            ),
+            if (widget.canvas)
+              SettingRow(
+                label: 'Pages without sheets',
+                description: _choices.print == CanvasPrint.sheets
+                    ? 'Cut onto sheets of A4 between lines and drawings, '
+                          'never through them, each turned or made smaller '
+                          'as what is on it needs'
+                    : 'On one page as long as it is, to read on a screen',
+                child: DropDown<CanvasPrint>(
+                  name: 'Pages without sheets',
                   choices: CanvasPrint.values,
                   selected: _choices.print,
                   labelOf: (print) => print.label,
                   onSelected: (print) => _set(_choices.copyWith(print: print)),
                 ),
               ),
-            ],
-            row(
-              'Sharpness',
-              ChoiceRow<PdfQuality>(
+            SettingRow(
+              label: 'Sharpness',
+              description: '${_choices.quality.dpi.round()} pixels to an inch',
+              child: DropDown<PdfQuality>(
+                name: 'Sharpness',
                 choices: PdfQuality.values,
                 selected: _choices.quality,
                 labelOf: (quality) => quality.label,
-                tooltipOf: (quality) =>
-                    '${quality.dpi.round()} pixels to an inch',
+                aboutOf: (quality) => '${quality.dpi.round()} to an inch',
                 onSelected: (quality) =>
                     _set(_choices.copyWith(quality: quality)),
               ),
             ),
-            const SizedBox(height: 8),
             CheckRow(
               title: 'Attach the files on the pages',
               description:
@@ -736,34 +719,31 @@ class _PdfProgressDialogState extends State<_PdfProgressDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
     final progress = _progress;
     return PanelDialog(
-      title: const Text('Saving as a PDF'),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              progress == null
-                  ? 'starting …'
-                  : progress.of == 1
-                  ? progress.title
-                  : 'Page ${progress.page + 1} of ${progress.of}: '
-                        '${progress.title}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: Lettering.small, color: tones.muted),
-            ),
-            // How far it is, where that is known.
-            if (progress != null && progress.of > 1) ...<Widget>[
-              const SizedBox(height: 12),
-              Progress(progress.page / progress.of),
-            ],
-          ],
-        ),
+      title: 'Saving as a PDF',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            progress == null
+                ? 'starting …'
+                : progress.of == 1
+                ? progress.title
+                : 'Page ${progress.page + 1} of ${progress.of}: '
+                      '${progress.title}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Lettering.aside,
+          ),
+          const SizedBox(height: 12),
+          // How far it is, where that is known; its place is kept.
+          if (progress != null && progress.of > 1)
+            Progress(progress.page / progress.of)
+          else
+            const SizedBox(height: 3),
+        ],
       ),
       actions: <Widget>[
         TextButton(

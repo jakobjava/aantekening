@@ -1,11 +1,24 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:aantekening/src/chat/chat_pane.dart';
+import 'package:aantekening/src/commands/app_command.dart';
+import 'package:aantekening/src/commands/shortcuts.dart';
+import 'package:aantekening/src/editor/printout_place.dart';
+import 'package:aantekening/src/editor/sheet_choices.dart';
+import 'package:aantekening/src/files/bin_view.dart';
+import 'package:aantekening/src/look/colour_picker.dart';
+import 'package:aantekening/src/look/date_time_dialogs.dart';
 import 'package:aantekening/src/look/theme.dart';
-import 'package:aantekening/src/look/thing_icons.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
+import 'package:aantekening/src/search/search_line.dart';
+import 'package:aantekening/src/settings/settings_view.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
+import 'package:aantekening/src/shell/library_menu.dart';
+import 'package:aantekening_agent/aantekening_agent.dart';
+import 'package:aantekening_core/aantekening_core.dart';
 import 'package:aantekening_store/aantekening_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -14,6 +27,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'fake_agent.dart';
+import 'editor_harness.dart' show mockClipboard;
 import 'shell_harness.dart';
 
 /// Pictures of the window, with each thing that floats over it open, in
@@ -23,7 +38,9 @@ import 'shell_harness.dart';
 ///   AANTEKENING_SCREENS=1 flutter test test/screens_test.dart
 ///
 /// writes them to `build/screens`, one PNG for each window and pane;
-/// `AANTEKENING_SCREENS=picker` takes only the panes whose names hold it.
+/// `AANTEKENING_SCREENS=picker` takes only the panes whose names hold it,
+/// and `AANTEKENING_SCREENS_SCALE=2` draws them twice as large, to see
+/// whether things are centred and lined up.
 void main() {
   final asked = Platform.environment['AANTEKENING_SCREENS'];
   if (asked == null) {
@@ -39,10 +56,6 @@ void main() {
 
   setUpAll(() async {
     await _loadTypefaces();
-    // The icons the app brings, so the pictures are the same everywhere.
-    await ThingIcons.load(
-      read: (thing) => File('assets/papirus/${thing.icon}.svg').readAsString(),
-    );
   });
 
   late AantekeningStore store;
@@ -79,7 +92,7 @@ void main() {
             retry: (_, _) => null,
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
-              theme: AppTheme.chalk(),
+              theme: AppTheme.desk(),
               home: const HomeShell(),
             ),
           ),
@@ -107,11 +120,11 @@ void main() {
   // along its foot, one after the other, to come to each part of it.
   for (final (name, pressed) in <(String, List<String>)>[
     ('a-page', <String>[]),
-    ('contents', <String>['contents']),
-    ('notebook', <String>['library']),
-    ('shelf', <String>['library', 'library']),
-    ('recent', <String>['recent']),
-    ('search', <String>['search']),
+    ('contents', <String>['Contents']),
+    ('notebook', <String>['Library']),
+    ('shelf', <String>['Library', 'Library']),
+    ('recent', <String>['Recent']),
+    ('search', <String>['Search']),
   ]) {
     final whole = 'reading $name';
     if (asked != '1' && !whole.contains(asked)) continue;
@@ -128,13 +141,30 @@ void main() {
         await tester.pumpAndSettle();
         // Its section unfolded.
         final section = find.textContaining('Klassieke');
-        if (word == 'library' && section.evaluate().isNotEmpty) {
+        if (word == 'Library' && section.evaluate().isNotEmpty) {
           await tester.tap(section.first);
           await tester.pumpAndSettle();
         }
       }
       await _picture(tester, p.join(out.path, '$whole.png'));
     }, variant: platformFor(const Size(412, 892)));
+  }
+
+  // What is opened from a menu or done on the page, one after the other.
+  for (final MapEntry(key: name, value: act) in _acts.entries) {
+    if (asked != '1' && !name.contains(asked)) continue;
+    testWidgets('act $name', (tester) async {
+      await openLongLibrary(
+        tester,
+        store,
+        const Size(1100, 760),
+        contents: richPage,
+        agent: _talker,
+      );
+      await act(tester);
+      await tester.pumpAndSettle();
+      await _picture(tester, p.join(out.path, 'act $name.png'));
+    }, variant: platformFor(const Size(1100, 760)));
   }
 
   for (final MapEntry(key: windowName, value: window) in windows.entries) {
@@ -150,16 +180,213 @@ void main() {
   }
 }
 
+BuildContext _window(WidgetTester tester) =>
+    tester.element(find.byType(HomeShell));
+
+void _run(WidgetTester tester, AppCommand command) =>
+    ProviderScope.containerOf(_window(tester))
+        .read(commandHandlersProvider)
+        .run(command);
+
+/// Each thing done in the window for a picture of it.
+final Map<String, Future<void> Function(WidgetTester)> _acts =
+    <String, Future<void> Function(WidgetTester)>{
+      for (final page in SettingsPage.values)
+        'settings-${page.name}': (tester) async =>
+            unawaited(showSettings(_window(tester), page: page)),
+      'tags': (tester) async => _run(tester, AppCommand.pageTags),
+      'latex': (tester) async => _run(tester, AppCommand.insertLatex),
+      'bin': (tester) async => _run(tester, AppCommand.bin),
+      'plotter': (tester) async => _run(tester, AppCommand.plotter),
+      'pdf': (tester) async {
+        await tester.runAsync(() async {
+          _run(tester, AppCommand.savePdf);
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        });
+      },
+      'name': (tester) async => unawaited(
+        promptForName(
+          _window(tester),
+          title: 'Rename the section',
+          hint: 'Its name',
+          initial: 'Golven',
+        ),
+      ),
+      'purge': (tester) async =>
+          unawaited(confirmPurge(_window(tester), '“Golven”')),
+      'date': (tester) async =>
+          unawaited(askForDate(_window(tester), DateTime(2026, 12, 9))),
+      'time': (tester) async => unawaited(
+        askForTime(_window(tester), const TimeOfDay(hour: 14, minute: 30)),
+      ),
+      'colour': (tester) async => unawaited(
+        showColorPicker(
+          _window(tester),
+          title: 'Text colour',
+          initial: 0xFF2F62CF,
+        ),
+      ),
+      'sheet': (tester) async => unawaited(
+        chooseSheet(
+          _window(tester),
+          title: 'Paper',
+          selected: SheetTemplate.blank,
+          size: SheetSize.a4,
+        ),
+      ),
+      'printout': (tester) async => unawaited(
+        choosePrintoutPlace(
+          _window(tester),
+          pages: 12,
+          places: PrintoutPlace.values,
+        ),
+      ),
+      // In a text box: the caret, then text selected, then a formula.
+      'box': (tester) async => tester.tapAt(const Offset(150, 290)),
+      'box-selected': (tester) async {
+        await tester.tapAt(const Offset(150, 290));
+        await tester.pumpAndSettle();
+        await pressChord(tester, <LogicalKeyboardKey>[
+          LogicalKeyboardKey.controlLeft,
+          LogicalKeyboardKey.keyA,
+        ]);
+      },
+      'box-menu': (tester) async {
+        await tester.tapAt(const Offset(150, 290));
+        await tester.pumpAndSettle();
+        mockClipboard(tester);
+        // The spelling of the word at the caret is looked up in real time.
+        await tester.runAsync(() async {
+          _run(tester, AppCommand.pickedMenu);
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        });
+      },
+      'formula': (tester) async => tester.tapAt(const Offset(200, 200)),
+      'picked': (tester) async => tester.tapAt(const Offset(700, 420)),
+      // A drop-down open, of a few and of many.
+      'drop-down': (tester) async {
+        unawaited(showSettings(_window(tester), page: SettingsPage.pen));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Eraser').first);
+      },
+      'drop-down-many': (tester) async {
+        _run(tester, AppCommand.chat);
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('A model with a very'));
+      },
+      'pen': (tester) async => _run(tester, AppCommand.pen),
+      'search': (tester) async {
+        _run(tester, AppCommand.search);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(SearchLine),
+            matching: find.byType(TextField),
+          ),
+          'golven',
+        );
+        await tester.pump(SearchLine.typingPause);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+      },
+      'chat-talk': (tester) async {
+        _run(tester, AppCommand.chat);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(ChatPane),
+            matching: find.byType(TextField),
+          ),
+          'Klopt de golfvergelijking zo?',
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      },
+    };
+
+/// An agent with something of everything to say.
+FakeAgent _talker(AgentKind kind) => FakeAgent(
+  kind: kind,
+  options: const <AgentOption>[
+    longModels,
+    AgentOption(
+      id: 'mode',
+      name: 'Mode',
+      value: 'ask',
+      choices: <({String value, String name})>[
+        (value: 'ask', name: 'Ask first'),
+        (value: 'go', name: 'Go ahead'),
+      ],
+    ),
+  ],
+  turn: (agent, text, context) async => agent
+    ..tell(const AgentThought('Eerst de pagina lezen, dan narekenen.'))
+    ..tell(
+      const AgentTool(
+        ToolCall(
+          id: 's',
+          title: 'mcp__aantekening__search_notes',
+          kind: ToolKind.search,
+          status: ToolStatus.done,
+        ),
+      ),
+    )
+    ..tell(
+      const AgentText(
+        r'Ja, **bijna**: de fase hoort $kx - \omega t$ te zijn.'
+        '\n\n- lopend naar rechts\n- met snelheid `omega / k`\n',
+      ),
+    )
+    ..tell(
+      const AgentAsks(
+        PermissionRequest(
+          id: 'p',
+          tool: ToolCall(
+            id: 'e',
+            title: 'edit_page',
+            kind: ToolKind.edit,
+            detail: 'Een pagina met een titel',
+          ),
+          choices: <PermissionChoice>[
+            PermissionChoice(
+              id: 'y',
+              label: 'Allow once',
+              kind: PermissionKind.allowOnce,
+            ),
+            PermissionChoice(
+              id: 'n',
+              label: 'Not now',
+              kind: PermissionKind.rejectOnce,
+            ),
+          ],
+        ),
+      ),
+    ),
+);
+
 /// Writes a picture of the window to [path].
 Future<void> _picture(WidgetTester tester, String path) async {
+  // Shadows as they are, soft: tests draw them as solid boxes otherwise.
+  debugDisableShadows = false;
+  for (final element in find.byType(RepaintBoundary).evaluate()) {
+    element.renderObject!.markNeedsPaint();
+  }
+  await tester.pump();
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(windowKey),
   );
   await tester.runAsync(() async {
-    final image = await boundary.toImage();
+    final image = await boundary.toImage(
+      pixelRatio:
+          double.tryParse(
+            Platform.environment['AANTEKENING_SCREENS_SCALE'] ?? '',
+          ) ??
+          1,
+    );
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     File(path).writeAsBytesSync(png!.buffer.asUint8List());
   });
+  debugDisableShadows = true;
 }
 
 /// The app's typefaces, read from its fonts folder: tests otherwise draw

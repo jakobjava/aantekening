@@ -103,7 +103,7 @@ void main() {
           preferencesProvider.overrideWith((ref) async => preferences),
         ],
         child: MaterialApp(
-          theme: AppTheme.chalk(),
+          theme: AppTheme.desk(),
           home: Consumer(
             builder: (context, ref, _) {
               ref.listen(inkPensProvider, (_, pens) => saved.add(pens));
@@ -145,7 +145,7 @@ void main() {
           preferencesProvider.overrideWith((ref) async => preferences),
         ],
         child: MaterialApp(
-          theme: AppTheme.chalk(),
+          theme: AppTheme.desk(),
           home: const Scaffold(
             body: SingleChildScrollView(child: PenSettingsPage()),
           ),
@@ -154,16 +154,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Each drop-down shows only what is chosen, until it is opened.
+    expect(find.text('Medium'), findsNothing);
+    expect(find.text('Scroll'), findsNothing);
     for (final setting in <Finder>[
+      find.text(PenSmoothing.off.label),
       find.text('Medium'),
-      find.text('Scroll').last,
+      find.text(PenButtonAction.lasso.label),
+      find.text('Scroll'),
       find.text('Hold the pen still to make a shape'),
     ]) {
       await tester.ensureVisible(setting);
       await tester.pumpAndSettle();
       await tester.tap(setting);
+      await tester.pumpAndSettle();
     }
-    await tester.pumpAndSettle();
     expect(preferences['pen.smoothing'], 'medium');
     expect(preferences['pen.secondButton'], 'scroll');
     expect(preferences['pen.shapesOnHold'], false);

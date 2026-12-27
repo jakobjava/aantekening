@@ -8,10 +8,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../editor/sheet_choices.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 import '../look/tones.dart';
 import '../reported.dart';
 import 'library_actions.dart';
@@ -73,52 +73,69 @@ class _NewPageDialogState extends State<NewPageDialog> {
             _set(_choice.copyWith(layout: NoteLayout.pages)),
       },
       child: PanelDialog(
-        title: const Text('New page'),
-        content: SizedBox(
-          width: 440,
-          // Scrolled where the window is too small for all of it.
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    for (final layout in NoteLayout.values) ...<Widget>[
-                      if (layout != NoteLayout.values.first)
-                        const SizedBox(width: 10),
-                      Expanded(
-                        child: _LayoutCard(
-                          layout: layout,
-                          selected: layout == _choice.layout,
-                          onTap: () => _set(_choice.copyWith(layout: layout)),
-                        ),
-                      ),
-                    ],
-                  ],
+        title: 'New page',
+        fromTop: true,
+        width: SheetTemplatePicker.wide,
+        padding: const EdgeInsets.symmetric(vertical: Sizes.panelPadding),
+        // Scrolled where the window is too small for all of it.
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Sizes.panelPadding,
                 ),
-                if (pages) ...<Widget>[
-                  const SizedBox(height: 16),
-                  const Heading('Paper'),
-                  SheetTemplatePicker(
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (final layout in NoteLayout.values) ...<Widget>[
+                        if (layout != NoteLayout.values.first)
+                          const SizedBox(width: 8),
+                        Expanded(
+                          child: _LayoutCard(
+                            layout: layout,
+                            selected: layout == _choice.layout,
+                            onTap: () => _set(_choice.copyWith(layout: layout)),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (pages) ...<Widget>[
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Sizes.panelPadding,
+                  ),
+                  child: Heading(
+                    'Paper',
+                    trailing: TabRow<SheetOrientation>(
+                      choices: SheetOrientation.values,
+                      selected: _choice.orientation,
+                      labelOf: (orientation) => orientation.label,
+                      onSelected: (orientation) =>
+                          _set(_choice.copyWith(orientation: orientation)),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SheetTemplatePicker.around,
+                  ),
+                  child: SheetTemplatePicker(
                     selected: _choice.template,
                     orientation: _choice.orientation,
                     onSelected: (template) =>
                         _set(_choice.copyWith(template: template)),
                   ),
-                  const SizedBox(height: 12),
-                  // Headed as the paper is, over its choices.
-                  const Heading('Orientation'),
-                  ChoiceRow<SheetOrientation>(
-                    choices: SheetOrientation.values,
-                    selected: _choice.orientation,
-                    labelOf: (orientation) => orientation.label,
-                    onSelected: (orientation) =>
-                        _set(_choice.copyWith(orientation: orientation)),
-                  ),
-                ],
+                ),
               ],
-            ),
+            ],
           ),
         ),
         actions: <Widget>[
@@ -168,13 +185,13 @@ class _LayoutCard extends StatelessWidget {
       selected: selected,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.zero,
+        borderRadius: Corners.sheet,
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: selected ? tones.selection : null,
-            border: Border.all(color: selected ? tones.strongLine : tones.line),
-            borderRadius: BorderRadius.zero,
+            border: Border.all(color: selected ? tones.frame : tones.line),
+            borderRadius: Corners.sheet,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,20 +201,14 @@ class _LayoutCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       layout.label,
-                      style: TextStyle(
-                        fontSize: Lettering.body,
-                        fontWeight: selected ? FontWeight.w600 : null,
-                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                   KeyHint(key),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                about,
-                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
-              ),
+              const SizedBox(height: 4),
+              Text(about, style: Lettering.aside),
             ],
           ),
         ),

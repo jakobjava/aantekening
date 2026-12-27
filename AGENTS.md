@@ -8,7 +8,8 @@ constitution of all its maker's apps: how they look and behave (`DESIGN.md`,
 `DESKTOP.md`, `ANDROID.md`) and how they are built (`BUILDING.md`). Read what
 applies before changing how something looks, which key does what, or how the
 code is laid out. Where the app does otherwise, and why, is in
-[ADR 66](docs/adr/0066-one-look-and-one-set-of-keys-with-every-other-app.md).
+[ADR 66](docs/adr/0066-one-look-and-one-set-of-keys-with-every-other-app.md)
+and [ADR 68](docs/adr/0068-a-look-with-depth-and-movement.md).
 
 ## Before you change something
 
@@ -18,7 +19,7 @@ code is laid out. Where the app does otherwise, and why, is in
 * The reasons behind the main choices are in [docs/adr/](docs/adr/). A
   decision that would be asked about later gets one of its own; one it
   replaces stays, and says so in its status.
-* The colours, sizes and type are in `app/aantekening/lib/src/look/chalk.dart`
+* The colours, sizes and type are in `app/aantekening/lib/src/look/palette.dart`
   and nowhere else, and rows, headings, fields and buttons in the files
   beside it. Use those rather than drawing another.
 

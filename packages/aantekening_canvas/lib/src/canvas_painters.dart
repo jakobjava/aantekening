@@ -1130,12 +1130,8 @@ class SelectionPainter extends CustomPainter {
       ..color = accent
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    // What a marquee or a lasso takes in, shaded the same in any accent.
-    final within = Paint()..color = const Color(0x0F000000);
-    final outline = Paint()
-      ..color = accent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+    // What a marquee or a lasso takes in, in a light wash of its line.
+    final within = Paint()..color = accent.withValues(alpha: 0.08);
 
     if (selected.length > 1) {
       for (final element in selected) {
@@ -1163,13 +1159,16 @@ class SelectionPainter extends CustomPainter {
 
     final band = marquee?.value;
     if (band != null) {
-      final rect = Rect.fromPoints(
-        viewport.toScreen(Offset(band.left, band.top)),
-        viewport.toScreen(Offset(band.right, band.bottom)),
+      final shape = RRect.fromRectAndRadius(
+        Rect.fromPoints(
+          viewport.toScreen(Offset(band.left, band.top)),
+          viewport.toScreen(Offset(band.right, band.bottom)),
+        ),
+        const Radius.circular(3),
       );
       canvas
-        ..drawRect(rect, within)
-        ..drawRect(rect, outline);
+        ..drawRRect(shape, within)
+        ..drawRRect(shape, thin);
     }
 
     if (lasso?.value case final lasso?) {
@@ -1178,7 +1177,7 @@ class SelectionPainter extends CustomPainter {
       ]);
       canvas
         ..drawPath(loop, within)
-        ..drawPath(loop, outline);
+        ..drawPath(loop, thin);
     }
   }
 
@@ -1193,12 +1192,14 @@ class SelectionPainter extends CustomPainter {
         knob,
         Paint()
           ..color = accent
-          ..strokeWidth = 1.2,
+          ..strokeWidth = 1.5,
       );
       SelectionHandles.paintHandle(
         canvas,
-        Rect.fromCircle(center: knob, radius: SelectionHandles.size * 0.7),
+        Rect.fromCircle(center: knob, radius: SelectionHandles.size * 0.6),
         accent,
+        // The one that turns is round.
+        corner: const Radius.circular(SelectionHandles.size),
       );
     }
 

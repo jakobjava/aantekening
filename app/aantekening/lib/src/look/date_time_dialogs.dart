@@ -4,12 +4,13 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'chalk.dart';
 import 'controls.dart';
 import 'dates.dart';
+import 'fields.dart';
 import 'marks.dart';
 import 'motion.dart';
-import 'panel.dart';
+import 'palette.dart';
+import 'panel_dialog.dart';
 import 'tones.dart';
 
 /// Asks for a day, from [initial]: a click on one picks it.
@@ -63,17 +64,22 @@ class _DateDialogState extends State<_DateDialog> {
         child: InkWell(
           canRequestFocus: false,
           onTap: () => _take(day),
+          borderRadius: Corners.tab,
           child: Container(
             width: width,
             height: Sizes.panelRow,
             alignment: Alignment.center,
-            color: day == _day ? context.tones.lift : null,
+            decoration: BoxDecoration(
+              color: day == _day ? context.tones.selection : null,
+              borderRadius: Corners.tab,
+            ),
             child: ExcludeSemantics(
               child: Text(
                 '$number',
                 style: TextStyle(
                   fontFeatures: Lettering.lining,
-                  fontWeight: day == today ? FontWeight.w600 : null,
+                  color: day == today ? Palette.blue : null,
+                  fontWeight: day == today ? FontWeight.w700 : null,
                 ),
               ),
             ),
@@ -102,21 +108,23 @@ class _DateDialogState extends State<_DateDialog> {
       child: Focus(
         autofocus: true,
         child: PanelDialog(
-          title: Row(
-            children: <Widget>[
-              Expanded(child: Text('${months[first.month - 1]} ${first.year}')),
-              MarkButton(
-                MarkShape.chevronLeft,
-                tooltip: 'The month before  (Page Up)',
-                onPressed: () => _month(-1),
-              ),
-              MarkButton(
-                MarkShape.chevronRight,
-                tooltip: 'The month after  (Page Down)',
-                onPressed: () => _month(1),
-              ),
-            ],
-          ),
+          title: '${months[first.month - 1]} ${first.year}',
+          trailing: <Widget>[
+            MarkButton(
+              MarkShape.chevronLeft,
+              tooltip: 'The month before  (Page Up)',
+              onPressed: () => _month(-1),
+            ),
+            MarkButton(
+              MarkShape.chevronRight,
+              tooltip: 'The month after  (Page Down)',
+              onPressed: () => _month(1),
+            ),
+          ],
+          onClose: () => Navigator.of(context).pop(),
+          // The seven days, and as much round them as rows have.
+          width: 7 * width + 2 * _around,
+          padding: const EdgeInsets.fromLTRB(_around, 10, _around, _around),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -129,11 +137,12 @@ class _DateDialogState extends State<_DateDialog> {
                       child: Text(
                         day.substring(0, 2),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: Lettering.small),
+                        style: Lettering.aside,
                       ),
                     ),
                 ],
               ),
+              const SizedBox(height: 4),
               // Six weeks, whatever the month needs, so it holds still.
               for (var week = 0; week < 6; week++)
                 Row(
@@ -145,16 +154,13 @@ class _DateDialogState extends State<_DateDialog> {
                 ),
             ],
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-          ],
         ),
       ),
     );
   }
+
+  /// Round the days.
+  static const double _around = 8;
 }
 
 /// Asks for a time of day, from [initial], typed as hours and minutes.
@@ -210,22 +216,22 @@ class _TimeDialogState extends State<_TimeDialog> {
 
   @override
   Widget build(BuildContext context) => PanelDialog(
-    title: const Text('Time'),
-    content: SizedBox(
-      width: 200,
-      child: TextField(
-        controller: _typed,
-        autofocus: true,
-        keyboardType: TextInputType.datetime,
-        decoration: InputDecoration(
-          hintText: 'HH:MM',
-          errorText: _wrong ? 'Hours and minutes, as 14:30' : null,
-        ),
-        onChanged: (_) {
-          if (_wrong) setState(() => _wrong = false);
-        },
-        onSubmitted: (_) => _finish(),
-      ),
+    title: 'Time',
+    width: PanelDialog.minWidth,
+    line: TypeLine(
+      label: 'Hours and minutes, as 14:30',
+      bare: true,
+      padding: Sizes.panelPadding,
+      controller: _typed,
+      autofocus: true,
+      // Said where it was typed, once it was taken for one.
+      trailing: _wrong
+          ? Text('not a time', style: Lettering.label(color: Palette.red))
+          : null,
+      onChanged: (_) {
+        if (_wrong) setState(() => _wrong = false);
+      },
+      onSubmitted: (_) => _finish(),
     ),
     actions: <Widget>[
       TextButton(

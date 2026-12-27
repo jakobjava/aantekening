@@ -13,10 +13,13 @@ import '../files/section_files.dart';
 import '../library/library_contents.dart';
 import '../library/library_pane.dart' show unfoldedSectionsProvider;
 import '../library/library_rows.dart';
-import '../look/chalk.dart';
+import '../library/library_view.dart' show LibraryRowView;
+import '../look/band.dart';
 import '../look/controls.dart';
+import '../look/cursor_list.dart';
 import '../look/fields.dart';
-import '../look/marks.dart';
+import '../look/moving_rows.dart';
+import '../look/palette.dart';
 import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../providers.dart';
@@ -92,9 +95,42 @@ class ReadingNotebookView extends ConsumerWidget {
         now: DateTime.now(),
       ).skip(1).toList(),
       title: shown.notebook.title,
-      aside: shown.counts,
+      aside: shown.counts.words,
     );
   }
+}
+
+/// The name of the place one is at, over what is there, and at the right how
+/// much that is.
+class ReadingTitle extends StatelessWidget {
+  const ReadingTitle(this.title, {this.aside = '', super.key});
+
+  final String title;
+  final String aside;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Lettering.title,
+          ),
+        ),
+        if (aside.isNotEmpty)
+          Text(
+            aside,
+            style: Lettering.aside.copyWith(fontSize: context.tones.small),
+          ),
+      ],
+    ),
+  );
 }
 
 /// A heading on a page of the phone, between its margins.
@@ -134,69 +170,66 @@ class _Rows extends ConsumerWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          ReadingHeading(title),
+          ReadingTitle(title),
           const Expanded(child: EmptyMessage('There is nothing here yet')),
         ],
       );
     }
-    return ListView.builder(
-      itemCount: rows.length + (foot == null ? 1 : 2),
-      itemBuilder: (context, index) => index == 0
-          ? ReadingHeading(title, aside: aside)
-          : index > rows.length
-          ? Padding(
+    final extent = CursorList.scaled(context, Sizes.touchRow);
+    return MovingRows(
+      keys: <String>[for (final row in rows) row.key],
+      extent: extent,
+      builder: (context, mover) => CustomScrollView(
+        slivers: <Widget>[
+          SliverToBoxAdapter(child: ReadingTitle(title, aside: aside)),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            sliver: SliverFixedExtentList.builder(
+              itemCount: rows.length,
+              itemExtent: extent,
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                return mover(
+                  index,
+                  LibraryRowView(
+                    row: row,
+                    level: row.depth,
+                    onTap: row.selectable
+                        ? () => _open(context, ref, row)
+                        : null,
+                  ),
+                );
+              },
+            ),
+          ),
+          if (foot case final foot?)
+            SliverPadding(
               padding: const EdgeInsets.only(top: Sizes.partGap),
-              child: foot,
-            )
-          : _row(context, ref, rows[index - 1]),
+              sliver: SliverToBoxAdapter(child: foot),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: Sizes.partGap)),
+        ],
+      ),
     );
   }
 
-  Widget _row(BuildContext context, WidgetRef ref, LibraryRow row) {
-    final inset = row.depth * 16.0;
-    if (row.kind == LibraryRowKind.heading) {
-      return Padding(
-        padding: EdgeInsets.fromLTRB(16 + inset, 14, 16, 2),
-        child: Text(
-          row.title,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-      );
+  void _open(BuildContext context, WidgetRef ref, LibraryRow row) {
+    if (row.chat case final chat?) {
+      ref.read(readingPlacesProvider.notifier).go(ReadingChat(chat.id));
+      return;
     }
-    final node = row.node;
-    final chat = row.chat;
-    final group =
-        row.kind == LibraryRowKind.notebook ||
-        row.kind == LibraryRowKind.section;
-    return ReadingRow(
-      inset: inset,
-      numeral: row.numeral,
-      thing: row.thing,
-      title: node == null ? row.title : displayTitle(node),
-      // What a group holds, and what a chat did, are too long to set beside
-      // its name.
-      beneath: group ? row.detail : row.mark,
-      detail: group ? '' : row.detail,
-      unfolded: row.unfolded,
-      onTap: () {
-        if (chat != null) {
-          ref.read(readingPlacesProvider.notifier).go(ReadingChat(chat.id));
-          return;
-        }
-        switch (node) {
-          case Notebook(:final id):
-            ref.read(readingPlacesProvider.notifier).go(ReadingNotebook(id));
-          case Section(:final id):
-            ref.read(unfoldedSectionsProvider.notifier).toggle(id);
-          case PageRef():
-            _openPage(ref, node.id);
-          case final FileRef file:
-            unawaited(openSectionFile(context, ref, file));
-          case _:
-            break;
-        }
-      },
-    );
+    switch (row.node) {
+      case Notebook(:final id):
+        ref.read(readingPlacesProvider.notifier).go(ReadingNotebook(id));
+      case Section(:final id):
+        ref.read(unfoldedSectionsProvider.notifier).toggle(id);
+      case final PageRef page:
+        _openPage(ref, page.id);
+      case final FileRef file:
+        unawaited(openSectionFile(context, ref, file));
+      case _:
+        break;
+    }
   }
 }
 
@@ -230,7 +263,7 @@ class ReadingRecentView extends ConsumerWidget {
           beneath: <String>[
             line.label,
             if (line.where.isNotEmpty) line.where,
-          ].join(' · '),
+          ].join(', '),
           detail: timelineWhen(line.at, headings[index]),
           onTap: switch (line) {
             Activity(kind: ActivityKind.binned) => null,
@@ -249,7 +282,10 @@ class ReadingRecentView extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            if (index > 0) const SizedBox(height: Sizes.groupGap),
+            if (index == 0)
+              const ReadingTitle('Recent')
+            else
+              const SizedBox(height: Sizes.groupGap),
             ReadingHeading(headings[index]),
             row,
           ],
@@ -311,15 +347,18 @@ class _ReadingSearchViewState extends ConsumerState<ReadingSearchView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const ReadingHeading('Search'),
-        TypeLine(
-          label: 'Search the notes',
-          controller: _words,
-          autofocus: _words.text.isEmpty,
-          action: TextInputAction.search,
-          padding: 16,
-          onChanged: _typed,
-          onSubmitted: _look,
+        const ReadingTitle('Search'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TypeLine(
+            label: 'Search the notes',
+            controller: _words,
+            autofocus: _words.text.isEmpty,
+            action: TextInputAction.search,
+            padding: 12,
+            onChanged: _typed,
+            onSubmitted: _look,
+          ),
         ),
         Expanded(
           child: query.isEmpty
@@ -375,19 +414,17 @@ class _ReadingSearchViewState extends ConsumerState<ReadingSearchView> {
   }
 }
 
-/// A row to press with a finger: a name, over as many as two lines; what is
-/// said about it beneath, or at the right.
+/// A row to press with a finger, outside the contents: a name, what is said
+/// about it beneath, or at the right.
 class ReadingRow extends StatelessWidget {
   const ReadingRow({
     required this.title,
     required this.onTap,
     this.thing,
     this.inset = 0,
-    this.numeral = '',
     this.beneath = '',
     this.snippet = '',
     this.detail = '',
-    this.unfolded,
     super.key,
   });
 
@@ -401,52 +438,44 @@ class ReadingRow extends StatelessWidget {
 
   /// How far it is set in.
   final double inset;
-  final String numeral;
   final String beneath;
 
   /// Text it was found by, the words found marked, in place of [beneath].
   final String snippet;
   final String detail;
 
-  /// Whether what it holds shows; null if it holds nothing to show.
-  final bool? unfolded;
-
-  /// The least a finger is sure to hit, and what a row with a second line
-  /// is.
-  static const double height = Sizes.touch;
+  /// What a finger is sure to hit across the screen, and a row with a second
+  /// line.
+  static const double height = Sizes.touchRow;
   static const double twoLines = Sizes.touchTwoLines;
 
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
     final quiet = TextStyle(
-      fontSize: Lettering.small,
+      fontSize: tones.small,
       height: Lettering.smallHeight,
       color: tones.muted,
       fontFeatures: Lettering.lining,
     );
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: beneath.isEmpty && snippet.isEmpty ? height : twoLines,
-        ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16 + inset, 8, 16, 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            heightFactor: 1,
+    final second = beneath.isNotEmpty || snippet.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Band(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: second ? twoLines : height),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(10 + inset, 7, 10, 7),
             child: Row(
               // What is beside a name stands by its first line.
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+              crossAxisAlignment: second
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.center,
               children: <Widget>[
-                if (numeral.isNotEmpty)
-                  SizedBox(width: 36, child: Text(numeral, style: quiet)),
                 if (thing case final thing?)
-                  // By the middle of the letters, which stand low in their line.
                   Padding(
-                    padding: const EdgeInsets.only(top: 2),
+                    padding: EdgeInsets.only(top: second ? 3 : 0),
                     child: ThingIcon(thing),
                   ),
                 Expanded(
@@ -456,14 +485,11 @@ class ReadingRow extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         title,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: Lettering.body,
-                          // A page may be called anything, and is not one to do.
-                          fontStyle: thing == null && opensMore(title)
-                              ? FontStyle.italic
-                              : null,
+                          fontSize: tones.body,
+                          height: Lettering.bodyHeight,
                           color: tones.text,
                         ),
                       ),
@@ -486,16 +512,9 @@ class ReadingRow extends StatelessWidget {
                 ),
                 if (detail.isNotEmpty) ...<Widget>[
                   const SizedBox(width: 12),
-                  Text(detail, style: quiet),
-                ],
-                if (unfolded case final open?) ...<Widget>[
-                  const SizedBox(width: 12),
                   Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Mark(
-                      open ? MarkShape.chevronDown : MarkShape.chevronRight,
-                      color: tones.muted,
-                    ),
+                    padding: EdgeInsets.only(top: second ? 3 : 0),
+                    child: Text(detail, style: quiet),
                   ),
                 ],
               ],

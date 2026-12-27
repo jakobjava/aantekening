@@ -4,6 +4,10 @@ part of 'plotter.dart';
 /// down its side; the formula typeset in full, as a formula set apart is —
 /// or, while it is edited, what is typed — and what it works out to or why
 /// it cannot be drawn; and, for a slider, the slider.
+/// How tall a row of one line is, in the middle of which stand its colour,
+/// what is typed, and what takes it away.
+const double _line = 42;
+
 class _PlotRow extends StatefulWidget {
   const _PlotRow({
     required this.entry,
@@ -55,6 +59,9 @@ class _PlotRow extends StatefulWidget {
 }
 
 class _PlotRowState extends State<_PlotRow> {
+  /// Above and below what is typed, [_line] in all.
+  static const double _round = (_line - 22) / 2;
+
   late final TextEditingController _controller = TextEditingController(
     text: plotSourceOf(widget.entry.latex, widget.syntax),
   );
@@ -154,7 +161,7 @@ class _PlotRowState extends State<_PlotRow> {
                 ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 10, 2, 10),
+                    padding: const EdgeInsets.fromLTRB(8, _round, 2, _round),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
@@ -169,22 +176,17 @@ class _PlotRowState extends State<_PlotRow> {
                 ),
                 SizedBox(
                   width: 36,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: <Widget>[
-                      SizedBox(
-                        height: Sizes.click,
-                        child: _hovered || editing
-                            ? MarkButton(
-                                MarkShape.close,
-                                tooltip: 'Take it away  (Ctrl+Shift+Backspace)',
-                                markSize: 9,
-                                onPressed: widget.onRemove,
-                              )
-                            : null,
-                      ),
-                    ],
-                  ),
+                  height: _line,
+                  child: _hovered || editing
+                      ? Center(
+                          child: MarkButton(
+                            MarkShape.close,
+                            tooltip: 'Take it away  (Ctrl+Shift+Backspace)',
+                            markSize: 9,
+                            onPressed: widget.onRemove,
+                          ),
+                        )
+                      : null,
                 ),
               ],
             ),
@@ -220,12 +222,13 @@ class _PlotRowState extends State<_PlotRow> {
           focusNode: widget.focusNode,
           autofocus: widget.autofocus,
           onChanged: _typed,
+          cursorWidth: 1.5,
           style: const TextStyle(
             fontFamily: Lettering.mono,
-            fontSize: Lettering.body,
-            height: 1.4,
+            fontSize: Lettering.code,
+            height: 22 / Lettering.code,
           ),
-          decoration: const InputDecoration.collapsed(hintText: null),
+          decoration: bareField,
         ),
       ),
     ),
@@ -240,18 +243,15 @@ class _PlotRowState extends State<_PlotRow> {
       onTap: widget.focusNode.requestFocus,
       child: Container(
         alignment: Alignment.centerLeft,
-        constraints: const BoxConstraints(minHeight: 30),
+        constraints: const BoxConstraints(minHeight: _line - 2 * _round),
         child: entry.latex.trim().isEmpty
-            ? const SizedBox(height: 30)
+            ? const SizedBox(height: _line - 2 * _round)
             : SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: MathView(
                   source: entry.latex,
                   mode: MathMode.latex,
-                  textStyle: TextStyle(
-                    fontSize: Lettering.line,
-                    color: tones.text,
-                  ),
+                  textStyle: TextStyle(fontSize: 22, color: tones.text),
                 ),
               ),
       ),
@@ -296,7 +296,10 @@ class _PlotRowState extends State<_PlotRow> {
           padding: const EdgeInsets.only(top: 6),
           child: Text(
             error,
-            style: const TextStyle(fontSize: Lettering.small, color: Chalk.red),
+            style: const TextStyle(
+              fontSize: Lettering.small,
+              color: Palette.red,
+            ),
           ),
         ),
     ];
@@ -358,27 +361,27 @@ class _Gutter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 41,
-      padding: const EdgeInsets.only(top: 16, right: 1),
-      child: Column(
-        children: <Widget>[
-          withTooltip(
-            'Click: shown or hidden · Right-click: another colour',
-            GestureDetector(
-              onTap: onDot,
-              onSecondaryTap: onColor,
-              child: Container(
-                width: 18,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: hidden ? null : color,
-                  border: Border.all(color: color, width: 2.5),
-                ),
+    return SizedBox(
+      width: 40,
+      height: _line,
+      child: withTooltip(
+        'Click: shown or hidden · Right-click: another colour',
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onDot,
+          onSecondaryTap: onColor,
+          child: Center(
+            child: Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: hidden ? null : color,
+                border: Border.all(color: color, width: 2),
+                borderRadius: Corners.mark,
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -429,21 +432,21 @@ class _NewRow extends StatelessWidget {
     return InkWell(
       onTap: onPressed,
       child: Container(
-        height: 44,
+        height: _line + 1,
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: tones.line)),
         ),
-        padding: const EdgeInsets.only(left: 15, right: 12),
+        padding: const EdgeInsets.only(right: 12),
         child: Row(
           children: <Widget>[
-            Mark(MarkShape.add, color: tones.muted),
-            const SizedBox(width: 18),
+            SizedBox(
+              width: 40,
+              child: Center(child: Mark(MarkShape.add, color: tones.muted)),
+            ),
+            const SizedBox(width: 8),
             Text('New formula', style: TextStyle(color: tones.muted)),
             const Spacer(),
-            Text(
-              'Enter',
-              style: TextStyle(fontSize: Lettering.small, color: tones.muted),
-            ),
+            const KeyHint('Enter'),
           ],
         ),
       ),

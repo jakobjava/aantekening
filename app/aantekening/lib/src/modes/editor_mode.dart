@@ -6,22 +6,22 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../look/chalk.dart';
+import '../look/palette.dart';
 
-/// What the keys do just now, and the colour each is named in: normal in
-/// the text's, insert green, select yellow, draw pink.
+/// What the keys do just now, and the colour each is named in: normal green,
+/// insert blue, select yellow, draw pink.
 enum EditorMode {
   /// Moving about the page and from page to page, every letter a command.
-  normal('Normal', Chalk.bright, PaperChalk.ink),
+  normal('Normal', Palette.green, PaperPalette.green),
 
   /// Typing in a text box: the keys type.
-  insert('Insert', Chalk.green, PaperChalk.green),
+  insert('Insert', Palette.blue, PaperPalette.blue),
 
   /// Drawing with the pen, the highlighter, shapes or the eraser.
-  draw('Draw', Chalk.pink, PaperChalk.pink),
+  draw('Draw', Palette.pink, PaperPalette.pink),
 
   /// Picking out what is on the page, by lasso or by the keys.
-  select('Select', Chalk.yellow, PaperChalk.yellow);
+  select('Select', Palette.yellow, PaperPalette.yellow);
 
   const EditorMode(this.label, this.colour, this.paperColour);
 

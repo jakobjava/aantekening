@@ -6,9 +6,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'chalk.dart';
+import 'buttons.dart';
 import 'motion.dart';
-import 'panel.dart';
+import 'palette.dart';
+import 'panel_dialog.dart';
 import 'tones.dart';
 
 /// Shows the colour picker, [title]d, returning the chosen colour as opaque
@@ -73,54 +74,82 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
-    Widget chip(Color color, String label) => Tooltip(
-      message: label,
-      child: Container(
-        width: 36,
-        height: 34,
-        decoration: BoxDecoration(
-          color: color,
-          border: Border.all(color: tones.line),
-          borderRadius: BorderRadius.zero,
-        ),
-      ),
-    );
     return PanelDialog(
-      title: Text(widget.title),
-      content: SizedBox(
-        width: 280,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            _SaturationValueSquare(hsv: _hsv, onChanged: _set),
-            const SizedBox(height: 12),
-            _HueStrip(hsv: _hsv, onChanged: _set),
-            const SizedBox(height: 14),
-            Row(
-              children: <Widget>[
-                chip(Color(widget.initial), 'Before'),
-                chip(_hsv.toColor(), 'Now'),
-                const SizedBox(width: 16),
-                Expanded(
+      title: widget.title,
+      width: PanelDialog.minWidth,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _SaturationValueSquare(hsv: _hsv, onChanged: _set),
+          const SizedBox(height: 14),
+          _HueStrip(hsv: _hsv, onChanged: _set),
+          const SizedBox(height: 14),
+          Row(
+            children: <Widget>[
+              // What it was and what it is, side by side to compare.
+              Expanded(
+                child: Container(
+                  height: Sizes.button,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: const BoxDecoration(borderRadius: Corners.row),
+                  foregroundDecoration: BoxDecoration(
+                    border: Border.all(color: tones.frame),
+                    borderRadius: Corners.row,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (final (colour, label) in <(Color, String)>[
+                        (Color(widget.initial), 'Before'),
+                        (_hsv.toColor(), 'Now'),
+                      ])
+                        Expanded(
+                          child: withTooltip(label, ColoredBox(color: colour)),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 116,
+                child: Semantics(
+                  label: 'The colour, as six figures',
                   child: TextField(
                     controller: _hex,
-                    decoration: const InputDecoration(
-                      prefixText: '#',
-                      labelText: 'Hex',
+                    decoration: InputDecoration(
+                      // Always there, not only while it is typed in.
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.only(left: 12, right: 2),
+                        child: Text(
+                          '#',
+                          style: TextStyle(
+                            fontFamily: Lettering.mono,
+                            fontSize: Lettering.code,
+                            color: tones.muted,
+                          ),
+                        ),
+                      ),
+                      prefixIconConstraints: const BoxConstraints(),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 4),
                     ),
                     inputFormatters: <TextInputFormatter>[
                       FilteringTextInputFormatter.allow(RegExp('[0-9a-fA-F#]')),
                       LengthLimitingTextInputFormatter(7),
                     ],
-                    style: const TextStyle(fontFamily: Lettering.mono),
+                    style: const TextStyle(
+                      fontFamily: Lettering.mono,
+                      fontSize: Lettering.code,
+                    ),
                     onChanged: _onHexChanged,
                     onSubmitted: (_) => Navigator.of(context).pop(_argb),
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
       actions: <Widget>[
         TextButton(
@@ -169,9 +198,10 @@ class _SaturationValuePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
+    final shape = Corners.row.toRRect(rect);
     canvas
-      ..drawRect(
-        rect,
+      ..drawRRect(
+        shape,
         Paint()
           ..shader = LinearGradient(
             colors: <Color>[
@@ -180,8 +210,8 @@ class _SaturationValuePainter extends CustomPainter {
             ],
           ).createShader(rect),
       )
-      ..drawRect(
-        rect,
+      ..drawRRect(
+        shape,
         Paint()
           ..shader = const LinearGradient(
             begin: Alignment.topCenter,
@@ -189,15 +219,11 @@ class _SaturationValuePainter extends CustomPainter {
             colors: <Color>[Color(0x00000000), Color(0xFF000000)],
           ).createShader(rect),
       );
-    final knob = Rect.fromCenter(
-      center: Offset(
-        hsv.saturation * size.width,
-        (1 - hsv.value) * size.height,
-      ),
-      width: 12,
-      height: 12,
+    _drawKnob(
+      canvas,
+      Offset(hsv.saturation * size.width, (1 - hsv.value) * size.height),
+      hsv.toColor(),
     );
-    _drawKnob(canvas, knob);
   }
 
   @override
@@ -214,7 +240,7 @@ class _HueStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final size = Size(constraints.maxWidth, 16);
+      final size = Size(constraints.maxWidth, 14);
       void pick(Offset local) => onChanged(
         hsv.withHue((local.dx / size.width).clamp(0.0, 1.0) * 359.9),
       );
@@ -235,8 +261,8 @@ class _HuePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect,
+    canvas.drawRRect(
+      Corners.row.toRRect(rect),
       Paint()
         ..shader = LinearGradient(
           colors: <Color>[
@@ -250,27 +276,20 @@ class _HuePainter extends CustomPainter {
           ],
         ).createShader(rect),
     );
-    final x = hue / 360 * size.width;
-    _drawKnob(canvas, Rect.fromLTRB(x - 3, -2, x + 3, size.height + 2));
+    _drawKnob(
+      canvas,
+      Offset(hue / 360 * size.width, size.height / 2),
+      HSVColor.fromAHSV(1, math.min(hue, 359.9), 1, 1).toColor(),
+    );
   }
 
   @override
   bool shouldRepaint(_HuePainter old) => old.hue != hue;
 }
 
-/// A square outline, white inside black, that shows on any colour.
-void _drawKnob(Canvas canvas, Rect rect) => canvas
-  ..drawRect(
-    rect,
-    Paint()
-      ..color = const Color(0xFF000000)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3,
-  )
-  ..drawRect(
-    rect,
-    Paint()
-      ..color = const Color(0xFFFFFFFF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5,
-  );
+/// The knob at [centre]: the colour it is on, in a white ring with a dark one
+/// round it, which shows on any colour.
+void _drawKnob(Canvas canvas, Offset centre, Color colour) => canvas
+  ..drawCircle(centre, 9, Paint()..color = const Color(0x66000000))
+  ..drawCircle(centre, 8, Paint()..color = const Color(0xFFFFFFFF))
+  ..drawCircle(centre, 6, Paint()..color = colour);

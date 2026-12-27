@@ -1,5 +1,5 @@
 /// How the interface looks, as chosen in the settings: its size, the one
-/// thing about the chalk look there is to choose (ADR 61) — remembered
+/// thing about the look there is to choose (ADR 68) — remembered
 /// between sessions.
 library;
 

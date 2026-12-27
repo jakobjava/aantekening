@@ -7,10 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/motion.dart';
-import '../look/tones.dart';
+import '../look/palette.dart';
 import '../spelling/dictionaries.dart';
 import '../spelling/spelling.dart';
 import 'settings_view.dart';
@@ -27,7 +26,6 @@ class SpellingSettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tones = context.tones;
     final settings = ref.watch(spellingProvider);
     final spelling = ref.read(spellingProvider.notifier);
     final reading = ref.watch(installedDictionariesProvider);
@@ -85,17 +83,13 @@ class SpellingSettingsPage extends ConsumerWidget {
               'checked against.',
           children: <Widget>[
             if (installed.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+              SettingBlock(
                 child: Text(
                   reading.isLoading
                       ? 'Looking for dictionaries …'
                       : 'No dictionaries yet. Download one below, or add '
                             'one from files.',
-                  style: TextStyle(
-                    fontSize: Lettering.small,
-                    color: tones.muted,
-                  ),
+                  style: Lettering.aside,
                 ),
               ),
             for (final dictionary in installed)
@@ -127,36 +121,23 @@ class SpellingSettingsPage extends ConsumerWidget {
               '.aff and .dic files LibreOffice uses.',
           children: <Widget>[
             for (final dictionary in available)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        dictionary.name,
-                        style: const TextStyle(fontSize: Lettering.body),
-                      ),
-                    ),
-                    if (downloading.contains(dictionary.code))
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        child: Working('downloading'),
-                      )
-                    else
-                      SmallButton(
-                        'Download',
+              SettingRow(
+                label: dictionary.name,
+                child: downloading.contains(dictionary.code)
+                    ? const Working('downloading')
+                    : OutlinedButton(
                         onPressed: () =>
                             attempt(() => dictionaries.download(dictionary)),
+                        child: const Text('Download'),
                       ),
-                  ],
-                ),
               ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton(
-                onPressed: addFromFiles,
-                child: const Text('Add a dictionary from files …'),
+            SettingBlock(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton(
+                  onPressed: addFromFiles,
+                  child: const Text('Add a dictionary from files …'),
+                ),
               ),
             ),
           ],
@@ -166,25 +147,17 @@ class SpellingSettingsPage extends ConsumerWidget {
           description: 'Words added from a misspelling’s menu, always right.',
           children: <Widget>[
             if (settings.personalWords.isEmpty)
-              Text(
-                'None yet.',
-                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
+              const SettingBlock(
+                child: Text('None yet.', style: Lettering.aside),
               ),
             for (final word in settings.personalWords)
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      word,
-                      style: const TextStyle(fontSize: Lettering.body),
-                    ),
-                  ),
-                  SmallButton(
-                    'Remove',
-                    tooltip: 'Check this word again',
-                    onPressed: () => spelling.removeWord(word),
-                  ),
-                ],
+              SettingRow(
+                label: word,
+                child: SmallButton(
+                  'Remove',
+                  tooltip: 'Check this word again',
+                  onPressed: () => spelling.removeWord(word),
+                ),
               ),
           ],
         ),

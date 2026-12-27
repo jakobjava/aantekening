@@ -1,6 +1,7 @@
 # 67. Papirus icons beside things in lists
 
-**Status:** accepted 25 December 2026. Revises ADR 61's *words, not icons*,
+**Status:** superseded by ADR 68 a day later: an icon stays beside each thing
+in a list, drawn by the app itself. Accepted 25 December 2026. Revised ADR 61's *words, not icons*,
 for lists alone; ADR 24's own icons stay gone
 
 ## Context

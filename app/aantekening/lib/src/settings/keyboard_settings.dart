@@ -11,11 +11,11 @@ import '../commands/editor_keys.dart';
 import '../commands/fuzzy.dart';
 import '../commands/key_chord.dart';
 import '../commands/shortcuts.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/fields.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 import '../look/tones.dart';
 import 'settings_view.dart';
 
@@ -50,36 +50,30 @@ class _KeyboardSettingsState extends ConsumerState<KeyboardSettings> {
   Widget build(BuildContext context) {
     final bindings = ref.watch(shortcutsProvider);
     final controller = ref.read(shortcutsProvider.notifier);
-    final tones = context.tones;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
-          'A shortcut with Ctrl, Alt or Meta works wherever the keyboard is. '
-          'On the page, the letters are the keys of the mode it is in — ? '
-          'shows them — and Space opens the menu of everything else. '
-          'Ctrl+Shift+P finds any command by name.',
-          style: TextStyle(
-            fontSize: Lettering.small,
-            height: Lettering.smallHeight,
-            color: tones.muted,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Heading(
-          'Find a shortcut',
-          trailing: SmallButton(
+        SettingsSection(
+          title: 'Shortcuts',
+          description:
+              'A shortcut with Ctrl, Alt or Meta works wherever the keyboard '
+              'is. On the page, the letters are the keys of the mode it is '
+              'in — ? shows them — and Space opens the menu of everything '
+              'else. Ctrl+Shift+P finds any command by name.',
+          action: SmallButton(
             'Reset all',
             onPressed: bindings.allDefault ? null : controller.resetAll,
           ),
+          children: <Widget>[
+            // By what it does, or by its keys.
+            SettingBlock(
+              child: TypeLine(
+                label: 'Find a shortcut by what it does or its keys',
+                onChanged: (text) => setState(() => _filter = text.trim()),
+              ),
+            ),
+          ],
         ),
-        // By what it does, or by its keys.
-        TypeLine(
-          label: 'Find a shortcut by what it does or its keys',
-          onChanged: (text) => setState(() => _filter = text.trim()),
-        ),
-        const SizedBox(height: 20),
         for (final group in CommandGroup.values)
           if (<AppCommand>[
                 for (final command in AppCommand.values)
@@ -151,11 +145,8 @@ class _CommandRow extends StatelessWidget {
     description: command.description,
     keys: keys.isEmpty ? '—' : keys,
     trailing: <Widget>[
+      if (changed) SmallButton('Reset', onPressed: onReset),
       SmallButton('Change', onPressed: onChange),
-      SizedBox(
-        width: 52,
-        child: changed ? SmallButton('Reset', onPressed: onReset) : null,
-      ),
     ],
   );
 }
@@ -174,73 +165,22 @@ class _Line extends StatelessWidget {
   final String keys;
   final List<Widget> trailing;
 
-  /// How wide a line is at least for its keys to go beside what they do;
-  /// narrower, they go beneath it.
-  static const double _sideBySide = 620;
-
   @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    final what = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => SettingRow(
+    label: label,
+    description: description,
+    child: Wrap(
+      spacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      alignment: WrapAlignment.end,
       children: <Widget>[
-        Text(label, style: const TextStyle(fontSize: Lettering.body)),
-        if (description case final description?)
-          Text(
-            description,
-            style: TextStyle(fontSize: Lettering.small, color: tones.muted),
-          ),
+        Text(keys, style: Lettering.label(color: Palette.text)),
+        // Before what can be done to them, a little more room.
+        if (trailing.isNotEmpty) const SizedBox(width: 4),
+        ...trailing,
       ],
-    );
-    Text keysText({required TextAlign align}) => Text(
-      keys,
-      textAlign: align,
-      style: TextStyle(
-        fontSize: Lettering.small,
-        fontFeatures: Lettering.lining,
-        color: tones.text,
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Wider with larger words, as they need more room beside each
-          // other.
-          final sideBySide = MediaQuery.textScalerOf(context)
-              .scale(_sideBySide);
-          if (constraints.maxWidth < sideBySide) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                what,
-                const SizedBox(height: 2),
-                // Its keys, and what can be done to them after, on as many
-                // lines as they take.
-                Wrap(
-                  spacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    keysText(align: TextAlign.left),
-                    ...trailing,
-                  ],
-                ),
-              ],
-            );
-          }
-          return Row(
-            children: <Widget>[
-              Expanded(child: what),
-              const SizedBox(width: 12),
-              Flexible(child: keysText(align: TextAlign.right)),
-              if (trailing.isNotEmpty) const SizedBox(width: 10),
-              ...trailing,
-            ],
-          );
-        },
-      ),
-    );
-  }
+    ),
+  );
 }
 
 /// A shortcut pressed in [_CaptureDialog], or none, to take its shortcut
@@ -304,42 +244,37 @@ class _CaptureDialogState extends ConsumerState<_CaptureDialog> {
       autofocus: true,
       onKeyEvent: _onKey,
       child: PanelDialog(
-        title: Text('Shortcut for “${widget.command.label}”'),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Container(
-                height: 56,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: tones.lift,
-                  border: Border.all(color: tones.strongLine),
-                ),
-                child: Text(
-                  chord?.label ?? '…',
-                  style: const TextStyle(
-                    fontSize: Lettering.line,
-                    fontFeatures: Lettering.lining,
-                  ),
+        title: 'Shortcut',
+        about: widget.command.label,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(
+              height: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: tones.control,
+                border: Border.all(color: tones.frame),
+                borderRadius: Corners.row,
+              ),
+              child: Text(
+                chord?.label ?? '…',
+                style: const TextStyle(
+                  fontSize: Lettering.line,
+                  height: Lettering.lineHeight,
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                note,
-                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 10),
+            Text(note, style: Lettering.aside),
+          ],
+        ),
+        aside: TextButton(
+          onPressed: () => Navigator.of(context).pop<_Captured>((chord: null)),
+          child: const Text('No shortcut'),
         ),
         actions: <Widget>[
-          TextButton(
-            onPressed: () =>
-                Navigator.of(context).pop<_Captured>((chord: null)),
-            child: const Text('No shortcut'),
-          ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Cancel'),

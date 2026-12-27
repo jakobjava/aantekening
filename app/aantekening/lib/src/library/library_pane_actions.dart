@@ -68,7 +68,7 @@ extension _Actions on _LibraryPaneState {
       final sure = await showAppDialog<bool>(
         context: context,
         builder: (context) => PanelDialog(
-          title: Text('Take #$tag off every page?'),
+          title: 'Take #$tag off every page?',
           content: Text('${have}The pages stay as they are, without the tag.'),
           actions: <Widget>[
             TextButton(
@@ -204,7 +204,7 @@ extension _Actions on _LibraryPaneState {
     final go = await showAppDialog<bool>(
       context: context,
       builder: (context) => PanelDialog(
-        title: Text('${state.agent.label} is still at work'),
+        title: '${state.agent.label} is still at work',
         content: const Text(
           'Opening another chat stops it, and what it has not finished is '
           'lost. Its chat is kept.',

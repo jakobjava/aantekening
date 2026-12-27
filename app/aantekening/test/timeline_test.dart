@@ -7,6 +7,7 @@ import 'package:aantekening/src/library/library_pane.dart';
 import 'package:aantekening/src/library/library_view.dart';
 import 'package:aantekening/src/look/controls.dart';
 import 'package:aantekening/src/look/panel.dart';
+import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
@@ -112,7 +113,7 @@ void main() {
             storeProvider.overrideWith((ref) async => store),
             preferencesProvider.overrideWith((ref) async => preferences),
           ],
-          child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
+          child: MaterialApp(theme: AppTheme.desk(), home: const HomeShell()),
         ),
       );
       await tester.pumpAndSettle();
@@ -208,7 +209,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(GraphPanel), findsNothing);
       expect(find.byType(RecentList), findsOneWidget, reason: 'beside it');
-      expect(find.widgetWithText(SmallCaps, 'Contents'), findsOneWidget);
+      expect(find.widgetWithText(HeadingWords, 'Contents'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
@@ -251,7 +252,7 @@ void main() {
         'Optik',
       ]);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+      await tester.tap(find.byTooltip('Close  (Esc)'));
       await tester.pumpAndSettle();
       // Made, and edited since: two lines of it.
       expect(inTimeline(find.text('#lab  #Optik')), findsNWidgets(2));
@@ -285,15 +286,15 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(inTitle('#exam'), findsOneWidget, reason: 'behind the dialog');
-      await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+      await tester.tap(find.byTooltip('Close  (Esc)'));
       await tester.pumpAndSettle();
       expect(inTitle('#exam'), findsOneWidget);
 
-      // Typed and left with Done, not Enter, it is added all the same.
+      // Typed and left by the cross, not Enter, it is added all the same.
       await tester.tap(inTitle('+'));
       await tester.pumpAndSettle();
       await tester.enterText(field, 'lab');
-      await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+      await tester.tap(find.byTooltip('Close  (Esc)'));
       await tester.pumpAndSettle();
       expect(inTitle('#exam  #lab'), findsOneWidget);
 
@@ -317,8 +318,8 @@ void main() {
       );
     });
 
-    testWidgets('the tags dialog stays the same size as tags are added and '
-        'taken away', (tester) async {
+    testWidgets('the tags dialog stays where it is as tags are added and '
+        'taken away, growing down with them', (tester) async {
       await open(tester);
       await tester.tap(
         find.descendant(
@@ -332,13 +333,22 @@ void main() {
         of: dialog,
         matching: find.byType(TextField),
       );
-      final opened = tester.getRect(dialog);
+      final panel = find.descendant(of: dialog, matching: find.byType(Panel));
+      final opened = tester.getRect(panel);
+      final typed = tester.getRect(field);
+
+      void still(String when) {
+        expect(tester.getRect(field), typed, reason: when);
+        final now = tester.getRect(panel);
+        expect(now.topLeft, opened.topLeft, reason: when);
+        expect(now.width, opened.width, reason: when);
+      }
 
       Future<void> add(String tag) async {
         await tester.enterText(field, tag);
         await tester.testTextInput.receiveAction(TextInputAction.done);
         await tester.pumpAndSettle();
-        expect(tester.getRect(dialog), opened, reason: 'after adding $tag');
+        still('after adding $tag');
       }
 
       Future<void> remove(String tag) async {
@@ -346,7 +356,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Take “$tag” away'));
         await tester.pumpAndSettle();
-        expect(tester.getRect(dialog), opened, reason: 'after taking $tag');
+        still('after taking $tag');
       }
 
       await add('exam');
@@ -360,6 +370,7 @@ void main() {
         await remove('a tag of a few words $i');
       }
       expect(find.text('No tags yet'), findsOneWidget);
+      expect(tester.getRect(panel), opened, reason: 'as it opened');
     });
 
     testWidgets('tags go on the date’s line, which stays one line however '
@@ -386,7 +397,7 @@ void main() {
             .join(','),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+      await tester.tap(find.byTooltip('Close  (Esc)'));
       await tester.pumpAndSettle();
       // Each before a comma is a tag, and the last, still typed as the
       // dialog closes, too.

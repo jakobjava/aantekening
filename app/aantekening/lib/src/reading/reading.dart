@@ -2,12 +2,13 @@
 /// where in them the person is.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../library/library_pane.dart' show unfoldedSectionsProvider;
+import '../library/library_pane.dart' show unfoldTo;
 import '../preferences.dart';
 import '../shell/library_actions.dart';
 import '../shell/tabs.dart';
@@ -181,10 +182,7 @@ class ReadingActions extends LibraryActions {
 
   @override
   void openSection(String notebookId, String sectionId) {
-    final unfolded = _reading.read(unfoldedSectionsProvider);
-    if (!unfolded.contains(sectionId)) {
-      _reading.read(unfoldedSectionsProvider.notifier).toggle(sectionId);
-    }
+    unawaited(unfoldTo(_reading.read, notebookId, sectionId));
     _places.go(ReadingNotebook(notebookId));
   }
 

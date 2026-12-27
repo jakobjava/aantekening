@@ -5,7 +5,7 @@ import 'package:aantekening/src/library/library_contents.dart';
 import 'package:aantekening/src/library/library_pane.dart';
 import 'package:aantekening/src/library/library_rows.dart';
 import 'package:aantekening/src/library/library_view.dart';
-import 'package:aantekening/src/look/panel.dart';
+import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
@@ -101,7 +101,7 @@ void main() {
       for (final row in rows) row.title,
     ];
 
-    test('number the sections, and show what an unfolded one holds', () {
+    test('show what an unfolded section holds', () {
       final rows = notebookRows(
         _contents(),
         unfolded: <String>{'Lectures'},
@@ -110,25 +110,75 @@ void main() {
       expect(titles(rows), <String>[
         'Linear algebra',
         'Lectures',
-        'Pages',
         'Lecture 1',
         'Lecture 2',
-        'chats that worked here',
         'Checking sheet 8',
         'Exercises',
-        'chats about the whole notebook',
+        'Chats about the whole notebook',
         'Which topics come up',
       ]);
       final lectures = rows[1];
-      expect(lectures.numeral, 'i');
-      expect(lectures.detail, '2 pages · 0 files · 1 chat');
+      expect(lectures.detail, '2');
       expect(lectures.unfolded, isTrue);
-      expect(rows[7].numeral, 'ii');
-      expect(rows[7].unfolded, isFalse);
-      expect(rows[6].mark, 'read 1 · changed 1');
-      expect(rows[9].mark, 'asked about it');
-      expect(rows[2].selectable, isFalse, reason: 'a head');
-      expect(rows[3].detail, 'today');
+      expect(rows[5].unfolded, isFalse);
+      expect(rows[4].mark, 'read 1 · changed 1');
+      expect(rows[7].mark, 'asked about it');
+      expect(rows[6].selectable, isFalse, reason: 'a head');
+      expect(rows[2].detail, 'today');
+      expect(
+        rows[2].depth,
+        lectures.depth + 1,
+        reason: 'it lies in its section',
+      );
+    });
+
+    test('count with what lies in the sections in one, and nothing there is '
+        'none of', () {
+      SectionContents holding(String title, int depth, List<String> pages) =>
+          SectionContents(
+            section: _section(title),
+            depth: depth,
+            pages: <({PageRef page, int depth})>[
+              for (final page in pages) (page: _page(page, title), depth: 0),
+            ],
+            files: const <FileRef>[],
+            chats: const <ChatWork>[],
+          );
+      final contents = NotebookContents(
+        notebook: _contents().notebook,
+        sections: <SectionContents>[
+          holding('Waves', 0, <String>['Travelling waves']),
+          holding('Standing waves', 1, <String>['Strings', 'Harmonics']),
+          holding('Forces', 0, <String>['Friction']),
+          holding('Energy', 0, <String>[]),
+        ],
+        wholeNotebookChats: const <ChatWork>[],
+      );
+      final rows = notebookRows(
+        contents,
+        unfolded: <String>{'Waves'},
+        now: _now,
+      );
+      expect(
+        <String, String>{
+          for (final row in rows)
+            if (row.kind == LibraryRowKind.section) row.title: row.detail,
+        },
+        <String, String>{
+          'Waves': '3',
+          'Standing waves': '2',
+          'Forces': '1',
+          'Energy': '',
+        },
+      );
+      expect(contents.counts.words, '4 pages');
+      expect(const Counts(files: 1, chats: 2).words, '1 file, 2 chats');
+      // A section in a section is set in under it, like its pages.
+      final depths = <String, int>{
+        for (final row in rows) row.title: row.depth,
+      };
+      expect(depths['Standing waves'], depths['Waves']! + 1);
+      expect(depths['Travelling waves'], depths['Waves']! + 1);
     });
 
     test('show the chats of a page beneath it, if asked', () {
@@ -145,6 +195,46 @@ void main() {
       expect(rows[at + 1].depth, rows[at].depth + 1);
     });
 
+    test('fold a section with the sections in it, which has a chevron even '
+        'with nothing else in it', () {
+      SectionContents holding(String title, int depth, List<String> pages) =>
+          SectionContents(
+            section: _section(title),
+            depth: depth,
+            pages: <({PageRef page, int depth})>[
+              for (final page in pages) (page: _page(page, title), depth: 0),
+            ],
+            files: const <FileRef>[],
+            chats: const <ChatWork>[],
+          );
+      final contents = NotebookContents(
+        notebook: _contents().notebook,
+        sections: <SectionContents>[
+          holding('Sky', 0, <String>[]),
+          holding('Sun', 1, <String>['Fusion']),
+          holding('Spots', 2, <String>['Cycle']),
+          holding('Moon', 0, <String>['Tides']),
+          holding('Empty', 0, <String>[]),
+        ],
+        wholeNotebookChats: const <ChatWork>[],
+      );
+      List<LibraryRow> rows(Set<String> unfolded) =>
+          notebookRows(contents, unfolded: unfolded, now: _now).sublist(1);
+
+      final folded = rows(<String>{'Sun'});
+      expect(titles(folded), <String>['Sky', 'Moon', 'Empty']);
+      expect(folded.first.unfolded, isFalse);
+      expect(folded.last.unfolded, isNull, reason: 'nothing in it');
+      expect(titles(rows(<String>{'Sky', 'Sun'})), <String>[
+        'Sky',
+        'Sun',
+        'Fusion',
+        'Spots',
+        'Moon',
+        'Empty',
+      ]);
+    });
+
     test('narrowed by words, keep what has them, its sections unfolded', () {
       final rows = notebookRows(
         _contents(),
@@ -155,10 +245,8 @@ void main() {
       expect(titles(rows), <String>[
         'Linear algebra',
         'Lectures',
-        'chats that worked here',
         'Checking sheet 8',
         'Exercises',
-        'Pages',
         'Sheet 8',
       ]);
     });
@@ -186,7 +274,7 @@ void main() {
       expect(shortDay(DateTime(2025, 11, 26), now: _now), '26 Nov 2025');
     });
 
-    test('list all the notebooks, numbered as parts of a book', () {
+    test('list all the notebooks, and what they hold', () {
       final rows = shelfRows(
         ShelfContents(
           notebooks: <NotebookSummary>[
@@ -198,7 +286,7 @@ void main() {
                 createdAt: 0,
                 updatedAt: 0,
               ),
-              counts: countsOf(3, 1, 2),
+              counts: const Counts(pages: 3, files: 1, chats: 2),
             ),
           ],
           looseChats: <ChatRef>[_chat('A question of nothing', ChatNotes.none)],
@@ -207,11 +295,10 @@ void main() {
       );
       expect(titles(rows), <String>[
         'Physics',
-        'chats with no notebook',
+        'Chats with no notebook',
         'A question of nothing',
       ]);
-      expect(rows.first.numeral, 'I');
-      expect(rows.first.detail, '3 pages · 1 file · 2 chats');
+      expect(rows.first.detail, '3 pages, 1 file, 2 chats');
     });
   });
 
@@ -297,7 +384,7 @@ void main() {
             storeProvider.overrideWith((ref) async => store),
             preferencesProvider.overrideWith((ref) async => preferences),
           ],
-          child: MaterialApp(theme: AppTheme.chalk(), home: const HomeShell()),
+          child: MaterialApp(theme: AppTheme.desk(), home: const HomeShell()),
         ),
       );
       await tester.pumpAndSettle();
@@ -351,10 +438,8 @@ void main() {
       expect(contents(tester), <String>[
         'Natuurkunde',
         'Golven',
-        'Pages',
         'Staande golven',
         'Lopende golven',
-        'chats that worked here',
         'Waarom staan ze stil?',
         'Optica',
       ]);
@@ -430,12 +515,7 @@ void main() {
         'lenzen',
       );
       await tester.pumpAndSettle();
-      expect(contents(tester), <String>[
-        'Natuurkunde',
-        'Optica',
-        'Pages',
-        'Lenzen',
-      ]);
+      expect(contents(tester), <String>['Natuurkunde', 'Optica', 'Lenzen']);
     });
 
     testWidgets('Esc gives the tab its page back', (tester) async {

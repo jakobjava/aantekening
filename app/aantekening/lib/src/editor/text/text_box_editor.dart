@@ -17,7 +17,7 @@ import 'package:flutter/services.dart';
 
 import '../../command_menu.dart';
 import '../../commands/editor_keys.dart';
-import '../../look/chalk.dart';
+import '../../look/palette.dart';
 import '../../look/tones.dart';
 import '../../spelling/proofreader.dart';
 import '../note_clipboard.dart';
@@ -866,7 +866,7 @@ class TextBoxEditorState extends State<TextBoxEditor>
       formulaOutline: tones.paperOutline,
       composingColor: RichTextStyles.ink,
       matchColor: tones.paperMatch,
-      misspellingColor: PaperChalk.red,
+      misspellingColor: PaperPalette.red,
     );
 
     final ordinals = ListNumbering.ordinals(_blocks);

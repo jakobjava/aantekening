@@ -15,10 +15,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../chat/chat_pane.dart';
 import '../chat/kept_chats.dart';
 import '../files/notes_location.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/motion.dart';
+import '../look/palette.dart';
 import '../look/tones.dart';
+import '../look/turning.dart';
 import '../providers.dart';
 import '../shell/tabs.dart';
 import 'find_notes.dart';
@@ -36,7 +37,10 @@ class ReadingShell extends ConsumerStatefulWidget {
 }
 
 class _ReadingShellState extends ConsumerState<ReadingShell> {
-  final GlobalKey<PageReaderState> _reader = GlobalKey<PageReaderState>();
+  /// The page showing; another each time one is turned to, as the one left is
+  /// there still while it goes.
+  GlobalKey<PageReaderState> _reader = GlobalKey<PageReaderState>();
+  ReadingPlace? _last;
   late final AppLifecycleListener _lifecycle;
 
   /// Whether the bar shows over a page: it goes as the page is scrolled
@@ -177,45 +181,78 @@ class _ReadingShellState extends ConsumerState<ReadingShell> {
     );
   }
 
-  /// The bar, and over it what is said.
-  Widget _bar(ReadingPlace place) => Column(
+  /// The bar, and over it what is said; over a page the bar slides off the
+  /// foot and back.
+  Widget _bar(ReadingPlace place, {bool shown = true}) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
       _Said(_said),
-      _Bar(
-        place: place,
-        onContents: place is ReadingPage ? () => unawaited(_contents()) : null,
+      ClipRect(
+        child: AnimatedAlign(
+          duration: moving(context, Motion.arrive),
+          curve: Motion.ease,
+          alignment: Alignment.topCenter,
+          heightFactor: shown ? 1 : 0,
+          child: IgnorePointer(
+            ignoring: !shown,
+            child: ExcludeSemantics(
+              excluding: !shown,
+              child: _Bar(
+                place: place,
+                onContents: place is ReadingPage
+                    ? () => unawaited(_contents())
+                    : null,
+              ),
+            ),
+          ),
+        ),
       ),
     ],
   );
 
+  /// How deep [place] lies: what the bar leads to, a notebook, what is read.
+  static int _depth(ReadingPlace place) => switch (place) {
+    ReadingShelf() || ReadingRecent() || ReadingSearch() => 0,
+    ReadingNotebook() => 1,
+    ReadingPage() || ReadingChat() => 2,
+  };
+
   /// [place], filling the screen.
   Widget _one(ReadingPlace place) {
-    if (place is ReadingPage) {
-      return Stack(
-        children: <Widget>[
-          Positioned.fill(
-            child: _page(
-              place,
-              underFoot: Sizes.touch,
-              onScrolled: (down) => _show(foot: !down),
-              onTappedPaper: () => _show(foot: !_foot),
+    if (place != _last) {
+      _last = place;
+      if (place is ReadingPage) _reader = GlobalKey<PageReaderState>();
+    }
+    final page = place is ReadingPage;
+    return Stack(
+      children: <Widget>[
+        Positioned.fill(
+          child: Turning(
+            place: place,
+            depth: _depth(place),
+            child: ColoredBox(
+              color: context.tones.base,
+              child: page
+                  ? _page(
+                      place,
+                      underFoot: Sizes.touch,
+                      onScrolled: (down) => _show(foot: !down),
+                      onTappedPaper: () => _show(foot: !_foot),
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.only(bottom: Sizes.touch),
+                      child: _place(place),
+                    ),
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _foot ? _bar(place) : _Said(_said),
-          ),
-        ],
-      );
-    }
-    return Column(
-      children: <Widget>[
-        Expanded(child: _place(place)),
-        _bar(place),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: _bar(place, shown: _foot || !page),
+        ),
       ],
     );
   }
@@ -231,7 +268,6 @@ class _ReadingShellState extends ConsumerState<ReadingShell> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               SizedBox(width: _firstColumn, child: _place(way)),
-              const VerticalDivider(width: 1),
               Expanded(
                 child: switch (read) {
                   null => const EmptyMessage('No page is open'),
@@ -288,17 +324,15 @@ class _Said extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: Sizes.touch),
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: context.tones.base,
-              border: Border(top: BorderSide(color: context.tones.line)),
-            ),
+            color: context.tones.raised,
             child: Semantics(liveRegion: true, child: Text(words)),
           ),
   );
 }
 
-/// The bar along the foot: the places there are, as words, the one that is
-/// open in the full colour of the text (grondwet A6).
+/// The bar along the foot: the places there are, as words that share its
+/// width, the one that is open bold, under a line that glides along
+/// (grondwet A6).
 class _Bar extends ConsumerWidget {
   const _Bar({required this.place, this.onContents});
 
@@ -314,50 +348,78 @@ class _Bar extends ConsumerWidget {
     final pageId = tab.pageId;
     final page = pageId == null ? null : ref.watch(pageProvider(pageId)).value;
     final here = place;
-    return Container(
-      constraints: const BoxConstraints(minHeight: Sizes.touch),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: Chalk.board,
-        border: Border(top: BorderSide(color: context.tones.line)),
+    final words = <(String, VoidCallback?)>[
+      (
+        'Library',
+        () => places.toLibrary(here is ReadingPage ? here.notebookId : null),
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        // Words so large that they don't fit go on beneath.
-        child: Wrap(
-          children: <Widget>[
-            _BarWord(
-              'library',
-              lit: here is ReadingShelf || here is ReadingNotebook,
-              onPressed: () => places.toLibrary(
-                here is ReadingPage ? here.notebookId : null,
-              ),
+      ('Recent', () => places.go(const ReadingRecent())),
+      ('Search', () => places.go(const ReadingSearch())),
+      if (onContents != null)
+        ('Contents', onContents)
+      else if (page != null && !page.isDeleted)
+        // Back to the page read last.
+        (
+          'Page',
+          () => places.go(
+            ReadingPage(
+              page.id,
+              notebookId: tab.notebookId,
+              sectionId: tab.sectionId,
             ),
-            _BarWord(
-              'recent',
-              lit: here is ReadingRecent,
-              onPressed: () => places.go(const ReadingRecent()),
-            ),
-            _BarWord(
-              'search',
-              lit: here is ReadingSearch,
-              onPressed: () => places.go(const ReadingSearch()),
-            ),
-            if (onContents != null)
-              _BarWord('contents', onPressed: onContents)
-            else if (page != null && !page.isDeleted)
-              // Back to the page read last.
-              _BarWord(
-                'page',
-                onPressed: () => places.go(
-                  ReadingPage(
-                    page.id,
-                    notebookId: tab.notebookId,
-                    sectionId: tab.sectionId,
+          ),
+        ),
+    ];
+    final at = switch (here) {
+      ReadingShelf() || ReadingNotebook() => 0,
+      ReadingRecent() => 1,
+      ReadingSearch() => 2,
+      ReadingPage() => 3,
+      ReadingChat() => null,
+    };
+    return ColoredBox(
+      color: context.tones.pane,
+      child: SizedBox(
+        height: Sizes.touch,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Stack(
+            children: <Widget>[
+              if (at != null && at < words.length)
+                AnimatedAlign(
+                  duration: moving(context, Motion.slide),
+                  curve: Motion.ease,
+                  alignment: Alignment(-1 + 2 * at / (words.length - 1), -1),
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / words.length,
+                    child: const Center(
+                      heightFactor: 1,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Palette.blue,
+                          borderRadius: BorderRadius.vertical(
+                            bottom: Radius.circular(2),
+                          ),
+                        ),
+                        child: SizedBox(width: 56, height: 2),
+                      ),
+                    ),
                   ),
                 ),
+              // Larger words than these would not fit beside each other.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3,
+                child: Row(
+                  children: <Widget>[
+                    for (final (index, (word, go)) in words.indexed)
+                      Expanded(
+                        child: _BarWord(word, lit: index == at, onPressed: go),
+                      ),
+                  ],
+                ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -376,23 +438,21 @@ class _BarWord extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     selected: lit,
     button: true,
-    child: InkWell(
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onPressed,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: Sizes.touch,
-          minWidth: Sizes.touch,
-        ),
+      child: SizedBox(
+        height: Sizes.touch,
         child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              word,
-              style: Lettering.heading.copyWith(
-                color: lit ? Chalk.bright : Chalk.dim,
-              ),
+          child: Text(
+            word,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: Lettering.touchSmall,
+              height: Lettering.smallHeight,
+              fontWeight: lit ? FontWeight.w700 : FontWeight.w400,
+              color: lit ? Palette.text : Palette.quiet,
             ),
           ),
         ),
@@ -417,7 +477,7 @@ class _ContentsRow extends ConsumerWidget {
     return ReadingRow(
       title: name ?? entry.title,
       detail: number == null ? '' : 'p. ${number + 1}',
-      inset: entry.level * 16,
+      inset: entry.level * Sizes.touchIndent,
       onTap: () =>
           Navigator.of(context).pop((PageReaderState page) => page.goTo(entry)),
     );

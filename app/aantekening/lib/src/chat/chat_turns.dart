@@ -191,10 +191,13 @@ class _TurnState extends ConsumerState<_Turn> {
                   horizontal: 16,
                   vertical: 10,
                 ),
-                color: tones.lift,
+                decoration: BoxDecoration(
+                  color: tones.lift,
+                  borderRadius: Corners.float,
+                ),
                 child: Text(
                   prompt.text,
-                  style: const TextStyle(fontFeatures: Lettering.oldStyle),
+                  style: const TextStyle(fontFeatures: Lettering.lining),
                 ),
               ),
             ),
@@ -345,6 +348,8 @@ class _WorkLineState extends ConsumerState<_WorkLine> {
           children: <Widget>[
             SizedBox(
               width: 18,
+              // By the middle of the first line.
+              height: Lettering.small * Lettering.smallHeight,
               child: Mark(
                 widget.open ? MarkShape.chevronDown : MarkShape.chevronRight,
                 size: 11,
@@ -418,7 +423,7 @@ class _Changed extends ConsumerWidget {
         );
 
     return Container(
-      color: tones.lift,
+      decoration: BoxDecoration(color: tones.veil, borderRadius: Corners.sheet),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -450,9 +455,9 @@ class _LinkText extends StatelessWidget {
           text,
           style: const TextStyle(
             fontSize: Lettering.body,
-            color: Chalk.teal,
+            color: Palette.blue,
             decoration: TextDecoration.underline,
-            decorationColor: Chalk.teal,
+            decorationColor: Palette.blue,
           ),
         ),
       ),
@@ -532,13 +537,16 @@ class _Given extends ConsumerWidget {
     final nodes =
         ref.watch(madeProvider(ids.join(','))).value ?? const <TreeNode>[];
     Widget chip(TreeNode node, VoidCallback onRemove) => Container(
-      color: tones.lift,
-      padding: const EdgeInsets.only(left: 10),
+      height: TabWords.height,
+      decoration: BoxDecoration(
+        color: tones.selection,
+        borderRadius: Corners.tab,
+      ),
+      padding: const EdgeInsets.only(left: 2),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text('page', style: Lettering.label()),
-          const SizedBox(width: 8),
+          const ThingIcon(Thing.page),
           // Cut short in a narrow pane, rather than past its edge.
           Flexible(
             child: ConstrainedBox(
@@ -547,14 +555,14 @@ class _Given extends ConsumerWidget {
                 displayTitle(node),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: Lettering.small, color: tones.text),
+                style: Lettering.label(color: tones.text),
               ),
             ),
           ),
-          const SizedBox(width: 4),
           MarkButton(
             MarkShape.close,
-            size: 9,
+            size: TabWords.height,
+            markSize: 9,
             tooltip: 'Ask without it',
             onPressed: onRemove,
           ),
@@ -562,9 +570,9 @@ class _Given extends ConsumerWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 8, 0),
+      padding: const EdgeInsets.fromLTRB(4, 3, 4, 0),
       child: Wrap(
-        spacing: 8,
+        spacing: 4,
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[

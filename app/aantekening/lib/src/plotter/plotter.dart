@@ -17,11 +17,12 @@ import '../commands/typing_keys.dart';
 import '../editor/text/formula_source.dart';
 import '../editor/text/math_syntax.dart';
 import '../editor/trackpad.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
+import '../look/fields.dart';
 import '../look/floating_pane.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/palette.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
@@ -514,71 +515,69 @@ class _PlotterState extends ConsumerState<Plotter> {
   /// What the plot is and what can be done with it.
   Widget _header(PlotData data) => PaneHeader(
     title: widget.onPage ? 'Editing the plot on the page' : 'Plotter',
-    trailing: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        SmallButton(
-          _reference ? 'Hide notation' : 'Notation',
+    onClose: widget.onPage ? null : () => Navigator.of(context).pop(),
+    trailing: <Widget>[
+      SmallButton(
+        _reference ? 'Hide notation' : 'Notation',
+        tooltip:
+            'What can be typed: derivatives, integrals, '
+            'sums, pieces, regions',
+        onPressed: () => setState(() => _reference = !_reference),
+      ),
+      SmallButton(
+        'Clear all',
+        tooltip: 'Every formula taken away',
+        onPressed: () {
+          _ids.clear();
+          for (final node in _focus.values) {
+            node.dispose();
+          }
+          _focus.clear();
+          _view.letGo();
+          _plot.clear();
+          _focusRow(0);
+        },
+      ),
+      if (widget.onInsert case final insert?) ...<Widget>[
+        const SizedBox(width: 8),
+        PillButton(
+          'Put on page',
+          lit: true,
           tooltip:
-              'What can be typed: derivatives, integrals, '
-              'sums, pieces, regions',
-          onPressed: () => setState(() => _reference = !_reference),
+              'Drawn from its formulas, opened here '
+              'again with a double click',
+          onPressed: () => unawaited(_insert(insert, data, asPicture: false)),
         ),
-        SmallButton(
-          'Clear all',
-          tooltip: 'Every formula taken away',
+        const SizedBox(width: 6),
+        PillButton(
+          'As picture',
+          tooltip: 'A picture of it as it is shown',
+          onPressed: () => unawaited(_insert(insert, data, asPicture: true)),
+        ),
+      ],
+      if (widget.onAddNew case final addNew?) ...<Widget>[
+        const SizedBox(width: 8),
+        PillButton(
+          'Add as new plot',
+          tooltip:
+              'Put this on the page as another plot, and '
+              'leave the one opened as it was',
           onPressed: () {
-            _ids.clear();
-            for (final node in _focus.values) {
-              node.dispose();
-            }
-            _focus.clear();
-            _view.letGo();
-            _plot.clear();
-            _focusRow(0);
+            final navigator = Navigator.of(context);
+            addNew(ref.read(plotterProvider));
+            navigator.pop();
           },
         ),
-        if (widget.onInsert case final insert?) ...<Widget>[
-          const SizedBox(width: 8),
-          PillButton(
-            'Put on page',
-            lit: true,
-            tooltip:
-                'Drawn from its formulas, opened here '
-                'again with a double click',
-            onPressed: () => unawaited(_insert(insert, data, asPicture: false)),
-          ),
-          const SizedBox(width: 6),
-          PillButton(
-            'As picture',
-            tooltip: 'A picture of it as it is shown',
-            onPressed: () => unawaited(_insert(insert, data, asPicture: true)),
-          ),
-        ],
-        if (widget.onAddNew case final addNew?) ...<Widget>[
-          const SizedBox(width: 8),
-          PillButton(
-            'Add as new plot',
-            tooltip:
-                'Put this on the page as another plot, and '
-                'leave the one opened as it was',
-            onPressed: () {
-              final navigator = Navigator.of(context);
-              addNew(ref.read(plotterProvider));
-              navigator.pop();
-            },
-          ),
-        ],
-        if (widget.onPage) ...<Widget>[
-          const SizedBox(width: 6),
-          PillButton(
-            'Done',
-            lit: true,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
       ],
-    ),
+      if (widget.onPage) ...<Widget>[
+        const SizedBox(width: 6),
+        PillButton(
+          'Done',
+          lit: true,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    ],
   );
 
   /// The formulas, one beneath another, and what they lack.

@@ -2,14 +2,13 @@
 
 ## Finding your way
 
-The window is the page, and a bar along its foot, the whole width of the
-window: the **status line**. It names the mode the keys are in, in small
-capitals of its colour, and the tabs, numbered i, ii, iii as the desktop
-numbers its workspaces, the one showing with a line under it, the others
-dim; then the pen in hand, a save under way and the zoom. The desktop lists
-the window by what is open in it, *Golven – aantekening*, and marks it when
-an agent has finished, or asks something, while you are elsewhere. Nothing else is shown until
-it is asked for.
+The window is the page, and a bar along its top, the whole width of the
+window: the **status line**. It names the mode the keys are in, in its colour,
+and the tabs, the one showing on a band, **Alt** and a digit going to the
+first, the second and so on, and a cross to close one with while the pointer
+is on it; then the pen in hand, a save under way and the zoom. The desktop lists the window by what is open in it, *Golven –
+aantekening*, and marks it when an agent has finished, or asks something,
+while you are elsewhere. Nothing else is shown until it is asked for.
 
 **Space** — Ctrl+Space while typing, or a right-click — opens the **menu**
 in the middle of the window, always in the same place: everything that can be done, each a key or two
@@ -75,7 +74,8 @@ section, in three columns, as a file manager has them. It opens on the page
 open; j and k (or the arrows) move up and down a column, h and l go between
 columns, gg and G to the first and the last, z folds away the subsections or
 subpages beneath a row or unfolds them, and Enter opens a page — or goes into
-a notebook or a section. t opens the page in a new tab, v in the split
+a notebook or a section. A click on a section shows its subsections, and
+another folds them away. t opens the page in a new tab, v in the split
 beside the page showing and s beneath it, as the library's do. In a column, n makes a
 new notebook, section or page, N a subsection or a subpage, r renames, dd
 deletes, u puts back what was deleted last, x, yy and p cut, copy and paste, and Space (or a right-click) shows
@@ -101,18 +101,18 @@ its page is (ADR 63): a look round the notes, files and chats together,
 worked as vim's directory buffer is, and left as soon as something is
 opened from it.
 
-On the left are the **contents**: the notebook, then its sections
-numbered i, ii, iii as a book's chapters, each with how many pages, files
-and chats it holds. **l** unfolds a section, **h** folds it, **j** and **k**
-go down and up, **gg** and **G** to the first and the last. **H** and **L**
-(or [ and ]) go to the notebook before and after, as does a click in the line of
-notebooks above the contents; **-** goes up to all of them, where Enter
-goes into one. An unfolded section lists
-its **pages**, its **files**, and the **chats that worked here** — those
-that read, made or changed something in it — with what each did: *read 2
-· changed 1*. Chats that touched the notebook but none of its sections
-come last; above the notebooks, the chats that touched none. **c** on a
-page shows the chats about it beneath it.
+On the left are the **contents**: the notebook, then its sections, each with
+how many pages lie in it and in the sections in it — or files and chats, where
+it has no pages. A line runs down beside what a section holds. **l** unfolds a
+section, **h** folds it, **j** and **k** go down and up, **gg** and **G** to
+the first and the last. **H** and **L** (or [ and ]) go to the notebook before
+and after, as does a click in the line of notebooks above the contents; **-**
+goes up to all of them, where Enter goes into one. An unfolded section lists
+its pages, its files, the chats that worked in it — those that read, made or
+changed something there — with what each did: *read 2 · changed 1* — and the
+sections in it; folded, all of that is put away. Chats that touched the
+notebook but none of its sections come last; above the notebooks, the chats
+that touched none. **c** on a page shows the chats about it beneath it.
 
 **Enter**, or **o**, opens what the cursor is on in the tab, which shows it from then
 on — a page; a file in the program for it; a chat in the chat, beside the
@@ -145,9 +145,11 @@ A page can be given **tags** — *exam*, *lab*, *homework* — a word or a few
 each, beside its date rather than in its text. Click **+ Tag** after the
 date and time beneath the title, or **Space #**, or **Tags …** in a page's
 right-click menu: type a tag and Enter (or a comma), and Tab takes the tag
-offered first of those there are as you type; what is still typed when
-the dialog closes is added too. Backspace on an empty line takes the
-last one away. The tags show on the date's line, followed by a
+offered first of those there are as you type. What the page has stands
+beneath the line, each with a cross to take it away, and beneath those the
+tags on other pages, a click away. Esc, or Enter on an empty line, is
+done; what is still typed then is added too. Backspace on an empty line
+takes the last one away. The tags show on the date's line, followed by a
 **+** to change them; it stays one line, so what is written on the page
 begins where it did, and tags that do not fit end in an ellipsis. A
 click on them opens them too. Tags are told apart without regard to
@@ -217,23 +219,32 @@ everything, Ctrl+U underlines, Ctrl+E is code.
 
 The app looks as every app of its maker does, and as their desktop does: what
 that is, and why, is written down once for all of them, in
-[grondwet](https://github.com/jakobjava/grondwet) (ADR 66). A dark board lies
-round the page, with bright text on it, and a few colours each with one job —
-green for insert mode and what an agent added, yellow for select mode and what
-is to be looked at, pink for draw mode, red for what went wrong or an agent
-removed, blue for places, teal for links and tags. Headings are small capitals
-over a line; what opens something more is in italics and ends in "…"; what is
-picked lies on a raised band. Beside each thing in a list is its icon, to tell
-a notebook, a section, a page, a chat and each kind of file apart (ADR 67):
-those of the Papirus icon theme. On Linux they come from the system: install
-`papirus-icon-theme` for them, or leave it and have none. Nothing fades or
-moves by itself. Pages stay white paper; on them the same colours are made dark
-enough to read.
+[grondwet](https://github.com/jakobjava/grondwet) (ADRs 66 and 68). The app is
+a warm dark grey, the page a white sheet on it with soft corners. The words of
+the app are in Libertinus Sans, names of places in the Serif. A few colours
+have one job each: blue for insert mode, for what has the keys, and for links
+and tags; green for normal mode and what an agent added; yellow for select mode
+and what is to be looked at; pink for draw mode; red for what went wrong or an
+agent removed. What opens something more ends in "…". Beside each thing in a
+list is a small drawing that tells a notebook, a section, a page, a chat and
+each kind of file apart; a notebook's is a square of a colour of its own, a
+PDF's is red and a chat's blue.
+
+What you do is answered by a movement, and nothing moves otherwise: the band
+behind the row you are on goes along with you, rows make room for what a
+section holds, a panel comes up as it opens. None of it has to be waited for,
+and with **less movement** asked of the desktop or the phone there is none.
+Pages stay white paper; on them the same colours are made dark enough to read.
 
 The menu and the picker still open in the same place each time, and grow
 to fit more without shrinking back as they show less. **Settings →
 Appearance** sets the size of everything, the one thing about the look
 there is to choose.
+
+A button with a small arrow down shows what is chosen of several things.
+Pressed, or with Enter or Space, it opens the rest under it: j and k or the
+arrows go through them, Enter takes one, Esc leaves it as it was. Where there
+are many, typing finds the one you mean.
 
 ## Canvas or pages
 
@@ -677,8 +688,8 @@ The app has no AI of its own. An AI reads your notes in one of three ways.
 
 **A chat with an agent, in the app.** Ctrl+J, or **Space c**, opens a chat
 in the split beside the page — a tab of its own, **Chat** on the status
-line — with Claude Code or opencode, whichever you choose at its
-top: the one installed on this computer, signed in as it is in a terminal.
+line — with Claude Code or opencode, whichever you choose beneath what you
+type: the one installed on this computer, signed in as it is in a terminal.
 The app keeps no keys; opencode reaches other models — through Requesty,
 say — as it is set up to. The agent reads your notes through
 `aantekening-mcp` (below), which the app gives it, and is told which page
@@ -686,7 +697,7 @@ is open: ask *"Explain this page"*, or *"Make a page of exercises on this
 section"*, and the page it makes shows in the notes as any other. Its
 answers are set as they are written, formulas typeset. When it asks leave
 to do something on the computer — run a command, write a file — the chat
-asks you. Choose its model and effort at the top; the choices are kept.
+asks you. Its model and effort are chosen beside it; the choices are kept.
 **Stop** stops an answer, and **New** begins a new chat. Esc goes back to
 the page beside it, the chat staying in view, as Alt+H / J / K / L do;
 Ctrl+J takes the keys back to the chat, and from the chat closes it — the
@@ -843,12 +854,16 @@ asks to be allowed to read the phone's files, and finds the notes by itself.
   left it.
 * A tap opens a link or an attached file. A long press on a text box or a PDF
   page shows its words, to pick from and copy.
-* The words along the foot go to each part. **library** is the notebooks and
-  what is in them, chats and files among it; **recent** is what happened
-  lately; **search** looks in all of it; **contents** lists the page's
+* The words along the foot go to each part, a blue line over the one you are
+  in. **Library** is the notebooks and what is in them, chats and files among
+  it, what lies in a section set in under it; **Recent** is what happened
+  lately; **Search** looks in all of it; **Contents** lists the page's
   headings and PDF pages, to go to, and beneath them **Fit it to the width**
-  and **Copy the words in view …**. Elsewhere the last word is **page**, back
-  to the page read last. Android's back goes back a step at a time.
+  and **Copy the words in view …**. Elsewhere the last word is **Page**, back
+  to the page read last. What you go into slides in from the right, and back
+  out with Android's back, a step at a time.
+* A list stretches a little where it ends. What comes up from the foot is put
+  away with back, a tap beside it, or by drawing it down.
 * On a tablet the library stands beside the page.
 * **What the app is made with …**, beneath the notebooks, says whose work is
   in it and under which licences.

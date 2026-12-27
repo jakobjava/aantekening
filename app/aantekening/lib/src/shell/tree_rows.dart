@@ -30,6 +30,12 @@ class RememberedRows extends PreferenceNotifier<Set<String>> {
         : <String>{...state, id},
   );
 
+  /// Puts [ids] in.
+  void add(Iterable<String> ids) {
+    final more = state.union(ids.toSet());
+    if (more.length != state.length) save(more);
+  }
+
   /// Takes [ids] out.
   void remove(Iterable<String> ids) {
     final fewer = state.difference(ids.toSet());

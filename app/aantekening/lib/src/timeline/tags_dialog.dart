@@ -8,12 +8,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
+import '../look/fields.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 import '../look/tones.dart';
 import '../reported.dart';
 import '../shell/library_actions.dart';
@@ -187,47 +188,58 @@ class _TagsDialogState extends ConsumerState<TagsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
     final there = ref.watch(tagsProvider).value ?? const <TagCount>[];
     final offered = _offered(there);
-    // However it is closed — Done, Esc, a click beside it — what is typed
-    // and not yet added is a tag too.
+    void close() => Navigator.of(context).maybePop();
+    // However it is closed — the cross, Esc, a press beside it — what is
+    // typed and not yet added is a tag too.
     return PopScope(
       onPopInvokedWithResult: (popped, _) {
         if (popped) _add(_typed.text);
       },
       child: PanelDialog(
-        title: Text('Tags of “${pageTitleOrPlaceholder(widget.title)}”'),
-        content: SizedBox(
-          width: 380,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              // Its tags are in boxes of their own heights, scrolled down
-              // through where they hold more, and there with nothing in
-              // them: the dialog stays the size it opened at, whatever is
-              // added or taken away, rather than shrinking and growing
-              // about its middle.
-              _ChipRow(
-                rows: 2,
-                controller: _had,
-                empty: 'No tags yet',
-                children: <Widget>[
-                  for (final tag in _tags)
-                    TagChip(tag, onRemove: () => _remove(tag)),
-                ],
-              ),
+        title: 'Tags',
+        about: pageTitleOrPlaceholder(widget.title),
+        onClose: close,
+        fromTop: true,
+        line: TypeLine(
+          label: _tags.isEmpty ? 'Tag this page' : 'Another tag',
+          bare: true,
+          padding: Sizes.panelPadding,
+          controller: _typed,
+          focusNode: _focus,
+          autofocus: true,
+          onChanged: _changed,
+          onSubmitted: _submitted,
+        ),
+        // Its tags and those offered are each in a place that is there with
+        // nothing in it, and scrolled down through where they hold more: the
+        // dialog holds still, whatever is added or taken away.
+        padding: const EdgeInsets.symmetric(
+          horizontal: Sizes.panelPadding,
+          vertical: 12,
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _ChipRow(
+              controller: _had,
+              empty: 'No tags yet',
+              children: <Widget>[
+                for (final tag in _tags)
+                  TagChip(tag, onRemove: () => _remove(tag)),
+              ],
+            ),
+            // Those of other pages, once there are any but its own.
+            if (there.any((tag) => !_tags.contains(tag.name))) ...<Widget>[
               const SizedBox(height: 12),
-              TextField(
-                controller: _typed,
-                focusNode: _focus,
-                autofocus: true,
-                onChanged: _changed,
-                onSubmitted: _submitted,
-              ),
-              const SizedBox(height: 10),
+              const Text('On other pages', style: Lettering.aside),
+              const SizedBox(height: 4),
               _ChipRow(
+                empty: 'None like that',
+                // Their words, without a ground, begin where the rest do.
+                outwards: 8,
                 children: <Widget>[
                   for (final tag in offered)
                     TagChip(
@@ -239,19 +251,13 @@ class _TagsDialogState extends ConsumerState<TagsDialog> {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Enter or a comma adds a tag, Tab the first offered.',
-                style: TextStyle(fontSize: Lettering.small, color: tones.muted),
-              ),
             ],
-          ),
+          ],
         ),
-        actions: <Widget>[
-          FilledButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            child: const Text('Done'),
-          ),
+        keys: <String>[
+          'Enter  add it',
+          if (offered.isNotEmpty) 'Tab  the first offered',
+          'Esc  close',
         ],
       ),
     );
@@ -291,11 +297,15 @@ class TagChip extends StatelessWidget {
       // The one chosen, and those a page has, on a raised band; those
       // offered without.
       color: chosen || onRemove != null ? tones.lift : Colors.transparent,
+      borderRadius: Corners.tab,
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.zero,
+        borderRadius: Corners.tab,
         hoverColor: tones.veil,
-        child: Padding(
+        child: Container(
+          constraints: BoxConstraints(
+            minHeight: tones.touched ? Sizes.touch : TabWords.height,
+          ),
           padding: EdgeInsets.only(left: 8, right: onRemove == null ? 8 : 0),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -306,28 +316,19 @@ class TagChip extends StatelessWidget {
                   '$prefix$name',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: Lettering.small,
-                    color: Chalk.teal,
-                  ),
+                  style: Lettering.label(color: Palette.blue),
                 ),
               ),
               if (count case final count?) ...<Widget>[
                 const SizedBox(width: 5),
-                Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: Lettering.small,
-                    color: tones.muted,
-                  ),
-                ),
+                Text('$count', style: Lettering.aside),
               ],
               if (onRemove case final remove?) ...<Widget>[
-                const SizedBox(width: 2),
                 MarkButton(
                   MarkShape.close,
                   tooltip: 'Take “$name” away',
-                  markSize: 8,
+                  size: TabWords.height,
+                  markSize: 9,
                   onPressed: remove,
                 ),
               ],
@@ -339,54 +340,68 @@ class TagChip extends StatelessWidget {
   }
 }
 
-/// Tags, [rows] lines tall whatever they are — scrolled down through
-/// where there are more, as a wheel scrolls anything — and saying [empty],
-/// if given, where there are none.
+/// Tags beside each other, in as many lines as they need, up to [_most], and
+/// scrolled down through where they need more; a line where there are none,
+/// saying so.
 class _ChipRow extends StatelessWidget {
   const _ChipRow({
     required this.children,
-    this.rows = 1,
+    required this.empty,
     this.controller,
-    this.empty,
+    this.outwards = 0,
   });
 
   final List<Widget> children;
-  final int rows;
+  final String empty;
   final ScrollController? controller;
-  final String? empty;
+
+  /// How far past its left side the tags begin.
+  final double outwards;
 
   /// How tall a line of tags is, before larger words make it taller.
-  static const double line = 28;
+  static const double line = TabWords.height;
 
   static const double _spacing = 6;
+  static const int _most = 4;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: rows * CursorList.scaled(context, line) + (rows - 1) * _spacing,
-    child: children.isEmpty
-        ? Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              height: CursorList.scaled(context, line),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(empty ?? '', style: Lettering.aside),
-              ),
-            ),
-          )
-        : SingleChildScrollView(
-            controller: controller,
-            child: Wrap(
-              spacing: _spacing,
-              runSpacing: _spacing,
-              children: <Widget>[
-                for (final child in children)
-                  SizedBox(
-                    height: CursorList.scaled(context, line),
-                    child: Align(widthFactor: 1, child: child),
+  Widget build(BuildContext context) {
+    final line = CursorList.scaled(context, _ChipRow.line);
+    return AnimatedSize(
+      duration: moving(context, Motion.fold),
+      curve: Motion.ease,
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: line,
+          maxHeight: _most * line + (_most - 1) * _spacing,
+        ),
+        child: children.isEmpty
+            ? SizedBox(
+                height: line,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(empty, style: Lettering.aside),
+                ),
+              )
+            : Transform.translate(
+                offset: Offset(-outwards, 0),
+                child: SingleChildScrollView(
+                  controller: controller,
+                  child: Wrap(
+                    spacing: _spacing,
+                    runSpacing: _spacing,
+                    children: <Widget>[
+                      for (final child in children)
+                        SizedBox(
+                          height: line,
+                          child: Align(widthFactor: 1, child: child),
+                        ),
+                    ],
                   ),
-              ],
-            ),
-          ),
-  );
+                ),
+              ),
+      ),
+    );
+  }
 }

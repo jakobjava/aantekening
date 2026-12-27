@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:aantekening/src/editor/media_views.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
-import 'package:aantekening/src/look/panel.dart';
+import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening/src/modes/key_guide.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
@@ -90,6 +90,7 @@ void main() {
     await openEditor(tester, store, pageId);
     await rightClick(tester, const Offset(600, 500));
 
+    expect(find.text('Menu'), findsOneWidget, reason: 'named once');
     expect(menuItem('Text …'), findsOneWidget);
     expect(enabled(tester, 'Cut'), isFalse);
     expect(enabled(tester, 'Copy'), isFalse);

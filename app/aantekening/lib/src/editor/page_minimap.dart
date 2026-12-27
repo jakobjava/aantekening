@@ -165,7 +165,7 @@ class _PageMinimapState extends State<PageMinimap> {
                     child: CustomPaint(
                       painter: _ViewPainter(
                         controller: _controller,
-                        color: context.tones.paperEmphasis,
+                        color: context.tones.paperPicked,
                       ),
                     ),
                   ),
@@ -291,7 +291,7 @@ class _ViewPainter extends CustomPainter {
     if (rect.isEmpty) return;
     // What is in view, ringed in the accent.
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.zero),
+      RRect.fromRectAndRadius(rect, const Radius.circular(3)),
       Paint()
         ..color = color
         ..strokeWidth = 1.5

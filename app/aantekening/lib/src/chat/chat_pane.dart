@@ -3,7 +3,6 @@
 library;
 
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:aantekening_agent/aantekening_agent.dart';
 import 'package:aantekening_core/aantekening_core.dart';
@@ -15,14 +14,15 @@ import '../commands/fuzzy.dart';
 import '../editor/agent_changes_view.dart';
 import '../files/section_files.dart';
 import '../graph/note_graph.dart';
-import '../look/chalk.dart';
 import '../look/chooser.dart';
 import '../look/controls.dart';
 import '../look/fields.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
+import '../look/palette.dart';
 import '../look/panel.dart';
-import '../look/thing.dart';
+import '../look/panel_dialog.dart';
+import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../shell/library_actions.dart';
 import '../shell/library_menu.dart';
@@ -44,7 +44,7 @@ Future<void> leavingChat(
     final go = await showAppDialog<bool>(
       context: context,
       builder: (context) => PanelDialog(
-        title: Text('${state.agent.label} is still at work'),
+        title: '${state.agent.label} is still at work',
         content: const Text(
           'Leaving this chat stops it, and what it has not finished is '
           'lost. The chat itself is kept under Chats.',
@@ -80,8 +80,8 @@ Future<void> pickChat(BuildContext context, WidgetRef ref) async {
 }
 
 /// The chat, in its tab's pane: beside the page in a split, or the whole
-/// window (ADR 62). Set on the board, the conversation no wider than reads
-/// well, in the middle of a wide pane.
+/// window (ADR 62). The conversation no wider than reads well, in the middle
+/// of a wide pane.
 class ChatPane extends ConsumerStatefulWidget {
   const ChatPane({required this.active, super.key});
 
@@ -191,7 +191,6 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(chatProvider);
-    final tones = context.tones;
     final tabs = ref.read(tabsProvider.notifier);
     return Panel(
       rule: false,
@@ -209,70 +208,34 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
               children: <Widget>[
                 PaneHeader(
                   title: 'Chat',
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      const SizedBox(width: 6),
-                      SmallButton(
-                        'Chats',
-                        tooltip:
-                            'The chats kept with the notes, to go back '
-                            'to one',
-                        onPressed: () => unawaited(_pickChat(state)),
-                      ),
-                      SmallButton(
-                        'New',
-                        tooltip: 'A new chat; this one is kept under Chats',
-                        onPressed: () =>
-                            unawaited(_leaving(state, () => _chat.newChat())),
-                      ),
-                      MarkButton(
-                        MarkShape.close,
-                        tooltip: 'Close; the chat is kept, and goes on',
-                        onPressed: tabs.closeChat,
-                      ),
-                    ],
-                  ),
+                  trailing: <Widget>[
+                    SmallButton(
+                      'Open in ${state.agent.label}',
+                      tooltip:
+                          'Go on with this chat in ${state.agent.label} '
+                          'itself, in a terminal, with the notes as here; '
+                          'take it back here afterwards',
+                      onPressed: state.away || state.transcript.isEmpty
+                          ? null
+                          : () => unawaited(_handOver()),
+                    ),
+                    SmallButton(
+                      'Chats',
+                      tooltip:
+                          'The chats kept with the notes, to go back to one',
+                      onPressed: () => unawaited(_pickChat(state)),
+                    ),
+                    SmallButton(
+                      'New',
+                      tooltip: 'A new chat; this one is kept under Chats',
+                      onPressed: () =>
+                          unawaited(_leaving(state, () => _chat.newChat())),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  closeTooltip: 'Close; the chat is kept, and goes on',
+                  onClose: tabs.closeChat,
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 8, 6),
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      TabRow<AgentKind>(
-                        choices: AgentKind.values,
-                        selected: state.agent,
-                        labelOf: (agent) => agent.label,
-                        tooltipOf: (agent) =>
-                            'Talk with ${agent.label}, as installed on this '
-                            'computer, in a new chat; this one is kept under '
-                            'Chats',
-                        onSelected: (agent) => unawaited(
-                          _leaving(state, () => _chat.setAgent(agent)),
-                        ),
-                      ),
-                      for (final option in state.options)
-                        _OptionButton(
-                          option: option,
-                          onChosen: (value) =>
-                              unawaited(_chat.choose(option, value)),
-                        ),
-                      SmallButton(
-                        'Open in ${state.agent.label}',
-                        tooltip:
-                            'Go on with this chat in ${state.agent.label} '
-                            'itself, in a terminal, with the notes as here; '
-                            'take it back here afterwards',
-                        onPressed: state.away || state.transcript.isEmpty
-                            ? null
-                            : () => unawaited(_handOver()),
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(height: 1, color: tones.line),
                 Expanded(
                   child: _Conversation(
                     state: state,
@@ -289,32 +252,34 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                 ),
                 if (state.notes.made.isNotEmpty)
                   _MadeHere(ids: state.notes.made),
-                Divider(height: 1, color: tones.line),
                 if (state.away)
                   _AwayLine(
                     agent: state.agent,
                     onTakeBack: () => unawaited(_chat.takeBack()),
                   )
-                else ...<Widget>[
-                  _Given(
-                    open: ref.watch(
-                      tabsProvider.select((tabs) => tabs.notes.pageId),
-                    ),
-                    withOpen: _withOpen,
-                    added: _added,
-                    onOpen: (go) => setState(() => _withOpen = go),
-                    onRemove: (id) => setState(() => _added.remove(id)),
-                    onAdd: _addPage,
-                  ),
-                  _AskLine(
+                else
+                  _AskBox(
                     controller: _typed,
                     focusNode: _field,
                     state: state,
                     onSend: _send,
                     onStop: _chat.stop,
                     onChanged: _typedChanged,
+                    onAgent: (agent) =>
+                        unawaited(_leaving(state, () => _chat.setAgent(agent))),
+                    onOption: (option, value) =>
+                        unawaited(_chat.choose(option, value)),
+                    given: _Given(
+                      open: ref.watch(
+                        tabsProvider.select((tabs) => tabs.notes.pageId),
+                      ),
+                      withOpen: _withOpen,
+                      added: _added,
+                      onOpen: (go) => setState(() => _withOpen = go),
+                      onRemove: (id) => setState(() => _added.remove(id)),
+                      onAdd: _addPage,
+                    ),
                   ),
-                ],
               ],
             ),
           ),
@@ -450,7 +415,7 @@ class _ItemView extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: tones.selection,
-              borderRadius: BorderRadius.zero,
+              borderRadius: Corners.float,
             ),
             child: Text(text),
           ),
@@ -461,7 +426,7 @@ class _ItemView extends ConsumerWidget {
         final ChatQuestion question => _Question(question: question),
         ChatDone() => const SizedBox.shrink(),
         ChatProblem(:final message) => Callout(
-          colour: Chalk.red,
+          colour: Palette.red,
           padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
           child: Text(
             message,
@@ -497,11 +462,7 @@ class _ThinkingState extends State<_Thinking> {
           widget.text.trim(),
           maxLines: _whole ? null : 2,
           overflow: _whole ? null : TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: Lettering.small,
-            fontStyle: FontStyle.italic,
-            color: tones.muted,
-          ),
+          style: TextStyle(fontSize: Lettering.small, color: tones.muted),
         ),
       ),
     );
@@ -534,7 +495,7 @@ class _ToolLine extends StatelessWidget {
             ToolStatus.failed => const Mark(
               MarkShape.close,
               size: 10,
-              color: Chalk.red,
+              color: Palette.red,
             ),
           },
         ),
@@ -577,7 +538,7 @@ class _Question extends ConsumerWidget {
     final answer = question.answer;
     return Callout(
       // Something it waits for is to be looked at.
-      colour: question.open ? Chalk.yellow : tones.muted,
+      colour: question.open ? Palette.yellow : tones.muted,
       fill: question.open ? tones.lift : null,
       padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
       child: Column(
@@ -651,210 +612,148 @@ class _ChoiceButton extends StatelessWidget {
   }
 }
 
-/// Something about the agent that can be chosen, as it is chosen now:
-/// clicked, the choices to pick from.
-class _OptionButton extends StatelessWidget {
-  const _OptionButton({required this.option, required this.onChosen});
+/// What a question is asked in, one box: the pages it is about, the field it
+/// is typed in, and beneath, quietly, who is asked and how, across from what
+/// sends it or stops the answer.
+class _AskBox extends StatelessWidget {
+  const _AskBox({
+    required this.controller,
+    required this.focusNode,
+    required this.state,
+    required this.given,
+    required this.onSend,
+    required this.onStop,
+    required this.onChanged,
+    required this.onAgent,
+    required this.onOption,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final ChatState state;
+  final Widget given;
+  final VoidCallback onSend;
+  final VoidCallback onStop;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<AgentKind> onAgent;
+  final void Function(AgentOption option, String value) onOption;
+
+  /// How far in the words in it begin; those of a button without a ground
+  /// have 8 of it for their own.
+  static const double _in = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = context.tones;
+    final working = state.phase == ChatPhase.working;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      padding: const EdgeInsets.all(_in - 8),
+      decoration: BoxDecoration(
+        color: tones.control,
+        border: Border.all(color: tones.frame),
+        borderRadius: Corners.float,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          given,
+          CallbackShortcuts(
+            bindings: <ShortcutActivator, VoidCallback>{
+              const SingleActivator(LogicalKeyboardKey.enter): onSend,
+              const SingleActivator(LogicalKeyboardKey.numpadEnter): onSend,
+            },
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              onChanged: onChanged,
+              minLines: 1,
+              maxLines: 8,
+              keyboardType: TextInputType.multiline,
+              cursorWidth: 1.5,
+              style: const TextStyle(
+                fontSize: Lettering.body,
+                height: Lettering.bodyHeight,
+              ),
+              decoration: bareField.copyWith(
+                hintText: 'Ask ${state.agent.label}',
+                contentPadding: const EdgeInsets.fromLTRB(8, 7, 8, 9),
+              ),
+            ),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Expanded(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    DropDown<AgentKind>(
+                      name: 'Agent',
+                      bare: true,
+                      choices: AgentKind.values,
+                      selected: state.agent,
+                      labelOf: (agent) => agent.label,
+                      tooltip:
+                          'Who is asked, as installed on this computer: '
+                          'another begins a new chat; this one is kept under '
+                          'Chats',
+                      onSelected: onAgent,
+                    ),
+                    for (final option in state.options)
+                      _OptionDropDown(
+                        option: option,
+                        onChosen: (value) => onOption(option, value),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (working)
+                PillButton(
+                  'Stop',
+                  tooltip: 'Stop the answer',
+                  onPressed: onStop,
+                )
+              else
+                PillButton(
+                  'Send',
+                  lit: true,
+                  tooltip: 'Enter; Shift+Enter starts a new line',
+                  onPressed: state.busy ? null : onSend,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Something about the agent that can be chosen — its model, its mode — as it
+/// is chosen now. An agent may offer hundreds of models.
+class _OptionDropDown extends StatelessWidget {
+  const _OptionDropDown({required this.option, required this.onChosen});
 
   final AgentOption option;
   final ValueChanged<String> onChosen;
 
   @override
-  Widget build(BuildContext context) {
-    final tones = context.tones;
-    return TextButton(
-      onPressed: () async {
-        final chosen = await showAppDialog<String>(
-          context: context,
-          builder: (_) => _OptionChoices(option: option),
-        );
-        if (chosen != null && chosen != option.value) onChosen(chosen);
-      },
-      style: bareButton(context),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Flexible(
-            child: Text(
-              '${option.name}: ',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: Lettering.small, color: tones.muted),
-            ),
-          ),
-          // Narrower where the pane is.
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 220),
-              child: Text(
-                option.valueName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: Lettering.small, color: tones.text),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Mark(MarkShape.dropdown, size: 8, color: tones.muted),
-        ],
-      ),
-    );
-  }
-}
-
-/// The choices of an option, found by typing: an agent may offer hundreds
-/// of models.
-class _OptionChoices extends StatefulWidget {
-  const _OptionChoices({required this.option});
-
-  final AgentOption option;
-
-  @override
-  State<_OptionChoices> createState() => _OptionChoicesState();
-}
-
-class _OptionChoicesState extends State<_OptionChoices> {
-  String _find = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final option = widget.option;
-    final words = _find.toLowerCase().split(' ').where((w) => w.isNotEmpty);
-    final shown = <({String value, String name})>[
-      for (final choice in option.choices)
-        if (words.every(
-          (word) =>
-              choice.name.toLowerCase().contains(word) ||
-              choice.value.toLowerCase().contains(word),
-        ))
-          choice,
-    ];
-    return Center(
-      child: SizedBox(
-        width: 380,
-        height: math.min(
-          480,
-          (option.choices.length > 8 ? 116 : 64) +
-              Sizes.row * option.choices.length,
-        ),
-        child: Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              PaneHeader(title: option.name),
-              if (option.choices.length > 8)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-                  child: TypeLine(
-                    label: 'Find a ${option.name.toLowerCase()}',
-                    autofocus: true,
-                    onChanged: (text) => setState(() => _find = text),
-                    onSubmitted: (_) {
-                      if (shown.isNotEmpty) {
-                        Navigator.of(context).pop(shown.first.value);
-                      }
-                    },
-                  ),
-                ),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(8),
-                  itemCount: shown.length,
-                  itemBuilder: (context, index) {
-                    final choice = shown[index];
-                    return RowTile(
-                      title: Text(choice.name),
-                      // The one chosen has the dot; the band is where the
-                      // pointer or the keyboard is.
-                      trailing: choice.value == option.value
-                          ? const Dot()
-                          : null,
-                      onTap: () => Navigator.of(context).pop(choice.value),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The field to ask in, and what sends it or stops the answer.
-class _AskLine extends StatelessWidget {
-  const _AskLine({
-    required this.controller,
-    required this.focusNode,
-    required this.state,
-    required this.onSend,
-    required this.onStop,
-    required this.onChanged,
-  });
-
-  final ValueChanged<String> onChanged;
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final ChatState state;
-  final VoidCallback onSend;
-  final VoidCallback onStop;
-
-  @override
-  Widget build(BuildContext context) {
-    final working = state.phase == ChatPhase.working;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: <Widget>[
-          Expanded(
-            child: CallbackShortcuts(
-              bindings: <ShortcutActivator, VoidCallback>{
-                const SingleActivator(LogicalKeyboardKey.enter): onSend,
-                const SingleActivator(LogicalKeyboardKey.numpadEnter): onSend,
-              },
-              child: TextField(
-                controller: controller,
-                focusNode: focusNode,
-                onChanged: onChanged,
-                minLines: 1,
-                maxLines: 8,
-                keyboardType: TextInputType.multiline,
-                cursorWidth: 1.5,
-                style: const TextStyle(
-                  fontSize: Lettering.body,
-                  height: Lettering.bodyHeight,
-                ),
-                decoration: const InputDecoration(
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: Sizes.panelBand,
-                    vertical: 6,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: working
-                ? PillButton(
-                    'Stop',
-                    tooltip: 'Stop the answer',
-                    onPressed: onStop,
-                  )
-                : PillButton(
-                    'Send',
-                    lit: true,
-                    tooltip: 'Enter; Shift+Enter starts a new line',
-                    onPressed: state.busy ? null : onSend,
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DropDown<({String value, String name})>(
+    name: option.name,
+    bare: true,
+    widest: 200,
+    tooltip: option.name,
+    choices: option.choices,
+    selected: option.choices.firstWhere(
+      (choice) => choice.value == option.value,
+      orElse: () => (value: option.value, name: option.valueName),
+    ),
+    labelOf: (choice) => choice.name,
+    foundBy: (choice) => choice.value,
+    onSelected: (choice) => onChosen(choice.value),
+  );
 }
 
 /// Where the field to ask in is, while the chat goes on in the agent's own
@@ -869,7 +768,7 @@ class _AwayLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final tones = context.tones;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: <Widget>[
           Expanded(

@@ -215,8 +215,7 @@ extension _View on TextBoxEditorState {
               text: problem,
               style: style.copyWith(
                 fontSize: (style.fontSize ?? RichTextStyles.bodySize) * 0.8,
-                color: context.tones.paperEmphasis,
-                fontStyle: FontStyle.italic,
+                color: PaperPalette.red,
               ),
             ),
       inWindow: _window != null,
@@ -446,14 +445,12 @@ extension _View on TextBoxEditorState {
     );
 
     if (block.kind == TextBlockKind.quote) {
-      row = Container(
-        padding: const EdgeInsets.only(left: 10),
-        decoration: const BoxDecoration(
-          border: Border(
-            left: BorderSide(color: RichTextStyles.titleRule, width: 3),
-          ),
+      row = CustomPaint(
+        painter: const _QuoteBar(),
+        child: Padding(
+          padding: const EdgeInsets.only(left: _QuoteBar.width + 10),
+          child: row,
         ),
-        child: row,
       );
     } else if (block.kind == TextBlockKind.code) {
       row = Container(
@@ -605,4 +602,20 @@ class _RowBuild {
     affinity,
     pendingMarks,
   ]);
+}
+
+/// The bar down the left of what is quoted, its ends round.
+class _QuoteBar extends CustomPainter {
+  const _QuoteBar();
+
+  static const double width = 3;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    RRect.fromLTRBR(0, 0, width, size.height, const Radius.circular(width / 2)),
+    Paint()..color = RichTextStyles.titleRule,
+  );
+
+  @override
+  bool shouldRepaint(_QuoteBar old) => false;
 }

@@ -5,98 +5,60 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'buttons.dart';
-import 'chalk.dart';
+import 'marks.dart';
+import 'motion.dart' show moving;
+import 'palette.dart';
 import 'tones.dart';
 
-/// One of several: a row for each, a dot at the right of the one chosen
-/// (grondwet 6.7). It is as wide as it is given room, [maxWidth] at most.
-class ChoiceRow<T> extends StatelessWidget {
-  const ChoiceRow({
+/// One of a few, each of which wants a word of its own: a row for each, with
+/// what it means beneath, a tick at the right of the one chosen
+/// (grondwet 6.7). Where their names say enough they are on a [DropDown].
+class ChoiceList<T> extends StatelessWidget {
+  const ChoiceList({
     required this.choices,
     required this.selected,
     required this.onSelected,
-    this.labelOf,
-    this.tooltipOf,
-    this.maxWidth = Sizes.panel,
+    required this.labelOf,
+    required this.aboutOf,
     super.key,
   });
 
   final List<T> choices;
   final T selected;
   final ValueChanged<T> onSelected;
+  final String Function(T choice) labelOf;
 
-  /// What [choice] is called; its string otherwise.
-  final String Function(T choice)? labelOf;
-
-  /// What [choice] means, said while the pointer is on it.
-  final String Function(T choice)? tooltipOf;
-  final double maxWidth;
+  /// What [choice] means.
+  final String Function(T choice) aboutOf;
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(maxWidth: maxWidth),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        for (final choice in choices)
-          withTooltip(
-            tooltipOf?.call(choice),
-            _Choice(
-              label: labelOf?.call(choice) ?? '$choice',
-              chosen: choice == selected,
-              onTap: () {
-                if (choice != selected) onSelected(choice);
-              },
-            ),
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      for (final choice in choices)
+        Semantics(
+          inMutuallyExclusiveGroup: true,
+          checked: choice == selected,
+          child: _SettingBand(
+            onTap: () {
+              if (choice != selected) onSelected(choice);
+            },
+            title: labelOf(choice),
+            about: aboutOf(choice),
+            end: choice == selected
+                ? const Mark(MarkShape.check, color: Palette.blue)
+                : const SizedBox(width: 12),
           ),
-      ],
-    ),
-  );
-}
-
-class _Choice extends StatelessWidget {
-  const _Choice({
-    required this.label,
-    required this.chosen,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool chosen;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    inMutuallyExclusiveGroup: true,
-    checked: chosen,
-    child: InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: BoxConstraints(minHeight: _settingHeight(context)),
-        padding: const EdgeInsets.symmetric(horizontal: Sizes.panelBand),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                label,
-                // Choices are compared: their figures of one height.
-                style: const TextStyle(fontFeatures: Lettering.lining),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Dot(colour: chosen ? Chalk.bright : Colors.transparent),
-          ],
         ),
-      ),
-    ),
+    ],
   );
 }
 
-/// The dot of 8 at the right of the one of several that is chosen, or of
-/// something that wants a look, in yellow or red.
+/// The dot of 8 at the right of something that wants a look, in yellow or red:
+/// the one thing that is round.
 class Dot extends StatelessWidget {
-  const Dot({this.colour = Chalk.bright, super.key});
+  const Dot({this.colour = Palette.text, super.key});
 
   final Color colour;
 
@@ -108,10 +70,6 @@ class Dot extends StatelessWidget {
     ),
   );
 }
-
-/// How high a row to set something in is: as a panel's, or for a finger.
-double _settingHeight(BuildContext context) =>
-    context.tones.touched ? Sizes.touch : Sizes.panelRow;
 
 /// A setting that is on or off: what it is and what it does, and a switch
 /// at the right end of the row. The whole row turns it.
@@ -131,57 +89,140 @@ class CheckRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
     final onChanged = this.onChanged;
     return Semantics(
       toggled: value,
       enabled: onChanged != null,
-      child: InkWell(
+      child: _SettingBand(
         onTap: onChanged == null ? null : () => onChanged(!value),
-        child: Container(
-          constraints: BoxConstraints(minHeight: _settingHeight(context)),
-          padding: const EdgeInsets.symmetric(
-            vertical: 2,
-            horizontal: Sizes.panelBand,
-          ),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: Lettering.body,
-                        color: onChanged == null ? tones.faint : tones.text,
-                      ),
-                    ),
-                    if (description case final description?)
-                      Text(
-                        description,
-                        style: TextStyle(
-                          fontSize: Lettering.small,
-                          height: Lettering.smallHeight,
-                          color: tones.muted,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              SwitchKnob(on: value && onChanged != null),
-            ],
-          ),
-        ),
+        title: title,
+        about: description,
+        end: SwitchKnob(on: value && onChanged != null),
       ),
     );
   }
 }
 
-/// A switch: a square frame of 34 by 18 with a knob of 12 in it, at the
-/// right and bright when [on], at the left and dim when not.
+/// What is set and what it does, as it is said at the left of its row.
+class SettingWords extends StatelessWidget {
+  const SettingWords(this.title, {this.about, this.enabled = true, super.key});
+
+  final String title;
+  final String? about;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = context.tones;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: Lettering.body,
+            height: Lettering.bodyHeight,
+            color: enabled ? tones.text : tones.faint,
+          ),
+        ),
+        if (about case final about?) Text(about, style: Lettering.aside),
+      ],
+    );
+  }
+}
+
+/// One setting: what it is, what it does said beneath it if that needs
+/// saying, and at the right end of the row how it is set — beneath, in a
+/// window too narrow for both.
+class SettingRow extends StatelessWidget {
+  const SettingRow({
+    required this.label,
+    required this.child,
+    this.description,
+    super.key,
+  });
+
+  final String label;
+  final String? description;
+  final Widget child;
+
+  /// How wide a row is at least for its two halves to be side by side.
+  static const double _sideBySide = 380;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: BoxConstraints(
+      minHeight: context.tones.touched ? Sizes.touch : Sizes.settingRow,
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: Sizes.band, vertical: 4),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final words = SettingWords(label, about: description);
+        final scale = MediaQuery.textScalerOf(context);
+        if (constraints.maxWidth < scale.scale(_sideBySide)) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[words, const SizedBox(height: 4), child],
+          );
+        }
+        return Row(
+          children: <Widget>[
+            Expanded(child: words),
+            const SizedBox(width: 24),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: constraints.maxWidth * 0.55,
+              ),
+              child: child,
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// A row to set something by, wholly to be pressed: its words, and at its
+/// right [end] how it is set.
+class _SettingBand extends StatelessWidget {
+  const _SettingBand({
+    required this.title,
+    required this.about,
+    required this.end,
+    required this.onTap,
+  });
+
+  final String title;
+  final String? about;
+  final Widget end;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: Corners.row,
+    child: Container(
+      constraints: BoxConstraints(
+        minHeight: context.tones.touched ? Sizes.touch : Sizes.settingRow,
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: Sizes.band),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: SettingWords(title, about: about, enabled: onTap != null),
+          ),
+          const SizedBox(width: 24),
+          end,
+        ],
+      ),
+    ),
+  );
+}
+
+/// A switch of 32 by 18 with a knob of 12 in it: at the right on blue when
+/// [on], at the left on raised when not.
 class SwitchKnob extends StatelessWidget {
   const SwitchKnob({required this.on, super.key});
 
@@ -189,15 +230,24 @@ class SwitchKnob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colour = on ? Chalk.bright : Chalk.dim;
-    return Container(
-      width: 34,
+    return AnimatedContainer(
+      duration: moving(context, Motion.glide),
+      curve: Motion.ease,
+      width: 32,
       height: 18,
-      // The knob is 3 from the edge, 1 of it the frame.
-      padding: const EdgeInsets.all(2),
+      padding: const EdgeInsets.all(3),
       alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-      decoration: BoxDecoration(border: Border.all(color: colour)),
-      child: SizedBox.square(dimension: 12, child: ColoredBox(color: colour)),
+      decoration: BoxDecoration(
+        color: on ? Palette.blue : Palette.picked,
+        borderRadius: Corners.tab,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: on ? Palette.base : Palette.quiet,
+          borderRadius: Corners.mark,
+        ),
+        child: const SizedBox.square(dimension: 12),
+      ),
     );
   }
 }
@@ -301,7 +351,8 @@ class _LevelSliderState extends State<LevelSlider> {
               painter: _LevelPainter(
                 level: widget.value,
                 empty: tones.line,
-                full: tones.text,
+                full: Palette.blue,
+                knob: tones.text,
                 focused: _focused,
               ),
             ),
@@ -312,39 +363,48 @@ class _LevelSliderState extends State<LevelSlider> {
   }
 }
 
-/// A line 3 thick with a round knob of 14, a little larger with the
-/// keyboard on it.
+/// A line 4 thick with a knob of 10 by 18, a little larger with the keyboard
+/// on it.
 class _LevelPainter extends CustomPainter {
   const _LevelPainter({
     required this.level,
     required this.empty,
     required this.full,
+    required this.knob,
     required this.focused,
   });
 
   final double level;
   final Color empty;
   final Color full;
+  final Color knob;
   final bool focused;
 
   @override
   void paint(Canvas canvas, Size size) {
     final middle = size.height / 2;
     final x = level.clamp(0.0, 1.0) * size.width;
+    RRect line(double to) => RRect.fromLTRBR(
+      0,
+      middle - 2,
+      to,
+      middle + 2,
+      const Radius.circular(2),
+    );
     canvas
-      ..drawRect(
-        Rect.fromLTRB(0, middle - 1.5, size.width, middle + 1.5),
-        Paint()..color = empty,
-      )
-      ..drawRect(
-        Rect.fromLTRB(0, middle - 1.5, x, middle + 1.5),
-        Paint()..color = full,
-      )
+      ..drawRRect(line(size.width), Paint()..color = empty)
+      ..drawRRect(line(x), Paint()..color = full)
       // Kept within the line's ends.
-      ..drawCircle(
-        Offset(x.clamp(7.0, size.width - 7), middle),
-        focused ? 8.5 : 7,
-        Paint()..color = full,
+      ..drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(x.clamp(5.0, size.width - 5), middle),
+            width: focused ? 12 : 10,
+            height: focused ? 20 : 18,
+          ),
+          const Radius.circular(4),
+        ),
+        Paint()..color = knob,
       );
   }
 
@@ -353,6 +413,7 @@ class _LevelPainter extends CustomPainter {
       old.level != level ||
       old.empty != empty ||
       old.full != full ||
+      old.knob != knob ||
       old.focused != focused;
 }
 
@@ -395,8 +456,11 @@ class Swatch extends StatelessWidget {
           width: size,
           height: size,
           foregroundDecoration: BoxDecoration(
-            border: Border.all(color: context.tones.line),
+            borderRadius: Corners.mark,
+            border: Border.all(color: context.tones.frame),
           ),
+          clipBehavior: Clip.antiAlias,
+          decoration: const BoxDecoration(borderRadius: Corners.mark),
           child: switch (color) {
             final color? => ColoredBox(color: color),
             null => const CustomPaint(painter: InverseHalves()),
@@ -407,9 +471,9 @@ class Swatch extends StatelessWidget {
   }
 }
 
-/// [child], to be picked with a click, in a ring of the emphasis while it
-/// is [selected], and on the selection's tint if [filled]: a swatch, or a
-/// tile drawn as what it picks.
+/// [child], to be picked with a click: a swatch, in a ring of the emphasis
+/// while it is [selected]; or, [filled], a tile drawn as what it picks, on the
+/// ground of what is picked.
 class PickRing extends StatelessWidget {
   const PickRing({
     required this.selected,
@@ -429,15 +493,17 @@ class PickRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
+    final corners = filled ? Corners.sheet : Corners.tab;
     return InkWell(
       onTap: onTap,
-      customBorder: const RoundedRectangleBorder(),
+      borderRadius: corners,
       child: Container(
         padding: padding,
         decoration: BoxDecoration(
-          color: filled && selected ? tones.lift : null,
+          color: filled && selected ? tones.selection : null,
+          borderRadius: corners,
           border: Border.all(
-            color: selected ? tones.emphasis : Colors.transparent,
+            color: selected && !filled ? tones.emphasis : Colors.transparent,
             width: 2,
           ),
         ),
@@ -455,14 +521,14 @@ class InverseHalves extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) => canvas
-    ..drawRect(Offset.zero & size, Paint()..color = PaperChalk.paper)
+    ..drawRect(Offset.zero & size, Paint()..color = PaperPalette.paper)
     ..drawPath(
       Path()..addPolygon(<Offset>[
         size.bottomLeft(Offset.zero),
         size.topRight(Offset.zero),
         size.bottomRight(Offset.zero),
       ], true),
-      Paint()..color = PaperChalk.black,
+      Paint()..color = PaperPalette.black,
     );
 
   @override

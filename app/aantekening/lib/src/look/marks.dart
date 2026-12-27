@@ -1,54 +1,94 @@
-/// The few signs the interface sets where a word would be too long —
-/// closing, adding, opening a row, ticking — as characters of the type it
-/// is set in, Libertinus Serif: nothing is drawn as an icon (ADR 61).
+/// The few signs the interface sets where a word would be too long — closing,
+/// adding, opening a row, ticking — drawn in lines, as the icons are
+/// (grondwet 7).
 library;
-
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'chalk.dart';
+import 'motion.dart';
+import 'palette.dart';
+import 'tones.dart';
 
-/// A sign, and the character it is set as.
+/// A sign, on a square of 12: the lines it is drawn in, each through its
+/// points, and whether it is filled in.
 enum MarkShape {
-  close('×'),
-  add('+'),
-  remove('−'),
-  check('✔'),
-  chevronRight('›'),
-  chevronDown('›', turns: 1),
-  chevronUp('›', turns: -1),
-  chevronLeft('‹'),
-  arrowUp('↑'),
-  arrowDown('↓'),
-  arrowLeft('←'),
-  arrowRight('→'),
+  close(<List<Offset>>[
+    <Offset>[Offset(3, 3), Offset(9, 9)],
+    <Offset>[Offset(9, 3), Offset(3, 9)],
+  ]),
+  add(<List<Offset>>[
+    <Offset>[Offset(6, 2), Offset(6, 10)],
+    <Offset>[Offset(2, 6), Offset(10, 6)],
+  ]),
+  remove(<List<Offset>>[
+    <Offset>[Offset(2, 6), Offset(10, 6)],
+  ]),
+  check(<List<Offset>>[
+    <Offset>[Offset(1.8, 6.4), Offset(4.8, 9.4), Offset(10.2, 3)],
+  ]),
+  chevronRight(<List<Offset>>[
+    <Offset>[Offset(4.5, 3), Offset(7.5, 6), Offset(4.5, 9)],
+  ]),
+  chevronDown(<List<Offset>>[
+    <Offset>[Offset(3, 4.5), Offset(6, 7.5), Offset(9, 4.5)],
+  ]),
+  chevronUp(<List<Offset>>[
+    <Offset>[Offset(3, 7.5), Offset(6, 4.5), Offset(9, 7.5)],
+  ]),
+  chevronLeft(<List<Offset>>[
+    <Offset>[Offset(7.5, 3), Offset(4.5, 6), Offset(7.5, 9)],
+  ]),
+  arrowUp(<List<Offset>>[
+    <Offset>[Offset(6, 10), Offset(6, 2)],
+    <Offset>[Offset(3, 5), Offset(6, 2), Offset(9, 5)],
+  ]),
+  arrowDown(<List<Offset>>[
+    <Offset>[Offset(6, 2), Offset(6, 10)],
+    <Offset>[Offset(3, 7), Offset(6, 10), Offset(9, 7)],
+  ]),
+  arrowLeft(<List<Offset>>[
+    <Offset>[Offset(10, 6), Offset(2, 6)],
+    <Offset>[Offset(5, 3), Offset(2, 6), Offset(5, 9)],
+  ]),
+  arrowRight(<List<Offset>>[
+    <Offset>[Offset(2, 6), Offset(10, 6)],
+    <Offset>[Offset(7, 3), Offset(10, 6), Offset(7, 9)],
+  ]),
 
   /// Three dots in a row: more commands.
-  more('⋯'),
+  more(<List<Offset>>[
+    <Offset>[Offset(2, 6), Offset(2.1, 6)],
+    <Offset>[Offset(6, 6), Offset(6.1, 6)],
+    <Offset>[Offset(10, 6), Offset(10.1, 6)],
+  ]),
 
   /// A drop-down: the sign of a row that opens, turned down.
-  dropdown('›', turns: 1),
+  dropdown(<List<Offset>>[
+    <Offset>[Offset(3, 4.5), Offset(6, 7.5), Offset(9, 4.5)],
+  ]),
 
   /// Something to take hold of.
-  grip('≡'),
+  grip(<List<Offset>>[
+    <Offset>[Offset(2, 3.5), Offset(10, 3.5)],
+    <Offset>[Offset(2, 6), Offset(10, 6)],
+    <Offset>[Offset(2, 8.5), Offset(10, 8.5)],
+  ]),
 
-  /// An empty box, and one filled in.
-  box('□'),
-  boxTicked('■');
+  /// An empty box, and one ticked.
+  box(<List<Offset>>[], boxed: true),
+  boxTicked(<List<Offset>>[
+    <Offset>[Offset(3.4, 6.2), Offset(5.2, 8), Offset(8.6, 4.2)],
+  ], boxed: true);
 
-  const MarkShape(this.character, {this.turns = 0});
+  const MarkShape(this.lines, {this.boxed = false});
 
-  /// The character it is set as.
-  final String character;
+  final List<List<Offset>> lines;
 
-  /// How far it is turned, in quarter turns clockwise: the type has a sign
-  /// pointing right where one pointing down is wanted.
-  final int turns;
+  /// Whether it stands in a box.
+  final bool boxed;
 }
 
-/// [shape], set in a square [size] across in the colour of the icons here,
-/// or [color].
+/// [shape], [size] across, in the colour of the icons here, or [color].
 ///
 /// It stands in an icon's place, taking its colour from an [IconTheme] —
 /// so a button that greys out its icon greys out its mark.
@@ -59,11 +99,6 @@ class Mark extends StatelessWidget {
   final double size;
   final Color? color;
 
-  /// How large the character is set, for a mark [size] across: signs sit
-  /// in the middle of a line of type, smaller than its height.
-  static double typeSizeFor(double size) =>
-      math.max(Lettering.small, size * 1.6);
-
   @override
   Widget build(BuildContext context) {
     final icons = IconTheme.of(context);
@@ -73,31 +108,74 @@ class Mark extends StatelessWidget {
           alpha: (icons.color!.a * (icons.opacity ?? 1)).clamp(0, 1),
         ) ??
         DefaultTextStyle.of(context).style.color ??
-        Chalk.chalk;
-    Widget sign = Text(
-      shape.character,
-      maxLines: 1,
-      softWrap: false,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontFamily: Lettering.serif,
-        fontSize: typeSizeFor(size),
-        height: 1,
-        color: color,
-      ),
-    );
-    if (shape.turns != 0) {
-      sign = RotatedBox(quarterTurns: shape.turns, child: sign);
-    }
-    return SizedBox.square(
-      dimension: size,
-      // The character may be wider than the square it stands in; it is
-      // set over its edges rather than squeezed.
-      child: OverflowBox(
-        maxWidth: double.infinity,
-        maxHeight: double.infinity,
-        child: Center(child: sign),
+        Palette.quiet;
+    // In the middle of a place that is larger, not stretched to it.
+    return Align(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: CustomPaint(
+        size: Size.square(size),
+        painter: _Drawn(shape, color),
       ),
     );
   }
+}
+
+/// The chevron before something with more beneath it: to the right while that
+/// is folded away, turning down as it unfolds.
+class FoldMark extends StatelessWidget {
+  const FoldMark({required this.open, this.size = 12, super.key});
+
+  final bool open;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: AnimatedRotation(
+      turns: open ? 0.25 : 0,
+      duration: moving(context, Motion.fold),
+      curve: Motion.ease,
+      child: Mark(
+        MarkShape.chevronRight,
+        size: size,
+        color: context.tones.muted,
+      ),
+    ),
+  );
+}
+
+class _Drawn extends CustomPainter {
+  const _Drawn(this.shape, this.color);
+
+  final MarkShape shape;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 12;
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas
+      ..save()
+      ..scale(scale);
+    // As thick however large it is drawn.
+    line.strokeWidth = 1.4 / scale;
+    if (shape.boxed) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(1, 1, 11, 11, const Radius.circular(3)),
+        line,
+      );
+    }
+    for (final points in shape.lines) {
+      canvas.drawPath(Path()..addPolygon(points, false), line);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Drawn old) => old.shape != shape || old.color != color;
 }

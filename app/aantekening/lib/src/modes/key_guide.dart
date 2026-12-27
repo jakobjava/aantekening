@@ -9,10 +9,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
 import '../look/marks.dart';
+import '../look/palette.dart';
 import '../look/panel.dart';
 import '../look/steady_size.dart';
 import '../look/tones.dart';
@@ -350,42 +350,64 @@ class _GuidePane extends StatelessWidget {
       children: <Widget>[
         PaneDragArea(
           child: Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
+            // As the head of every pane ([PaneHeader]), its words over those
+            // of the columns.
+            constraints: const BoxConstraints(minHeight: PaneHeader.height),
+            padding: const EdgeInsets.symmetric(horizontal: Sizes.panelPadding),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: tones.line)),
             ),
             child: Row(
               children: <Widget>[
-                SmallCaps(layer.title),
-                const Spacer(),
+                HeadingWords(layer.title),
                 const SizedBox(width: 16),
-                for (final (index, key) in trail.indexed) ...<Widget>[
-                  if (index > 0)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Mark(
-                        MarkShape.chevronRight,
-                        size: 8,
-                        color: tones.muted,
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: <Widget>[
+                      // The way here, but where it is the menu's own name:
+                      // one opened by a right-click, or by the Menu key.
+                      for (final (index, key)
+                          in (trail.length == 1 && trail.single == layer.title
+                                  ? const <String>[]
+                                  : trail)
+                              .indexed) ...<Widget>[
+                        if (index > 0)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: Mark(
+                              MarkShape.chevronRight,
+                              size: 8,
+                              color: tones.muted,
+                            ),
+                          ),
+                        KeyCap(key, accented: true),
+                      ],
+                      const SizedBox(width: KeyHints.apart - 3),
+                      // The keys that go back or away, by the way here: left
+                      // out where the window is too narrow for them.
+                      Flexible(
+                        child: KeyHints(<String>[
+                          if (trail.length > 1) 'Bksp  back',
+                          'Esc  close',
+                        ], alignment: Alignment.centerRight),
                       ),
-                    ),
-                  KeyCap(key, accented: true),
-                ],
-                const SizedBox(width: 10),
-                // The keys that go back or away, by the way here.
-                KeyHint(trail.length > 1 ? 'Bksp  back   Esc' : 'Esc'),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
         ),
-        Flexible(child: SingleChildScrollView(child: body)),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(8),
+            child: body,
+          ),
+        ),
       ],
     );
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: sized ? pane : IntrinsicWidth(child: pane),
-    );
+    return sized ? pane : IntrinsicWidth(child: pane);
   }
 
   /// The space between columns, the rule down its middle.
@@ -444,7 +466,7 @@ class _GuidePane extends StatelessWidget {
               style: const TextStyle(
                 fontSize: Lettering.small,
                 height: Lettering.smallHeight,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           )
@@ -504,28 +526,24 @@ class KeyCap extends StatelessWidget {
     ModeKey.backspace: 'Bksp',
   };
 
+  /// [label] as it is written.
+  static String nameOf(String label) => _shown[label] ?? label;
+
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
-    // A key is its name, in the serif, as basis names keys: no cap drawn
-    // round it. One that opens more is a place, and in the places' blue.
-    final colour = accented ? Chalk.blue : tones.emphasis;
+    // A key is its name, as every app names keys: no cap drawn round it. One that opens more is a place, and in the places' blue.
+    final colour = accented ? Palette.blue : tones.emphasis;
     return Container(
       constraints: const BoxConstraints(minWidth: 20),
       height: 21,
       padding: const EdgeInsets.symmetric(horizontal: 3),
       alignment: Alignment.center,
       child: Text(
-        _shown[label] ?? label,
+        nameOf(label),
         maxLines: 1,
         softWrap: false,
-        style: TextStyle(
-          fontFamily: Lettering.serif,
-          fontSize: Lettering.small,
-          height: 1,
-          fontFeatures: Lettering.lining,
-          color: enabled ? colour : tones.faint,
-        ),
+        style: Lettering.label(color: enabled ? colour : tones.faint),
       ),
     );
   }
@@ -550,6 +568,7 @@ class KeyGuideRow extends StatelessWidget {
       child: InkWell(
         onTap: enabled ? onTap : null,
         hoverColor: tones.veil,
+        borderRadius: Corners.tab,
         child: SizedBox(
           height: Sizes.row,
           child: Padding(
@@ -586,9 +605,6 @@ class KeyGuideRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: Lettering.small,
-                      fontStyle: opens || opensMore(action.label)
-                          ? FontStyle.italic
-                          : FontStyle.normal,
                       color: enabled ? tones.text : tones.faint,
                     ),
                   ),
@@ -625,11 +641,15 @@ class _Tile extends StatelessWidget {
       InkWell(
         onTap: action.enabled ? onTap : null,
         hoverColor: tones.veil,
+        borderRadius: Corners.tab,
         child: Container(
           width: width,
           height: height,
           margin: const EdgeInsets.all(1),
-          decoration: BoxDecoration(color: checked ? tones.lift : null),
+          decoration: BoxDecoration(
+            color: checked ? tones.lift : null,
+            borderRadius: Corners.tab,
+          ),
           child: Stack(
             children: <Widget>[
               Positioned.fill(
@@ -644,7 +664,7 @@ class _Tile extends StatelessWidget {
                 child: Text(
                   action.key,
                   style: TextStyle(
-                    fontFamily: Lettering.serif,
+                    fontFamily: Lettering.sans,
                     fontSize: Lettering.small,
                     height: 1,
                     fontFeatures: Lettering.lining,

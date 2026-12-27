@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'block_paragraph.dart';
+import 'text_styles.dart';
 
 /// The formula being edited, as it is drawn over the text: its source, and
 /// the caret, selection and highlights in it, in offsets of the source, and
@@ -150,16 +151,16 @@ class RenderFormulaLayer extends RenderProxyBox {
   });
 
   /// The room above and below the source, inside the field round it.
-  static const double _padding = 1;
+  static const double _padding = 5;
 
   /// The room between the line the formula is in and the field beneath.
-  static const double _gap = 3;
+  static const double _gap = 5;
 
   /// The field's corners, as round as those of the box it lies along.
-  static const Radius _fieldCorner = Radius.zero;
+  static const Radius _fieldCorner = Radius.circular(RichTextStyles.boxCorner);
 
-  /// The corners of the outline round the formula as it is typeset.
-  static const Radius _slotCorner = Radius.zero;
+  /// The corners of the wash behind the formula as it is typeset.
+  static const Radius _slotCorner = Radius.circular(3);
 
   final TextPainter _painter = TextPainter(
     textDirection: TextDirection.ltr,
@@ -300,12 +301,13 @@ class RenderFormulaLayer extends RenderProxyBox {
         : (Paint()
             ..color = outline
             ..style = PaintingStyle.stroke
-            ..strokeWidth = _blockPaint.caretWidth * 0.7 * screenPixelIn(this));
+            ..strokeWidth = _blockPaint.caretWidth * screenPixelIn(this));
     final slot = _slot;
-    if (stroke != null && slot != null) {
+    // The formula it is of is in a light wash of the field's own colour.
+    if (outline != null && slot != null) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(slot.inflate(1), _slotCorner),
-        stroke,
+        RRect.fromRectAndRadius(slot.inflate(2), _slotCorner),
+        Paint()..color = outline.withValues(alpha: 0.1),
       );
     }
     final box = _box;
@@ -321,7 +323,16 @@ class RenderFormulaLayer extends RenderProxyBox {
     ];
 
     final field = RRect.fromRectAndRadius(box, _fieldCorner);
-    canvas.drawRRect(field, Paint()..color = _blockPaint.formulaColor);
+    // Over the text beneath it, a soft shadow about it.
+    final pixel = screenPixelIn(this);
+    canvas
+      ..drawRRect(
+        field.shift(Offset(0, 3 * pixel)),
+        Paint()
+          ..color = const Color(0x2E1B1B19)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 * pixel),
+      )
+      ..drawRRect(field, Paint()..color = _blockPaint.formulaColor);
     for (final mark in formula.marks) {
       final paint = Paint()..color = mark.color;
       for (final rect in rangeRects(mark.range.start, mark.range.end)) {

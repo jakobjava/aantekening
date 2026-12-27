@@ -511,7 +511,7 @@ void main() {
           supportFolderProvider.overrideWith((ref) async => '/support'),
         ],
         child: MaterialApp(
-          theme: AppTheme.chalk(),
+          theme: AppTheme.desk(),
           home: const Scaffold(body: SettingsView(initial: SettingsPage.files)),
         ),
       ),

@@ -1,4 +1,4 @@
-/// The bar: one line along the foot of the window, saying what mode the keys
+/// The bar: one line along the top of the window, saying what mode the keys
 /// are in, which tabs are open, and what the page has in hand.
 library;
 
@@ -13,9 +13,10 @@ import '../command_menu.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
 import '../editor/page_status.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/marks.dart';
+import '../look/motion.dart' show moving;
+import '../look/palette.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
 import '../modes/editor_mode.dart';
@@ -23,22 +24,18 @@ import 'tab_titles.dart';
 import 'tabs.dart';
 
 /// The mode, the tabs, and what the page with the keys has in hand — the
-/// pen, the zoom, a save under way — on a bar along the foot of the window,
-/// the whole width of it (grondwet 6.8): the page above it, never under it,
-/// a hairline between the two.
+/// pen, the zoom, a save under way — on a bar along the top of the window,
+/// the whole width of it (ADR 68): the page beneath it, never behind it.
 class StatusLine extends StatelessWidget {
   const StatusLine({super.key});
 
-  /// How tall it is, its rule included.
+  /// How tall it is.
   static const double height = Sizes.bar;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.tones.base,
-        border: Border(top: BorderSide(color: context.tones.line)),
-      ),
+    return ColoredBox(
+      color: context.tones.pane,
       child: const Material(
         type: MaterialType.transparency,
         child: SizedBox(
@@ -47,7 +44,7 @@ class StatusLine extends StatelessWidget {
             children: <Widget>[
               SizedBox(width: 12),
               _Mode(),
-              SizedBox(width: Sizes.barGap - 10),
+              SizedBox(width: Sizes.barGap - 4),
               Expanded(child: _Tabs()),
               SizedBox(width: 8),
               PageStatus(),
@@ -60,7 +57,7 @@ class StatusLine extends StatelessWidget {
   }
 }
 
-/// The mode: its name in small capitals, in its colour.
+/// The mode: its name, bold and in its colour.
 class _Mode extends ConsumerWidget {
   const _Mode();
 
@@ -71,16 +68,17 @@ class _Mode extends ConsumerWidget {
       label: '${mode.label} mode',
       child: ExcludeSemantics(
         child: Text(
-          mode.label.toLowerCase(),
-          style: Lettering.label(color: mode.colour),
+          mode.label,
+          style: Lettering.label(color: mode.colour)
+              .copyWith(fontWeight: FontWeight.w700),
         ),
       ),
     );
   }
 }
 
-/// The open tabs, numbered as Alt and a digit shows them: the one showing
-/// marked, each shown by a click, closed by a middle-click or the cross on
+/// The open tabs, in the order Alt and a digit shows them: the one showing
+/// on a band, each shown by a click, closed by a middle-click or the cross on
 /// it, and moved by dragging it along the line.
 class _Tabs extends ConsumerWidget {
   const _Tabs();
@@ -246,8 +244,6 @@ class _Tab extends ConsumerStatefulWidget {
 }
 
 class _TabState extends ConsumerState<_Tab> {
-  /// How large the cross that closes it is.
-
   bool _hovering = false;
 
   TabsController get _tabs => ref.read(tabsProvider.notifier);
@@ -285,8 +281,8 @@ class _TabState extends ConsumerState<_Tab> {
   Widget build(BuildContext context) {
     final tones = context.tones;
     final showing = widget.showing;
+    final ground = showing ? tones.selection : tones.hover;
     final title = _TabTitle(
-      number: widget.index + 1,
       tab: widget.tab,
       showing: showing,
       beside: widget.beside,
@@ -305,28 +301,54 @@ class _TabState extends ConsumerState<_Tab> {
         onSecondaryTap: _showMenu,
         child: Container(
           height: StatusLine.height,
-          color: _hovering ? tones.veil : null,
+          alignment: Alignment.center,
           child: Stack(
             alignment: Alignment.centerLeft,
             children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(left: 10, right: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Flexible(child: title),
-                    Opacity(
-                      opacity: _hovering ? 1 : 0,
+              AnimatedContainer(
+                duration: moving(context, Motion.arrive),
+                height: TabWords.height,
+                constraints: const BoxConstraints(minWidth: 40),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: showing
+                      ? tones.selection
+                      : _hovering
+                      ? tones.hover
+                      : tones.hover.withValues(alpha: 0),
+                  borderRadius: Corners.tab,
+                ),
+                child: Center(widthFactor: 1, child: title),
+              ),
+              // Over the end of the name, and only under the pointer: the
+              // name stands in the middle of its tab.
+              if (_hovering)
+                Positioned(
+                  right: 0,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: Corners.tab,
+                      gradient: LinearGradient(
+                        colors: <Color>[
+                          ground.withValues(alpha: 0),
+                          ground,
+                          ground,
+                        ],
+                        stops: const <double>[0, 0.35, 1],
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 10),
                       child: MarkButton(
                         MarkShape.close,
                         tooltip: closeTooltip,
+                        size: TabWords.height,
                         markSize: 9,
                         onPressed: () => _tabs.close(widget.index),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -365,17 +387,15 @@ class _TabState extends ConsumerState<_Tab> {
   }
 }
 
-/// A tab's number and name: its page's title, or where it is while it has
+/// A tab's name: its page's title, or where it is while it has
 /// no page.
 class _TabTitle extends ConsumerWidget {
   const _TabTitle({
-    required this.number,
     required this.tab,
     required this.showing,
     this.beside = false,
   });
 
-  final int number;
   final NoteTab tab;
   final bool showing;
 
@@ -386,79 +406,17 @@ class _TabTitle extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final title = ref.watch(tabTitleProvider(tab));
 
-    // The one showing in the text's colour, with a line under it, the one
-    // beside it in chalk, the rest dim.
-    final colour = showing
-        ? Chalk.bright
-        : beside
-        ? Chalk.chalk
-        : Chalk.dim;
-    // One line, cut short where there is not room for it all: the
-    // numeral first, then as much of the title as fits.
-    final words = Text.rich(
-      TextSpan(
-        children: <InlineSpan>[
-          TextSpan(text: romanNumeral(number)),
-          const TextSpan(text: '\u2002'),
-          TextSpan(
-            text: title,
-            style: TextStyle(
-              fontStyle: tab.pageId == null && !tab.chat
-                  ? FontStyle.italic
-                  : FontStyle.normal,
-            ),
-          ),
-        ],
-      ),
+    // The one showing, and the one beside it, in the text's colour.
+    final colour = showing || beside ? Palette.text : Palette.quiet;
+    return Text(
+      title,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: Lettering.small,
         height: Lettering.smallHeight,
-        fontWeight: showing ? FontWeight.w600 : FontWeight.w400,
         color: colour,
       ),
     );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: showing ? Chalk.bright : Colors.transparent,
-            width: 2,
-          ),
-        ),
-      ),
-      child: words,
-    );
   }
-}
-
-/// [number] as a small roman numeral — i, ii, iii, iv — as workspaces and
-/// tabs are numbered, and the chapters of a table of contents.
-String romanNumeral(int number) {
-  if (number <= 0) return '$number';
-  const values = <(int, String)>[
-    (1000, 'm'),
-    (900, 'cm'),
-    (500, 'd'),
-    (400, 'cd'),
-    (100, 'c'),
-    (90, 'xc'),
-    (50, 'l'),
-    (40, 'xl'),
-    (10, 'x'),
-    (9, 'ix'),
-    (5, 'v'),
-    (4, 'iv'),
-    (1, 'i'),
-  ];
-  final roman = StringBuffer();
-  var left = number;
-  for (final (value, letters) in values) {
-    while (left >= value) {
-      roman.write(letters);
-      left -= value;
-    }
-  }
-  return roman.toString();
 }

@@ -1,5 +1,5 @@
-/// The search line: vim's `/`, a bar of glass by the status line to type
-/// what to find into, the page marking it as it is typed and the pages
+/// The search line: vim's `/`, a panel under the bar to type what to find
+/// into, the page marking it as it is typed and the pages
 /// that have it listed beneath.
 library;
 
@@ -13,10 +13,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../commands/typing_keys.dart';
 import '../files/section_files.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/cursor_list.dart';
 import '../look/fields.dart';
+import '../look/palette.dart';
 import '../look/panel.dart';
 import '../look/thing_icons.dart';
 import '../look/tones.dart';
@@ -82,12 +82,12 @@ class SearchLine extends ConsumerStatefulWidget {
     return BoxConstraints(
       minWidth: width,
       maxWidth: width,
-      maxHeight: height + 1 + _listed * _HitRow.height + 16,
+      maxHeight: height + _listed * _HitRow.height + 2 * Sizes.panelRows,
     );
   }
 
-  /// How tall it is with nothing found: the heading, and the line typed in.
-  static const double height = 12 + 36 + TypeLine.height + 8;
+  /// How tall it is with nothing found: the line typed in.
+  static const double height = TypeLine.height;
 
   @override
   ConsumerState<SearchLine> createState() => _SearchLineState();
@@ -184,48 +184,42 @@ class _SearchLineState extends ConsumerState<SearchLine> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Heading('Search', aside: count),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-            child: CallbackShortcuts(
-              bindings: <ShortcutActivator, VoidCallback>{
-                const SingleActivator(LogicalKeyboardKey.enter): () =>
-                    _close(keep: true),
-                const SingleActivator(LogicalKeyboardKey.escape): () =>
-                    _close(keep: false),
-                const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-                    _session.step(1),
-                const SingleActivator(LogicalKeyboardKey.tab): () =>
-                    _session.step(1),
-                const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-                    _session.step(-1),
-                const SingleActivator(
-                  LogicalKeyboardKey.tab,
-                  shift: true,
-                ): () =>
-                    _session.step(-1),
-              },
-              child: RowsBeneath(
-                onStep: _session.step,
-                child: TypeLine(
-                  label: 'Search all notes',
-                  controller: _query,
-                  focusNode: _field,
-                  onChanged: _changed,
-                ),
+          CallbackShortcuts(
+            bindings: <ShortcutActivator, VoidCallback>{
+              const SingleActivator(LogicalKeyboardKey.enter): () =>
+                  _close(keep: true),
+              const SingleActivator(LogicalKeyboardKey.escape): () =>
+                  _close(keep: false),
+              const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                  _session.step(1),
+              const SingleActivator(LogicalKeyboardKey.tab): () =>
+                  _session.step(1),
+              const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                  _session.step(-1),
+              const SingleActivator(LogicalKeyboardKey.tab, shift: true): () =>
+                  _session.step(-1),
+            },
+            child: RowsBeneath(
+              onStep: _session.step,
+              child: TypeLine(
+                label: 'Search all notes',
+                bare: true,
+                padding: Sizes.panelPadding,
+                controller: _query,
+                focusNode: _field,
+                trailing: count.isEmpty
+                    ? null
+                    : Text(count, style: Lettering.aside),
+                onChanged: _changed,
               ),
             ),
           ),
-          if (hits.isNotEmpty) ...<Widget>[
-            Divider(height: 1, color: tones.line),
+          if (hits.isNotEmpty)
             Flexible(
               child: CursorList(
                 cursor: showing,
                 shrinkWrap: true,
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(Sizes.panelRows),
                 itemCount: hits.length,
                 itemExtent: _HitRow.height,
                 itemBuilder: (context, index) => _HitRow(
@@ -235,24 +229,17 @@ class _SearchLineState extends ConsumerState<SearchLine> {
                 ),
               ),
             ),
-          ],
           // The files found, each opened with a click: not stepped
           // through, as opening one opens another program.
           if (files.isNotEmpty) ...<Widget>[
-            Divider(height: 1, color: tones.line),
+            if (hits.isNotEmpty) Divider(height: 1, color: tones.line),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 12, 6),
               child: Wrap(
                 spacing: 2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  Text(
-                    'Files',
-                    style: TextStyle(
-                      fontSize: Lettering.small,
-                      color: tones.muted,
-                    ),
-                  ),
+                  const Text('Files', style: Lettering.aside),
                   for (final found in files)
                     SmallButton(
                       found.file.title,
@@ -292,8 +279,8 @@ class _HitRow extends StatelessWidget {
   Widget build(BuildContext context) => RowTile(
     selected: current,
     onTap: onTap,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    leading: const ThingIcon(Thing.page, beside: true),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    leading: const ThingIcon(Thing.page),
     title: Text(pageTitleOrPlaceholder(hit.title)),
     subtitle: Text.rich(highlightedSnippet(hit.snippet, context.tones)),
   );
@@ -328,8 +315,8 @@ TextSpan highlightedSnippet(String snippet, Tones tones) {
       TextSpan(
         text: snippet.substring(start + 1, end),
         style: const TextStyle(
-          color: Chalk.board,
-          backgroundColor: Chalk.yellow,
+          color: Palette.base,
+          backgroundColor: Palette.yellow,
         ),
       ),
     );

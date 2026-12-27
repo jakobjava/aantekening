@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../look/chalk.dart';
+import '../../look/palette.dart';
 import 'block_view.dart';
 
 /// What to draw over and under one block's text, in laid-out offsets.
@@ -98,7 +98,7 @@ class BlockPaint {
     this.formulaOutline,
     this.caretWidth = 1.6,
     this.addedColor = const Color(0x3D4F7A3F),
-    this.hiddenColor = PaperChalk.red,
+    this.hiddenColor = PaperPalette.red,
   });
 
   /// Behind what agents added, while their changes are shown.

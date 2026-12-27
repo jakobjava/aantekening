@@ -1,9 +1,10 @@
-/// A ring round what the keys moved to, where it is, at once: nothing
-/// glides or fades (ADR 61).
+/// A ring round what the keys moved to, where it is, at once: it says where
+/// one is, on a page that holds still.
 library;
 
 import 'dart:async';
 
+import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -90,8 +91,11 @@ class _Ring extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = this.rect;
     if (rect == null) return;
-    canvas.drawRect(
-      rect.inflate(_outside),
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        rect.inflate(_outside),
+        const Radius.circular(SelectionHandles.outlineCorner + 2),
+      ),
       Paint()
         ..color = colour
         ..style = PaintingStyle.stroke

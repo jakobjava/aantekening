@@ -11,14 +11,13 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/dates.dart';
 import '../look/fields.dart';
 import '../look/marks.dart';
+import '../look/palette.dart';
 import '../look/panel.dart';
 import '../look/thing_icons.dart';
-import '../look/tones.dart';
 import '../providers.dart';
 import 'kept_chats.dart';
 
@@ -49,7 +48,6 @@ class _ChatListState extends ConsumerState<ChatList> {
 
   @override
   Widget build(BuildContext context) {
-    final tones = context.tones;
     final filter = (query: _query.text, notebookId: _notebook);
     final chats = ref.watch(keptChatsProvider(filter));
     final everywhere = ref.watch(
@@ -76,19 +74,18 @@ class _ChatListState extends ConsumerState<ChatList> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const PaneHeader(title: 'Chats'),
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: TypeLine(
-                  label: 'Find a chat by its words',
-                  controller: _query,
-                  autofocus: true,
-                  onChanged: (_) => setState(() {}),
-                ),
+              TypeLine(
+                label: 'Find a chat by its words',
+                bare: true,
+                padding: Sizes.panelPadding,
+                controller: _query,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
               ),
               if (touched.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                  // A tab's words begin where the rows' do.
+                  padding: const EdgeInsets.fromLTRB(7, 6, 7, 0),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: TabRow<String?>(
@@ -102,7 +99,6 @@ class _ChatListState extends ConsumerState<ChatList> {
                     ),
                   ),
                 ),
-              Divider(height: 1, color: tones.line),
               Expanded(
                 child: listed.isEmpty
                     ? Padding(
@@ -117,7 +113,7 @@ class _ChatListState extends ConsumerState<ChatList> {
                         ),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(Sizes.panelRows),
                         itemCount: listed.length,
                         itemBuilder: (context, index) {
                           final (:chat, notebooks: touchedHere) = listed[index];
@@ -125,7 +121,11 @@ class _ChatListState extends ConsumerState<ChatList> {
                             for (final id in touchedHere) ?notebooks[id],
                           ];
                           return RowTile(
-                            leading: const ThingIcon(Thing.chat, beside: true),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                            leading: const ThingIcon(Thing.chat),
                             title: Text(
                               chat.title,
                               maxLines: 1,
@@ -141,10 +141,6 @@ class _ChatListState extends ConsumerState<ChatList> {
                                 ),
                                 if (where.isNotEmpty) where.join(', '),
                               ].join(' · '),
-                              style: TextStyle(
-                                fontSize: Lettering.small,
-                                color: tones.muted,
-                              ),
                             ),
                             selected: chat.id == widget.shown,
                             trailing: MarkButton(

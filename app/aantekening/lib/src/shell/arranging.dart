@@ -8,7 +8,7 @@ import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-import '../look/chalk.dart';
+import '../look/palette.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
 import 'library_menu.dart';
@@ -78,6 +78,8 @@ class _ArrangeableRowState<T extends TreeNode>
       builder: (context, candidates, _) {
         final above = _above;
         return Stack(
+          // As tall as its place in the list, not as its words.
+          fit: StackFit.passthrough,
           children: <Widget>[
             widget.child,
             if (candidates.isNotEmpty && above != null)
@@ -88,7 +90,7 @@ class _ArrangeableRowState<T extends TreeNode>
                 bottom: above ? null : 0,
                 child: const IgnorePointer(
                   child: ColoredBox(
-                    color: Chalk.bright,
+                    color: Palette.text,
                     child: SizedBox(height: 2),
                   ),
                 ),
@@ -210,7 +212,7 @@ class _DropIntoRowState<T extends TreeNode> extends State<DropIntoRow<T>> {
               decoration: BoxDecoration(
                 color: emphasis.withValues(alpha: 0.12),
                 border: Border.all(color: emphasis, width: 1.5),
-                borderRadius: BorderRadius.zero,
+                borderRadius: Corners.row,
               ),
               child: widget.child,
             ),

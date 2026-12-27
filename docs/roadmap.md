@@ -141,12 +141,13 @@ Files are kept beside the pages (ADR 60). Not yet:
 
 ## Planned, in rough order
 
-1. **The layout.** ADR 61 and ADR 66 gave the app the look and the keys of
+1. **The layout.** ADR 66 and ADR 68 gave the app the look and the keys of
    every other app, but kept where things are: what floats still floats, moved and sized by
    hand. The chat is a pane in the split (ADR 62), and the library a look
    round the notes, files and chats in a tab (ADR 63). Next, as the
-   concept drew it: the chat set as a conversation, its work shown as it
-   goes; and the library marking a page an agent changed and no one has
+   concept drew it: the library's contents standing beside the page, for
+   whoever wants them there; the chat set as a conversation, its work shown
+   as it goes; and the library marking a page an agent changed and no one has
    looked at since, which needs an index of such changes first.
 
 2. **Move the database onto an isolate.** Every repository method is already

@@ -16,11 +16,11 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../chat/chat.dart';
 import '../command_menu.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/dates.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 import '../look/tones.dart';
 import '../providers.dart';
 import '../reported.dart';
@@ -278,9 +278,11 @@ Future<void> showEarlierContents(
 ) => showAppDialog<void>(
   context: context,
   builder: (context) => PanelDialog(
-    title: Text('What “${file.title}” held before'),
-    content: SizedBox(
-      width: 420,
+    title: 'What it held before',
+    about: file.title,
+    onClose: () => Navigator.of(context).pop(),
+    padding: const EdgeInsets.all(Sizes.panelRows),
+    content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -320,11 +322,5 @@ Future<void> showEarlierContents(
         ],
       ),
     ),
-    actions: <Widget>[
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Close'),
-      ),
-    ],
   ),
 );

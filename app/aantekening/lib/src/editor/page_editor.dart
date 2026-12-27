@@ -29,10 +29,10 @@ import '../files/notes_keeper.dart';
 import '../files/notes_location.dart';
 import '../input_trace.dart';
 import '../links/note_links.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/floating_pane.dart';
 import '../look/motion.dart';
+import '../look/palette.dart';
 import '../look/panel.dart';
 import '../look/tones.dart';
 import '../modes/editor_mode.dart';
@@ -829,7 +829,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
                         ),
                       ),
                       trackpadPanScale: _trackpadPanScale,
-                      selectionColor: context.tones.paperEmphasis,
+                      selectionColor: context.tones.paperPicked,
                       deskColor: context.tones.desk,
                       afterSheets: SmallButton(
                         '+  Add sheet',

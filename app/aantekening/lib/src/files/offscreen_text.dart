@@ -266,7 +266,7 @@ Future<T> _offscreen<T>(
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: Theme(
-        data: AppTheme.chalk(),
+        data: AppTheme.desk(),
         child: EmbedStandIns(
           child: SizedBox.fromSize(
             size: region.size,

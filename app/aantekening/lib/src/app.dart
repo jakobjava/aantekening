@@ -11,9 +11,9 @@ import 'commands/typing_keys.dart';
 import 'editor/text/formula_preamble.dart';
 import 'editor/text/text_styles.dart';
 import 'look/appearance.dart';
-import 'look/chalk.dart';
+import 'look/palette.dart';
 import 'look/theme.dart';
-import 'look/thing_icons.dart';
+import 'look/tones.dart';
 import 'preferences.dart';
 import 'reading/reading.dart';
 import 'reading/reading_shell.dart';
@@ -24,7 +24,7 @@ class AantekeningApp extends ConsumerWidget {
   const AantekeningApp({super.key});
 
   /// The one look, made once for a mouse and once for fingers.
-  static final ThemeData _desk = AppTheme.chalk();
+  static final ThemeData _desk = AppTheme.desk();
   static final ThemeData _phone = AppTheme.phone();
 
   @override
@@ -39,7 +39,7 @@ class AantekeningApp extends ConsumerWidget {
     return MaterialApp(
       title: 'aantekening',
       debugShowCheckedModeBanner: false,
-      // One look (ADR 66): dark, whatever the system asks.
+      // One look (ADR 68): dark, whatever the system asks.
       themeMode: ThemeMode.dark,
       theme: theme,
       darkTheme: theme,
@@ -92,7 +92,7 @@ class InterfaceScale extends StatelessWidget {
 /// which text set in Consolas is.
 void registerFontLicence() => LicenseRegistry.addLicense(() async* {
   yield LicenseEntryWithLineBreaks(<String>[
-    Lettering.serif,
+    Lettering.sans,
     Lettering.sans,
     Lettering.mono,
   ], await rootBundle.loadString('fonts/Libertinus-OFL.txt'));
@@ -106,12 +106,6 @@ void registerFontLicence() => LicenseRegistry.addLicense(() async* {
   yield LicenseEntryWithLineBreaks(<String>[
     RichTextStyles.consolasMeasure,
   ], await rootBundle.loadString('fonts/Inconsolata-OFL.txt'));
-  // On Linux the icons are the system's, and none is in the app.
-  if (ThingIcons.brought) {
-    yield LicenseEntryWithLineBreaks(<String>[
-      'Papirus icons',
-    ], await rootBundle.loadString('assets/papirus/LICENSE'));
-  }
 });
 
 class _AppScrollBehavior extends MaterialScrollBehavior {
@@ -125,14 +119,21 @@ class _AppScrollBehavior extends MaterialScrollBehavior {
     PointerDeviceKind.stylus,
   };
 
-  /// A list stops where it ends, on a phone as well: it neither stretches
-  /// nor glows.
+  /// Under a finger a list stretches where it ends, so that one that has
+  /// ended can be told from one that is stuck (grondwet A4); under a wheel it
+  /// stops.
   @override
   Widget buildOverscrollIndicator(
     BuildContext context,
     Widget child,
     ScrollableDetails details,
-  ) => child;
+  ) => context.tones.touched
+      ? StretchingOverscrollIndicator(
+          axisDirection: details.direction,
+          clipBehavior: details.decorationClipBehavior ?? Clip.hardEdge,
+          child: child,
+        )
+      : child;
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) =>

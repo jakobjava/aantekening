@@ -22,10 +22,10 @@ import '../files/import_flow.dart';
 import '../files/notes_keeper.dart';
 import '../files/notes_location.dart';
 import '../files/pdf_export.dart';
-import '../look/chalk.dart';
 import '../look/controls.dart';
 import '../look/motion.dart';
-import '../look/panel.dart';
+import '../look/palette.dart';
+import '../look/panel_dialog.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 import '../providers.dart';
@@ -87,23 +87,24 @@ class _ChatsSectionState extends ConsumerState<_ChatsSection> {
       children: <Widget>[
         SettingRow(
           label: 'Terminal',
-          child: TextField(
-            controller: _terminal,
-            style: const TextStyle(fontSize: Lettering.body),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: found == null
-                  ? 'None found: name one'
-                  : p.basename(found.program),
-            ),
-            onChanged: (named) => unawaited(
-              ref
-                  .read(preferencesProvider)
-                  .value
-                  ?.set(
-                    terminalKey,
-                    named.trim().isEmpty ? null : named.trim(),
-                  ),
+          child: SizedBox(
+            width: 260,
+            child: TextField(
+              controller: _terminal,
+              decoration: InputDecoration(
+                hintText: found == null
+                    ? 'None found: name one'
+                    : p.basename(found.program),
+              ),
+              onChanged: (named) => unawaited(
+                ref
+                    .read(preferencesProvider)
+                    .value
+                    ?.set(
+                      terminalKey,
+                      named.trim().isEmpty ? null : named.trim(),
+                    ),
+              ),
             ),
           ),
         ),
@@ -118,12 +119,6 @@ bool get _canChooseFolders =>
     !Platform.isAndroid &&
     !Platform.isIOS &&
     (Platform.environment['AANTEKENING_HOME'] ?? '').isEmpty;
-
-TextStyle _note(BuildContext context) => TextStyle(
-  fontSize: Lettering.small,
-  height: Lettering.smallHeight,
-  color: context.tones.muted,
-);
 
 /// Something done that takes a moment, with what went wrong said beneath.
 Future<void> _attempt(
@@ -147,12 +142,8 @@ class _Path extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: <Widget>[
-      Expanded(
-        child: SelectableText(
-          path,
-          style: const TextStyle(fontSize: Lettering.body),
-        ),
-      ),
+      Expanded(child: SelectableText(path)),
+      const SizedBox(width: 12),
       SmallButton(
         'Copy',
         tooltip: 'Copy where the folder is',
@@ -164,6 +155,23 @@ class _Path extends StatelessWidget {
         onPressed: () => unawaited(launchUrl(Uri.directory(path))),
       ),
     ],
+  );
+}
+
+/// Buttons beside each other, under what they are about.
+class _Buttons extends StatelessWidget {
+  const _Buttons(this.buttons);
+
+  final List<Widget> buttons;
+
+  @override
+  Widget build(BuildContext context) => SettingBlock(
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: buttons,
+    ),
   );
 }
 
@@ -192,21 +200,19 @@ class _NotesFolderSectionState extends ConsumerState<_NotesFolderSection> {
     final agreed = await showAppDialog<bool>(
       context: context,
       builder: (context) => PanelDialog(
-        title: Text(
-          holdsNotes ? 'Open the notes in this folder?' : 'Move your notes?',
-        ),
-        content: SizedBox(
-          width: 460,
-          child: Text(
-            holdsNotes
-                ? 'The folder holds notes already, as another computer '
-                      'keeping its notes there would have put them. They '
-                      'are opened, and kept in step with that computer; the '
-                      'notes you have open now stay where they are.'
-                : 'Your notes are copied to\n$target\nand each file checked '
-                      'as it arrives. The folder they are in now is left as '
-                      'it is; delete it once you are sure.',
-          ),
+        title: holdsNotes
+            ? 'Open the notes in this folder?'
+            : 'Move your notes?',
+        width: 480,
+        content: Text(
+          holdsNotes
+              ? 'The folder holds notes already, as another computer '
+                    'keeping its notes there would have put them. They '
+                    'are opened, and kept in step with that computer; the '
+                    'notes you have open now stay where they are.'
+              : 'Your notes are copied to\n$target\nand each file checked '
+                    'as it arrives. The folder they are in now is left as '
+                    'it is; delete it once you are sure.',
         ),
         actions: <Widget>[
           TextButton(
@@ -255,30 +261,28 @@ class _NotesFolderSectionState extends ConsumerState<_NotesFolderSection> {
           'others. The index that makes searching instant stays on this '
           'computer.',
       children: <Widget>[
-        if (folder != null) _Path(folder),
-        Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 8),
-          child: Text(
-            state,
-            style: TextStyle(
-              fontSize: Lettering.small,
-              color: problem == null ? tones.muted : Chalk.red,
-            ),
+        SettingBlock(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (folder != null) _Path(folder),
+              Text(
+                state,
+                style: Lettering.label(
+                  color: problem == null ? tones.muted : Palette.red,
+                ),
+              ),
+            ],
           ),
         ),
         if (_canChooseFolders)
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              OutlinedButton(
-                onPressed: _moving ? null : _choose,
-                child: const Text('Keep notes in another folder …'),
-              ),
-              if (_moving) const Working('moving the notes'),
-            ],
-          ),
+          _Buttons(<Widget>[
+            OutlinedButton(
+              onPressed: _moving ? null : _choose,
+              child: const Text('Keep notes in another folder …'),
+            ),
+            if (_moving) const Working('moving the notes'),
+          ]),
       ],
     );
   }
@@ -319,7 +323,8 @@ class _BackupsSection extends ConsumerWidget {
       children: <Widget>[
         SettingRow(
           label: 'Back up',
-          child: ChoiceRow<BackupInterval>(
+          child: DropDown<BackupInterval>(
+            name: 'Back up',
             choices: BackupInterval.values,
             selected: settings.interval,
             labelOf: (interval) => interval.label,
@@ -328,56 +333,55 @@ class _BackupsSection extends ConsumerWidget {
         ),
         SettingRow(
           label: 'Keep',
-          child: ChoiceRow<int>(
+          child: DropDown<int>(
+            name: 'Backups to keep',
             choices: BackupSettings.keeps,
             selected: settings.keep,
             labelOf: (keep) => '$keep',
             onSelected: backups.setKeep,
           ),
         ),
-        const SizedBox(height: 6),
-        if (folder != null) _Path(folder),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Text(
-            settings.problem ??
-                (last == null
-                    ? 'No backup made yet.'
-                    : 'Last backed up ${timeSaid(last.millisecondsSinceEpoch)}.'),
-            style: TextStyle(
-              fontSize: Lettering.small,
-              color: settings.problem == null ? tones.muted : Chalk.red,
-            ),
+        SettingBlock(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (folder != null) _Path(folder),
+              Text(
+                settings.problem ??
+                    (last == null
+                        ? 'No backup made yet.'
+                        : 'Last backed up '
+                              '${timeSaid(last.millisecondsSinceEpoch)}.'),
+                style: Lettering.label(
+                  color: settings.problem == null ? tones.muted : Palette.red,
+                ),
+              ),
+            ],
           ),
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
+        _Buttons(<Widget>[
+          OutlinedButton(
+            onPressed: settings.running ? null : () => unawaited(backUp()),
+            child: const Text('Back up now'),
+          ),
+          if (_canChooseFolders)
             OutlinedButton(
-              onPressed: settings.running ? null : () => unawaited(backUp()),
-              child: const Text('Back up now'),
+              onPressed: () => unawaited(chooseFolder()),
+              child: const Text('Back up to another folder …'),
             ),
-            if (_canChooseFolders)
-              OutlinedButton(
-                onPressed: () => unawaited(chooseFolder()),
-                child: const Text('Back up to another folder …'),
-              ),
-            if (settings.folder != null)
-              SmallButton(
-                'Use the app’s own',
-                tooltip: 'Back up beside the app again',
-                onPressed: () => backups.setFolder(null),
-              ),
-            if (_canChooseFolders)
-              OutlinedButton(
-                onPressed: () => unawaited(_restore(context, ref)),
-                child: const Text('Restore a backup …'),
-              ),
-            if (settings.running) const Working('backing up'),
-          ],
-        ),
+          if (settings.folder != null)
+            SmallButton(
+              'Use the app’s own',
+              tooltip: 'Back up beside the app again',
+              onPressed: () => backups.setFolder(null),
+            ),
+          if (_canChooseFolders)
+            OutlinedButton(
+              onPressed: () => unawaited(_restore(context, ref)),
+              child: const Text('Restore a backup …'),
+            ),
+          if (settings.running) const Working('backing up'),
+        ]),
       ],
     );
   }
@@ -418,30 +422,27 @@ class _BinSection extends ConsumerWidget {
           'What you delete goes to the bin, with everything in it, until you '
           'restore it or delete it for good.',
       children: <Widget>[
-        Text(
-          entries.isEmpty
-              ? 'The bin is empty.'
-              : '${entries.length} deleted, $pages '
-                    '${pages == 1 ? 'page' : 'pages'} in all.',
-          style: _note(context),
+        SettingBlock(
+          child: Text(
+            entries.isEmpty
+                ? 'The bin is empty.'
+                : '${entries.length} deleted, $pages '
+                      '${pages == 1 ? 'page' : 'pages'} in all.',
+            style: Lettering.aside,
+          ),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            OutlinedButton(
-              onPressed: () => unawaited(showBin(context)),
-              child: const Text('Open the bin'),
-            ),
-            OutlinedButton(
-              onPressed: entries.isEmpty
-                  ? null
-                  : () => unawaited(emptyBin(context, ref)),
-              child: const Text('Empty the bin'),
-            ),
-          ],
-        ),
+        _Buttons(<Widget>[
+          OutlinedButton(
+            onPressed: () => unawaited(showBin(context)),
+            child: const Text('Open the bin'),
+          ),
+          OutlinedButton(
+            onPressed: entries.isEmpty
+                ? null
+                : () => unawaited(emptyBin(context, ref)),
+            child: const Text('Empty the bin'),
+          ),
+        ]),
       ],
     );
   }
@@ -459,30 +460,12 @@ class _ImportSection extends ConsumerWidget {
         'open.',
     children: <Widget>[
       for (final importer in importers)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      importer.name,
-                      style: const TextStyle(fontSize: Lettering.body),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(importer.description, style: _note(context)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              OutlinedButton(
-                onPressed: () => unawaited(importNotes(context, importer)),
-                child: const Text('Import …'),
-              ),
-            ],
+        SettingRow(
+          label: importer.name,
+          description: importer.description,
+          child: OutlinedButton(
+            onPressed: () => unawaited(importNotes(context, importer)),
+            child: const Text('Import …'),
           ),
         ),
     ],
@@ -517,41 +500,32 @@ class _ExportSection extends ConsumerWidget {
           'page on paper as it looks. A notebook, section or page’s own menu '
           'has Export … and Save as PDF … too.',
       children: <Widget>[
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final (label, node) in <(String, TreeNode?)>[
-              ('Export this notebook …', notebook),
-              ('Export this section …', section),
-              ('Export this page …', page),
-            ])
-              OutlinedButton(
-                onPressed: node == null
-                    ? null
-                    : () => unawaited(exportNotes(context, ref, node)),
-                child: Text(label),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final (label, node) in <(String, TreeNode?)>[
-              ('Notebook as a PDF …', notebook),
-              ('Section as a PDF …', section),
-              ('Page as a PDF …', page),
-            ])
-              OutlinedButton(
-                onPressed: node == null
-                    ? null
-                    : () => unawaited(exportPdf(context, node)),
-                child: Text(label),
-              ),
-          ],
-        ),
+        for (final (label, node) in <(String, TreeNode?)>[
+          ('This notebook', notebook),
+          ('This section', section),
+          ('This page', page),
+        ])
+          SettingRow(
+            label: label,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                OutlinedButton(
+                  onPressed: node == null
+                      ? null
+                      : () => unawaited(exportNotes(context, ref, node)),
+                  child: const Text('Export …'),
+                ),
+                OutlinedButton(
+                  onPressed: node == null
+                      ? null
+                      : () => unawaited(exportPdf(context, node)),
+                  child: const Text('Save as PDF …'),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

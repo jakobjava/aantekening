@@ -79,7 +79,7 @@ Future<void> openEditor(
         ...overrides,
       ],
       child: MaterialApp(
-        theme: AppTheme.chalk(),
+        theme: AppTheme.desk(),
         home: CommandKeys(
           child: Scaffold(body: PageEditor(pageId: pageId)),
         ),
