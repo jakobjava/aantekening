@@ -9,19 +9,10 @@ constitution of all its maker's apps: how they look and behave (`DESIGN.md`,
 applies before changing how something looks, which key does what, or how the
 code is laid out. Where the app does otherwise, and why, is in
 [ADR 66](docs/adr/0066-one-look-and-one-set-of-keys-with-every-other-app.md).
-How it looks is ahead of grondwet, whose next version is to be written from this
-app: ADRs [68](docs/adr/0068-a-look-with-depth-and-movement.md),
-[69](docs/adr/0069-source-sans-and-a-page-says-what-it-is-set-in.md),
-[70](docs/adr/0070-one-layer-from-space.md),
-[71](docs/adr/0071-clean-greys-strong-colours-and-a-page-that-is-a-sheet.md),
-[72](docs/adr/0072-what-one-looks-for-is-shown-as-it-looks.md),
-[73](docs/adr/0073-boards-of-samples-and-sliders.md),
-[74](docs/adr/0074-graph-and-settings-beside-the-page.md),
-[75](docs/adr/0075-one-ladder-of-shadows.md),
-[76](docs/adr/0076-the-chat-alone-in-a-tab.md),
-[77](docs/adr/0077-several-chats-at-work-at-once.md),
-[78](docs/adr/0078-what-is-in-hand-has-a-strip-of-its-own.md) and
-[79](docs/adr/0079-the-phone-has-the-one-layer-too.md) hold for that.
+The look of grondwet's version 6 was made in this app: why it is as it is, is in
+ADRs [68](docs/adr/0068-a-look-with-depth-and-movement.md) to
+[79](docs/adr/0079-the-phone-has-the-one-layer-too.md). A change to the look is
+made in grondwet first.
 
 ## Before you change something
 

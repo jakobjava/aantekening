@@ -60,5 +60,5 @@ A phone has no Space to press. It has a thumb, at the foot of the screen.
   are there before one asks.
 * What the layer opens with is kept in memory while one reads, for it to come up
   with everything in it.
-* grondwet asks for a bar of words on Android, up to four. Its next version is
-  to be written from this.
+* grondwet asked for a bar of words on Android, up to four. Its version 6 is
+  written from this.

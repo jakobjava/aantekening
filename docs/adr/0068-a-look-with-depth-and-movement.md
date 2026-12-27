@@ -1,8 +1,8 @@
 # 68. A look with depth and movement
 
 **Status:** accepted 26 December 2026. Departs from
-[grondwet](https://github.com/jakobjava/grondwet), version 5, whose next version
-is to be written from this app once its look is settled. Supersedes the chalk
+[grondwet](https://github.com/jakobjava/grondwet), version 5; version 6 was
+written from this app once its look was settled. Supersedes the chalk
 look of ADR 61 and the icons of ADR 67; revises the colours, the measures and
 the stillness of ADR 66. The typeface is [ADR
 69](0069-source-sans-and-a-page-says-what-it-is-set-in.md)'s, where the menu
