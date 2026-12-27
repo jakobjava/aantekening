@@ -220,6 +220,8 @@ void main() {
       for (final place in <String>[
         'menu',
         'draw',
+        'pen',
+        'shapes',
         'text',
         'view',
         'graph',
@@ -319,6 +321,20 @@ const Map<String, List<LogicalKeyboardKey>> _places =
       'view': <LogicalKeyboardKey>[
         LogicalKeyboardKey.space,
         LogicalKeyboardKey.keyZ,
+      ],
+      'pen': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.keyD,
+        LogicalKeyboardKey.keyD,
+      ],
+      'shapes': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.keyD,
+        LogicalKeyboardKey.keyS,
+      ],
+      'ink picked by lasso': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.keyV,
+        LogicalKeyboardKey.keyA,
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyD,
       ],
       'ink picked': <LogicalKeyboardKey>[
         LogicalKeyboardKey.keyV,

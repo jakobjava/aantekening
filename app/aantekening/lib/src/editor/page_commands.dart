@@ -6,6 +6,7 @@ import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
 import 'package:flutter/foundation.dart';
 
+import 'palette.dart';
 import 'text/math_templates.dart';
 import 'text/text_box_controller.dart';
 
@@ -16,6 +17,7 @@ class PageCommands {
   const PageCommands({
     required this.canvas,
     required this.text,
+    required this.hasKeys,
     required this.lastInkTool,
     required this.onToolSelected,
     required this.onFormula,
@@ -32,6 +34,9 @@ class PageCommands {
 
   final CanvasController canvas;
   final TextBoxEditorController text;
+
+  /// Whether the page has the keyboard, nothing being typed.
+  final ValueGetter<bool> hasKeys;
 
   /// The pen or the highlighter, whichever was used last: the one colours
   /// and widths are set for while neither is in hand.
@@ -198,6 +203,18 @@ class PageCommands {
     return found;
   }
 
+  /// The ink picked as a pen that would draw it, if any is.
+  PenSettings? get pickedInk => switch (pickedStroke) {
+    final stroke? => PenSettings(
+      tool: stroke.tool,
+      color: NotePalette.opaque(stroke.color),
+      width: stroke.width,
+      line: stroke.line,
+      fill: pickedFilled?.fill,
+    ),
+    null => null,
+  };
+
   /// A filled stroke of the ink picked, if any is filled.
   InkStroke? get pickedFilled {
     for (final element in canvas.selectedElements) {
@@ -208,6 +225,17 @@ class PageCommands {
     }
     return null;
   }
+
+  /// Whether any of the ink picked goes round something to fill: a stroke that
+  /// ends where it began, but for a highlighter's.
+  bool get pickedCanFill => canvas.selectedElements.any(
+    (element) =>
+        element is InkElement &&
+        !element.locked &&
+        element.strokes.any(
+          (stroke) => stroke.tool != InkTool.highlighter && stroke.isClosed,
+        ),
+  );
 
   /// Draws the ink picked in [color]: a highlighter's as translucent as
   /// it was, and never in the inverse of what is beneath, which only a

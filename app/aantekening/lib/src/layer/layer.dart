@@ -39,6 +39,15 @@ abstract class LayerPlace {
   /// it taking the layer away.
   bool get leavesPage => false;
 
+  /// Whether it is a strip beside the bar that stays while one goes on with the
+  /// page: the bar says what it always does, and a key it has nothing for is the
+  /// page's, the strip gone.
+  bool get strip => false;
+
+  /// Whether the keys are still for it: not once one has gone on, by the
+  /// pointer, to something else that takes them.
+  bool get heard => true;
+
   /// Called as the layer goes with Esc, for what was only being looked at to
   /// be put back.
   void left() {}
@@ -264,6 +273,10 @@ class LayerController extends Notifier<LayerState> {
   bool press(String pressed) {
     if (!state.isOpen || covered()) return false;
     final place = state.places.last;
+    if (!place.heard) {
+      close();
+      return false;
+    }
     // What a place opens with it lies on that place.
     var taken = false;
     _onTop(pressed, () => taken = place.press(pressed));
@@ -285,6 +298,9 @@ class LayerController extends Notifier<LayerState> {
         back();
       case '?' when state.shown:
         toggleTips();
+      case _ when place.strip:
+        close();
+        return false;
       // A key a sequence has nothing for ends it, as in vim; one the layer
       // has nothing for does nothing.
       case _ when !state.shown:
@@ -401,6 +417,11 @@ class LayerController extends Notifier<LayerState> {
     if (ref.mounted) state.places.forEach(_remember);
     _letGo();
     state = const LayerState();
+  }
+
+  /// Takes a strip away, what it was for being done with.
+  void closeStrip() {
+    if (ref.mounted && (state.places.lastOrNull?.strip ?? false)) close();
   }
 
   /// Lets the keys go as the window goes from under it, unclosed.

@@ -1,6 +1,8 @@
 /// What is set by hand: a switch, one of several, a level, a colour.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -433,7 +435,7 @@ class LevelPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(
-          center: Offset(x.clamp(5.0, size.width - 5), middle),
+          center: Offset(x.clamp(5.0, math.max(5.0, size.width - 5)), middle),
           width: focused ? 12 : 10,
           height: focused ? 20 : 18,
         ),

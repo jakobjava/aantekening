@@ -333,6 +333,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
   late final PageCommands _commands = PageCommands(
     canvas: _controller,
     text: _textController,
+    hasKeys: () => _canvasFocus.hasPrimaryFocus && _editingId == null,
     lastInkTool: () => _lastInkTool,
     onToolSelected: _selectTool,
     onFormula: _insertFormula,
@@ -445,8 +446,13 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     canvas: _controller,
     saving: _saving,
     onActualSize: _commands.onActualSize,
+    pickedInk: () => _commands.pickedInk,
+    onInHand: _showInHand,
   );
   late final ActivePage _activePage;
+
+  /// The layer, whose strip about what is in hand goes as the page does.
+  late final LayerController _layer;
 
   @override
   void initState() {
@@ -454,6 +460,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     _libraryRevision = ref.read(libraryRevisionProvider.notifier);
     _contentsRevision = ref.read(pageContentsRevisionProvider.notifier);
     _activePage = ref.read(activePageProvider.notifier);
+    _layer = ref.read(layerProvider.notifier);
     _editors = ref.read(_pageEditorsProvider)..add(this);
     if (widget.active) _takeKeys();
     _unregisterSave = ref.read(openSavesProvider).register(_saveOpenPage);
@@ -524,6 +531,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
     _unregisterCommands = null;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _activePage.leave(_handle);
+      _layer.closeStrip();
       // The same page beside it is typed in there, not here.
       if (!_disposed && !widget.active && _twin != null) {
         _stopEditing(refocusCanvas: false);

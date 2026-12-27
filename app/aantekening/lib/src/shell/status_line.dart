@@ -133,14 +133,14 @@ class _ModeEdgeState extends ConsumerState<_ModeEdge> {
 }
 
 /// The mode and the tabs; or while the layer shows, the way to where one is
-/// in it.
+/// in it — but for a strip of it, which is there beside what one is doing.
 class _ModeOrPath extends ConsumerWidget {
   const _ModeOrPath();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final layer = ref.watch(
-      layerProvider.select((layer) => layer.showing != null),
+      layerProvider.select((layer) => !(layer.showing?.strip ?? true)),
     );
     return AnimatedSwitcher(
       duration: moving(context, Motion.leave),

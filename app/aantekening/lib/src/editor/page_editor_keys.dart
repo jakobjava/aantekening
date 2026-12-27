@@ -137,6 +137,14 @@ extension _Keys on _PageEditorState {
     enabled: _controller.selectionHasInk,
   );
 
+  /// Shows what the bar says is in hand or picked, to set it; pressed again, no
+  /// longer.
+  void _showInHand() {
+    if (ref.read(layerProvider).isOpen) return _layer.close();
+    if (!_canvasFocus.hasPrimaryFocus) _canvasFocus.requestFocus();
+    _boards.openInk();
+  }
+
   /// Undo and redo, by the same keys in every mode that has them.
   List<KeyAction> _undoKeys() => <KeyAction>[
     KeyAction('u', 'Undo', run: _controller.undo, enabled: _controller.canUndo),
@@ -200,7 +208,8 @@ extension _Keys on _PageEditorState {
         run: () => unawaited(_paste(textOnly: true)),
       ),
       KeyAction(ModeKey.delete, 'Delete', run: _deleteSelection, enabled: some),
-      if (_controller.selectionHasInk) _inkPickedKey('I'),
+      // Listed as what the drawing menu is about, by d.
+      if (_controller.selectionHasInk) _inkPickedKey('I').unlisted,
       if (picture is TikzElement)
         KeyAction(
           'T',
@@ -251,12 +260,17 @@ extension _Keys on _PageEditorState {
                   ? TextSight(_textController.state)
                   : null,
             ),
+            // What is picked, or in hand, or else all there is to draw with.
             KeyAction(
               'd',
-              'Draw',
-              run: _boards.openDraw,
+              _controller.selectionHasInk
+                  ? 'Ink picked'
+                  : _mode == EditorMode.draw
+                  ? PageBoards.toolName(_controller.tool)
+                  : 'Draw',
+              run: _boards.openInk,
               icon: LineIcon.draw,
-              detail: InkSight(_commands.ink),
+              detail: InkSight(_commands.pickedInk ?? _commands.ink),
             ),
             KeyAction(
               'm',

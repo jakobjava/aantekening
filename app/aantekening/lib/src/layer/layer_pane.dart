@@ -27,6 +27,7 @@ class LayerPane extends StatelessWidget {
     super.key,
   });
 
+  /// Written along its top; empty, it has no head.
   final String title;
   final String? aside;
   final Widget child;
@@ -55,48 +56,49 @@ class LayerPane extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Container(
-            height: head,
-            padding: const EdgeInsets.symmetric(horizontal: 13),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Palette.line)),
-            ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  flex: title.length < 8 ? 1 : 3,
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Lettering.label(color: Palette.text)
-                          .copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-                if (aside case final aside?) ...<Widget>[
-                  const SizedBox(width: 12),
-                  // A count is as wide as it is; words have what the name can
-                  // do without.
-                  if (aside.length < 6)
-                    Text(aside, style: Lettering.aside)
-                  else
-                    Expanded(
-                      flex: 2,
+          if (title.isNotEmpty)
+            Container(
+              height: head,
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Palette.line)),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    flex: title.length < 8 ? 1 : 3,
+                    child: Semantics(
+                      header: true,
                       child: Text(
-                        aside,
+                        title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: Lettering.aside,
+                        style: Lettering.label(color: Palette.text)
+                            .copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
+                  ),
+                  if (aside case final aside?) ...<Widget>[
+                    const SizedBox(width: 12),
+                    // A count is as wide as it is; words have what the name can
+                    // do without.
+                    if (aside.length < 6)
+                      Text(aside, style: Lettering.aside)
+                    else
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          aside,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: Lettering.aside,
+                        ),
+                      ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
           if (fills) Expanded(child: body) else body,
         ],
       ),

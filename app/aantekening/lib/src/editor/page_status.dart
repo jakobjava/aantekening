@@ -16,18 +16,27 @@ import 'canvas_select.dart';
 import 'palette.dart';
 
 /// What the status line shows of a page: what is on it, whether it is
-/// being saved, and how to put it back to actual size.
+/// being saved, how to put it back to actual size, and how to set what it has
+/// in hand.
 @immutable
 class PageHandle {
   const PageHandle({
     required this.canvas,
     required this.saving,
     required this.onActualSize,
+    required this.pickedInk,
+    required this.onInHand,
   });
 
   final CanvasController canvas;
   final ValueListenable<bool> saving;
   final VoidCallback onActualSize;
+
+  /// The ink picked, as a pen that would draw it, if any is.
+  final ValueGetter<PenSettings?> pickedInk;
+
+  /// Shows what there is to set of what is in hand, or of the ink picked.
+  final VoidCallback onInHand;
 }
 
 /// The page with the keys, as its editor says: what the status line shows.
@@ -67,7 +76,7 @@ class PageStatus extends ConsumerWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          _InHand(canvas: page.canvas, upright: true),
+          _InHand(page: page, upright: true),
           _Saving(saving: page.saving),
           _Zoom(canvas: page.canvas, onActualSize: page.onActualSize),
         ],
@@ -76,7 +85,7 @@ class PageStatus extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        _InHand(canvas: page.canvas),
+        _InHand(page: page),
         _Saving(saving: page.saving),
         _Zoom(canvas: page.canvas, onActualSize: page.onActualSize),
       ],
@@ -94,87 +103,148 @@ TextStyle _quiet(BuildContext context) => TextStyle(
   color: context.tones.text,
 );
 
-/// The tool in hand, while it is one that draws: its name, and the colour
-/// and width of its ink.
+/// The tool in hand, while it is one that draws, or the ink picked: its name,
+/// and the colour and width of its ink. A press shows what there is to set of
+/// it (ADR 78).
 class _InHand extends StatelessWidget {
-  const _InHand({required this.canvas, this.upright = false});
+  const _InHand({required this.page, this.upright = false});
 
-  final CanvasController canvas;
+  final PageHandle page;
 
   /// Whether its ink stands beneath its name, for a bar that is narrow.
   final bool upright;
 
   @override
-  Widget build(BuildContext context) => CanvasSelect<(CanvasTool, PenSettings)>(
-    canvas: canvas,
-    select: () => (canvas.tool, canvas.pen),
-    builder: (context, value) {
-      final (tool, pen) = value;
-      final name = switch (tool) {
-        CanvasTool.pen => 'Pen',
-        CanvasTool.highlighter => 'Highlighter',
-        CanvasTool.shape => 'Shapes',
-        CanvasTool.eraser => 'Eraser',
-        CanvasTool.select || CanvasTool.lasso => null,
-      };
-      if (name == null) return const SizedBox.shrink();
-      final inked = tool != CanvasTool.eraser;
-      final width = pen.width.toStringAsFixed(pen.width % 1 == 0 ? 0 : 1);
-      final line = pen.strokeLine == InkLine.solid
-          ? ''
-          : '  ${pen.strokeLine.label.toLowerCase()}';
-      final fill = pen.shapeFill;
-      if (upright) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 5),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(name, style: _quiet(context)),
-              if (inked)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    _Ink(color: pen.color),
-                    const SizedBox(width: Sizes.barNear),
-                    Flexible(
-                      child: Text(
-                        '$width pt',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _quiet(context),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        );
-      }
-      return Padding(
-        padding: _apart,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (inked) ...<Widget>[
-              _Ink(color: pen.color),
-              const SizedBox(width: Sizes.barNear),
-            ],
-            Text(
-              inked ? '$name  $width pt$line' : name,
-              style: _quiet(context),
-            ),
-            // What shapes are filled with, while they are being drawn.
-            if (tool == CanvasTool.shape && fill != null) ...<Widget>[
-              const SizedBox(width: 8),
-              Text('filled', style: _quiet(context)),
-              const SizedBox(width: Sizes.barNear),
-              _Ink(color: fill | 0xFF000000),
-            ],
-          ],
+  Widget build(BuildContext context) =>
+      CanvasSelect<(CanvasTool, PenSettings, PenSettings?)>(
+        canvas: page.canvas,
+        select: () => (
+          page.canvas.tool,
+          page.canvas.pen,
+          page.canvas.tool.selects ? page.pickedInk() : null,
         ),
+        builder: (context, value) {
+          final (tool, inHand, picked) = value;
+          final name = switch (tool) {
+            CanvasTool.pen => 'Pen',
+            CanvasTool.highlighter => 'Highlighter',
+            CanvasTool.shape => 'Shapes',
+            CanvasTool.eraser => 'Eraser',
+            CanvasTool.select || CanvasTool.lasso when picked != null =>
+              upright ? 'Picked' : 'Ink picked',
+            CanvasTool.select || CanvasTool.lasso => null,
+          };
+          if (name == null) return const SizedBox.shrink();
+          return Padding(
+            padding: upright ? const EdgeInsets.only(bottom: 5) : _apart,
+            child: _Pressed(
+              label: '$name: its menu',
+              onTap: page.onInHand,
+              child: _said(context, name, tool, picked ?? inHand),
+            ),
+          );
+        },
       );
-    },
+
+  Widget _said(
+    BuildContext context,
+    String name,
+    CanvasTool tool,
+    PenSettings pen,
+  ) {
+    final inked = tool != CanvasTool.eraser;
+    final width = pen.width.toStringAsFixed(pen.width % 1 == 0 ? 0 : 1);
+    final line = pen.strokeLine == InkLine.solid
+        ? ''
+        : '  ${pen.strokeLine.label.toLowerCase()}';
+    final fill = pen.shapeFill;
+    if (upright) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(name, maxLines: 1, style: _quiet(context)),
+          if (inked)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                _Ink(color: pen.color),
+                const SizedBox(width: Sizes.barNear),
+                Flexible(
+                  child: Text(
+                    '$width pt',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _quiet(context),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (inked) ...<Widget>[
+          _Ink(color: pen.color),
+          const SizedBox(width: Sizes.barNear),
+        ],
+        Text(inked ? '$name  $width pt$line' : name, style: _quiet(context)),
+        // What shapes are filled with, while they are being drawn.
+        if (tool == CanvasTool.shape && fill != null) ...<Widget>[
+          const SizedBox(width: 8),
+          Text('filled', style: _quiet(context)),
+          const SizedBox(width: Sizes.barNear),
+          _Ink(color: fill | 0xFF000000),
+        ],
+      ],
+    );
+  }
+}
+
+/// Something on the bar to press: its ground is lit while it is pointed at.
+class _Pressed extends StatefulWidget {
+  const _Pressed({
+    required this.label,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_Pressed> createState() => _PressedState();
+}
+
+class _PressedState extends State<_Pressed> {
+  bool _over = false;
+
+  @override
+  Widget build(BuildContext context) => withTooltip(
+    widget.label,
+    Semantics(
+      button: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _over = true),
+        onExit: (_) => setState(() => _over = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: Sizes.click),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: _over ? Palette.raised : null,
+              borderRadius: Corners.tab,
+            ),
+            child: Center(widthFactor: 1, heightFactor: 1, child: widget.child),
+          ),
+        ),
+      ),
+    ),
   );
 }
 

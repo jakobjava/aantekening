@@ -1,6 +1,7 @@
 # 73. What can be set is a board of samples and sliders
 
-**Status:** accepted 27 December 2026. Goes on from
+**Status:** accepted 27 December 2026; the board for drawing is split in
+[ADR 78](0078-what-is-in-hand-has-a-strip-of-its-own.md). Goes on from
 [ADR 70](0070-one-layer-from-space.md): Draw, Text and View, which were lists of
 commands with further lists behind them, and the ink picked
 

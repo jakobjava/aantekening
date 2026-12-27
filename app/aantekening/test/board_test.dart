@@ -8,6 +8,7 @@ import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/layer/board.dart';
 import 'package:aantekening/src/layer/board_view.dart';
 import 'package:aantekening/src/layer/layer.dart';
+import 'package:aantekening/src/layer/layer_path.dart';
 import 'package:aantekening/src/modes/editor_mode.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
 import 'package:aantekening_core/aantekening_core.dart';
@@ -19,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_harness.dart';
+import 'shell_harness.dart';
 
 CanvasController _canvas(WidgetTester tester) =>
     tester.widget<InfiniteCanvas>(find.byType(InfiniteCanvas)).controller;
@@ -336,6 +338,248 @@ void main() {
     expect(stroke().line, InkLine.dashed);
     await typeKeys(tester, 'h');
     expect(stroke().line, InkLine.solid);
+  });
+
+  group('what is picked is what is set', () {
+    InkStroke line(double y) => InkStroke.fromPoints(
+      tool: InkTool.pen,
+      color: 0xFF000000,
+      width: 2.2,
+      xs: <double>[100, 300],
+      ys: <double>[y, y],
+    );
+
+    /// A page with two lines drawn on it, each by itself.
+    Future<InkStroke Function(int)> openInk(WidgetTester tester) async {
+      var page = PageDocument.empty(id: pageId);
+      for (final (index, y) in const <double>[200, 300].indexed) {
+        page = page.withElementAdded(
+          InkElement(
+            id: 'drawn $index',
+            frame: const Frame(x: 0, y: 0, width: 0, height: 0),
+            createdAt: 0,
+            updatedAt: 0,
+          ).withStrokes(<InkStroke>[line(y)]),
+        );
+      }
+      await tester.runAsync(() => store.pages.saveDocument(pageId, page));
+      await openEditor(tester, store, pageId);
+      return (int index) =>
+          (_canvas(tester).document.elements[index] as InkElement)
+              .strokes
+              .single;
+    }
+
+    for (final (mode, keys) in const <(String, String)>[
+      ('normal', 'j'),
+      ('select', 'vj'),
+    ]) {
+      testWidgets('by the drawing menu, in $mode mode: the ink, not the pen', (
+        tester,
+      ) async {
+        final stroke = await openInk(tester);
+        final canvas = _canvas(tester);
+        final pen = canvas.penSettings;
+        await typeKeys(tester, keys);
+        expect(canvas.selection, hasLength(1));
+        await menu(tester, 'dc3');
+        expect(stroke(0).color, 0xFFD93025);
+        expect(_layer(tester).isOpen, isFalse);
+        await menu(tester, 'd-..');
+        expect(stroke(0).line, InkLine.dashed);
+        expect(stroke(0).width, 5);
+
+        expect(stroke(1).color, 0xFF000000, reason: 'not picked');
+        expect(canvas.penSettings, pen, reason: 'as it was');
+        expect(canvas.selection, hasLength(1), reason: 'still picked');
+      });
+    }
+
+    testWidgets('with the lasso from the menu of what is in hand, and with a '
+        'press on the bar', (tester) async {
+      final stroke = await openInk(tester);
+      final canvas = _canvas(tester);
+      await typeKeys(tester, 'dd');
+      await tester.tap(boardSample('Lasso select', row: 'tool'));
+      await tester.pumpAndSettle();
+      expect(_layer(tester).isOpen, isTrue);
+      // Round the first of the two.
+      final page = tester.getTopLeft(find.byType(InfiniteCanvas));
+      Offset at(double x, double y) =>
+          page + canvas.viewport.toScreen(Offset(x, y));
+      final loop = await tester.startGesture(
+        at(60, 160),
+        kind: PointerDeviceKind.stylus,
+      );
+      for (final (x, y) in const <(double, double)>[
+        (340, 160),
+        (340, 240),
+        (60, 240),
+        (60, 162),
+      ]) {
+        await loop.moveTo(at(x, y));
+        await tester.pump();
+      }
+      await loop.up();
+      await tester.pumpAndSettle();
+      expect(canvas.selection, <String>{'drawn 0'});
+      await tester.tap(boardSample('Green', row: PageBoards.colour));
+      await tester.pumpAndSettle();
+      expect(stroke(0).color, 0xFF34A853);
+      expect(stroke(1).color, 0xFF000000);
+      expect(canvas.penSettings.color, 0xFF000000);
+      expect(canvas.selection, <String>{'drawn 0'});
+    });
+  });
+
+  group('what is in hand has a menu of its own', () {
+    List<String> rows(WidgetTester tester) => <String>[
+      for (final row in (_layer(tester).places.last as BoardPlace).board().rows)
+        row.id,
+    ];
+
+    testWidgets('with that alone on it, which its key opens and closes', (
+      tester,
+    ) async {
+      await openEditor(tester, store, pageId);
+      final canvas = _canvas(tester);
+      await typeKeys(tester, 'dd');
+      expect(_layer(tester).places.last.title, 'Pen');
+      expect(rows(tester), <String>['tool', 'colour', 'width', 'line']);
+      await typeKeys(tester, 'd');
+      expect(_layer(tester).isOpen, isFalse);
+      expect(canvas.tool, CanvasTool.pen);
+
+      // The highlighter's line is always whole.
+      await typeKeys(tester, 'hd');
+      expect(_layer(tester).places.last.title, 'Highlighter');
+      expect(rows(tester), <String>['tool', 'colour', 'width']);
+      await press(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_layer(tester).isOpen, isFalse);
+      expect(canvas.tool, CanvasTool.highlighter, reason: 'drawing still');
+
+      // By way of the menu it is the same.
+      await menu(tester, 'd');
+      expect(rows(tester), <String>['tool', 'colour', 'width']);
+    });
+
+    testWidgets('the shapes and their fill come as they are asked for', (
+      tester,
+    ) async {
+      await openEditor(tester, store, pageId);
+      final canvas = _canvas(tester);
+      await typeKeys(tester, 'dds');
+      expect(canvas.tool, CanvasTool.shape);
+      expect(_row(tester), 'shape');
+      await typeKeys(tester, 'e');
+      expect(canvas.shapeKind, ShapeKind.pentagon);
+      expect(_layer(tester).isOpen, isFalse);
+      await typeKeys(tester, 'd');
+      expect(rows(tester), containsAll(<String>['shape', 'fill', 'strength']));
+
+      // Outlines the pen's strokes become are filled as well.
+      await typeKeys(tester, 'p');
+      await typeKeys(tester, 'df');
+      expect(_row(tester), 'fill');
+      await typeKeys(tester, '4');
+      expect(canvas.penSettings.fill! & 0xFFFFFF, 0xF57C00);
+      expect(canvas.tool, CanvasTool.pen);
+    });
+
+    testWidgets('stays while one draws, with undo; any other key is the '
+        'page’s', (tester) async {
+      await openEditor(tester, store, pageId);
+      final canvas = _canvas(tester);
+      await typeKeys(tester, 'dd');
+      Future<void> draw(double y) async {
+        await tester.dragFrom(
+          Offset(400, y),
+          const Offset(200, 60),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await draw(400);
+      await tester.tap(boardSample('Red', row: PageBoards.colour));
+      await tester.pumpAndSettle();
+      await draw(500);
+      Iterable<InkStroke> strokes() => canvas.document.elements
+          .whereType<InkElement>()
+          .expand((element) => element.strokes);
+      expect(strokes().last.color, 0xFFD93025);
+      final drawn = strokes().length;
+      await typeKeys(tester, 'u');
+      expect(strokes().length, lessThan(drawn));
+      await typeKeys(tester, 'U');
+      expect(strokes(), hasLength(drawn));
+      expect(_layer(tester).isOpen, isTrue);
+
+      // Space is the menu of everything, as ever.
+      await press(tester, LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(_layer(tester).places.single.title, 'Space');
+      await press(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await typeKeys(tester, 'dv');
+      expect(canvas.tool, CanvasTool.lasso);
+      expect(_layer(tester).isOpen, isFalse);
+    });
+
+    testWidgets('is all there with its keys named, in little room too', (
+      tester,
+    ) async {
+      for (final width in const <double>[1440, 820, 640]) {
+        await openEditor(tester, store, pageId, size: Size(width, 700));
+        await typeKeys(tester, 'ddf');
+        await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '?');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$width wide');
+        expect(_slider('strength'), findsOneWidget);
+        await press(tester, LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        await press(tester, LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('comes and goes with a press on what the bar says is in hand', (
+      tester,
+    ) async {
+      await openLongLibrary(tester, store, const Size(1200, 800));
+      await typeKeys(tester, 'd');
+      final said = find.textContaining('Pen  2.2 pt');
+      await tester.tap(said);
+      await tester.pumpAndSettle();
+      expect(_layer(tester).places.single.title, 'Pen');
+      // The bar goes on saying what it does, there being no way to say.
+      expect(find.byType(LayerPath), findsNothing);
+      expect(said, findsOneWidget);
+      await tester.tap(said);
+      await tester.pumpAndSettle();
+      expect(_layer(tester).isOpen, isFalse);
+
+      // With nothing in hand any more, it goes.
+      await tester.tap(said);
+      await tester.pumpAndSettle();
+      await typeKeys(tester, 'l');
+      expect(said, findsNothing);
+    });
+
+    testWidgets('leaves the keys to what one types in beside it', (
+      tester,
+    ) async {
+      await openEditor(tester, store, pageId);
+      await typeKeys(tester, 'dd');
+      final title = find.byType(EditableText).first;
+      tester.widget<EditableText>(title).focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
+      await tester.pumpAndSettle();
+      expect(_canvas(tester).tool, isNot(CanvasTool.highlighter));
+      expect(_layer(tester).isOpen, isFalse);
+    });
   });
 
   testWidgets('the view is zoomed from anywhere on its board, and 0 is done '

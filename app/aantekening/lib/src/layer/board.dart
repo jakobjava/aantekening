@@ -70,10 +70,15 @@ sealed class BoardRow {
     this.goes = true,
     this.after = After.stays,
     this.enabled = true,
+    this.named = true,
   });
 
-  /// What is set; empty where the samples say it themselves.
+  /// What is set; empty where there is no word for it.
   final String name;
+
+  /// Whether that is written before it: not where one sees it from what stands
+  /// there.
+  final bool named;
 
   /// Tells it from the other rows.
   final String id;
@@ -111,6 +116,7 @@ class SampleRow extends BoardRow {
     super.goes,
     super.after,
     super.enabled,
+    super.named,
     this.reach = false,
     this.many = false,
     this.small = false,
@@ -170,6 +176,7 @@ class SlideRow extends BoardRow {
     super.onKey,
     super.goes,
     super.enabled,
+    super.named,
   });
 
   final double value;
@@ -234,6 +241,7 @@ class BoardPane {
     this.least = 430,
   });
 
+  /// What is written along its top; empty, it has no head.
   final String title;
 
   /// What is said at the end of its head: what is chosen there, in words.
@@ -264,6 +272,8 @@ class Board {
     this.keys = const <String, BoardKey>{},
     this.onDone,
     this.leavesPage = false,
+    this.strip = false,
+    this.heard,
   });
 
   final String title;
@@ -288,6 +298,11 @@ class Board {
 
   /// Whether the page is drawn on beneath it, to try what is set.
   final bool leavesPage;
+
+  /// Whether it is there beside what one goes on doing, as
+  /// [LayerPlace.strip] says, and whether the keys are still for it.
+  final bool strip;
+  final ValueGetter<bool>? heard;
 
   Iterable<BoardRow> get rows => panes.expand((pane) => pane.rows);
 
@@ -327,10 +342,16 @@ class BoardPlace extends LayerPlace {
   final FieldCursor cursor;
 
   @override
-  late final String title = board().title;
+  String get title => board().title;
 
   @override
   bool get leavesPage => board().leavesPage;
+
+  @override
+  bool get strip => board().strip;
+
+  @override
+  bool get heard => board().heard?.call() ?? true;
 
   /// Whether one has begun to look about on it: then it stays until it is sent
   /// away.
@@ -418,16 +439,26 @@ class BoardPlace extends LayerPlace {
       _then(row.after);
       return true;
     }
+    if (board.keys[pressed] case (:final run, :final after)) {
+      run();
+      // The row it brought on, if it did, is gone to as by its own letter.
+      final brought = this
+          .board()
+          .rows
+          .where((row) => row.key == pressed && row.goes && row.enabled)
+          .firstOrNull;
+      if (brought != null) {
+        _put(brought.id);
+        _reached = brought.id;
+      }
+      _then(after);
+      return true;
+    }
     for (final row in board.rows) {
       if (row is! SampleRow || !row.reach) continue;
       if (row.sampleFor(pressed) case final sample?) {
         return !row.enabled || _take(sample);
       }
-    }
-    if (board.keys[pressed] case (:final run, :final after)) {
-      run();
-      _then(after);
-      return true;
     }
     return false;
   }

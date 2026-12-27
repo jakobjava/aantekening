@@ -277,7 +277,6 @@ void main() {
 
     expect(canvas.penSettings.fill, isNull);
     await typeKeys(tester, 'f');
-    expect(_guideTitled('Draw'), findsOneWidget);
     await tester.tap(boardSample('Green', row: 'fill'));
     await tester.pumpAndSettle();
     expect(canvas.penSettings.fill, 0x8034A853, reason: 'half as strong');

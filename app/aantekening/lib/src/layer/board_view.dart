@@ -45,7 +45,8 @@ class BoardView extends StatelessWidget {
                           padding: const EdgeInsets.fromLTRB(3, 3, 3, 5),
                           child: ExcludeSemantics(child: sight),
                         ),
-                      for (final row in pane.rows) BoardLine(place, row),
+                      for (final row in pane.rows)
+                        BoardLine(place, row, alone: pane.title.isEmpty),
                     ],
                   ),
                 ),
@@ -61,10 +62,14 @@ class BoardView extends StatelessWidget {
 
 /// One row of a board: what it sets, and its samples or its slider.
 class BoardLine extends StatelessWidget {
-  const BoardLine(this.place, this.row, {super.key});
+  const BoardLine(this.place, this.row, {this.alone = false, super.key});
 
   final BoardPlace place;
   final BoardRow row;
+
+  /// Whether it is in a pane to itself: its name and keys are then as wide as
+  /// they are, there being nothing above or beneath to stand in line with.
+  final bool alone;
 
   /// How wide what is set is written, and how a slider stands.
   static const double _named = 70;
@@ -78,6 +83,7 @@ class BoardLine extends StatelessWidget {
     final tips = TipsShown.of(context);
     final row = this.row;
     final written = row.written ?? row.key ?? '';
+    final named = row.named && row.name.isNotEmpty;
     double scaled(double extent) => CursorList.scaled(context, extent);
     return CursorSpot(
       id: row.id,
@@ -99,17 +105,18 @@ class BoardLine extends StatelessWidget {
                 child: Container(
                   constraints: BoxConstraints(minHeight: scaled(38)),
                   padding: EdgeInsets.fromLTRB(
-                    row.name.isEmpty ? 3 : 9,
+                    named ? 9 : 3,
                     3,
-                    row.name.isEmpty ? 3 : 7,
+                    named ? 7 : 3,
                     3,
                   ),
                   child: Row(
                     children: <Widget>[
                       if (tips && row.name.isNotEmpty)
                         SizedBox(
-                          width: _keys,
+                          width: alone ? null : _keys,
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             spacing: 3,
                             children: <Widget>[
                               for (final key in written.split(' '))
@@ -118,9 +125,11 @@ class BoardLine extends StatelessWidget {
                             ],
                           ),
                         ),
-                      if (row.name.isNotEmpty)
+                      if (tips && alone && row.name.isNotEmpty)
+                        const SizedBox(width: 6),
+                      if (named)
                         SizedBox(
-                          width: scaled(_named),
+                          width: alone ? null : scaled(_named),
                           child: ExcludeSemantics(
                             child: Text(
                               row.name,
@@ -129,6 +138,7 @@ class BoardLine extends StatelessWidget {
                             ),
                           ),
                         ),
+                      if (named && alone) const SizedBox(width: 12),
                       Expanded(
                         child: switch (row) {
                           SampleRow() => _Samples(place, row),

@@ -26,7 +26,12 @@ extension _Modes on _PageEditorState {
     if (mode == _reportedMode) return;
     _reportedMode = mode;
     void report() {
-      if (!_disposed) ref.read(pageModeProvider.notifier).report(mode);
+      if (_disposed) return;
+      ref.read(pageModeProvider.notifier).report(mode);
+      // With nothing to draw with in hand, there is nothing to say about it.
+      if (mode == EditorMode.normal || mode == EditorMode.insert) {
+        _layer.closeStrip();
+      }
     }
 
     if (SchedulerBinding.instance.schedulerPhase ==

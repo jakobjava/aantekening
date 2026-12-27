@@ -49,6 +49,9 @@ class PageBoards {
   static const String shape = 'shape';
   static const String fill = 'fill';
 
+  /// The letter that goes to what shapes are filled with.
+  static const String fillKey = 'f';
+
   void _open(
     String pressed,
     Board Function() board,
@@ -61,11 +64,31 @@ class PageBoards {
     );
   }
 
-  /// What is drawn with, on the row [at] if given.
-  void openDraw({String? at}) => _open('d', _draw, _canvas, at: at);
+  /// What is drawn with, on the row [at] if given: with none of it in hand all
+  /// there is, and while drawing what is in hand alone (ADR 78).
+  void openDraw({String? at}) {
+    if (_canvas.tool == CanvasTool.select) {
+      return _open('d', _draw, _canvas, at: at);
+    }
+    // What the shapes are drawn as comes once it is asked for.
+    var shapes = at == shape || at == fill;
+    _open(
+      'd',
+      () => _inHand(shapes: shapes, showShapes: (shown) => shapes = shown),
+      _canvas,
+      at: at,
+    );
+  }
 
   /// The ink picked, to be drawn another way.
   void openInkPicked() => _open('s', _inkPicked, _canvas);
+
+  /// The ink picked, if any is, or else what is drawn with: what the drawing
+  /// menu is about just now. With the lasso in hand it stays, for the next
+  /// thing to be picked.
+  void openInk() => _canvas.selectionHasInk && _canvas.tool == CanvasTool.select
+      ? openInkPicked()
+      : openDraw();
 
   /// How the text being typed is set, or that of the boxes picked.
   void openText() =>
@@ -94,6 +117,7 @@ class PageBoards {
     String? noneLabel,
     bool offersInverse = false,
     bool enabled = true,
+    bool named = true,
   }) {
     const none = 'x';
     const inverse = 'v';
@@ -123,6 +147,7 @@ class PageBoards {
       key: key,
       small: true,
       enabled: enabled,
+      named: named,
       samples: <Sample>[
         if (noneLabel != null)
           Sample(
@@ -208,6 +233,7 @@ class PageBoards {
     required VoidCallback onKey,
     required ValueChanged<InkLine> onPicked,
     bool enabled = true,
+    bool named = true,
   }) => SampleRow(
     'Line',
     id: 'line',
@@ -215,6 +241,7 @@ class PageBoards {
     onKey: onKey,
     goes: false,
     enabled: enabled,
+    named: named,
     samples: <Sample>[
       for (final line in InkLine.values)
         Sample(
@@ -227,128 +254,164 @@ class PageBoards {
     ],
   );
 
-  /// The tool, its ink and what shapes are drawn as.
+  /// What can be taken in hand; [onTaken] once one is.
+  SampleRow _tools({VoidCallback? onTaken}) {
+    Sample take(String key, CanvasTool each, LineIcon icon) => Sample(
+      toolName(each),
+      key: key,
+      run: () {
+        onTaken?.call();
+        commands.onToolSelected(each);
+      },
+      checked: _canvas.tool == each,
+      after: After.leaves,
+      look: LineIconView(icon, size: 18),
+    );
+    return SampleRow(
+      '',
+      id: 'tool',
+      reach: true,
+      even: true,
+      samples: <Sample>[
+        take('p', CanvasTool.pen, LineIcon.draw),
+        take('h', CanvasTool.highlighter, LineIcon.highlighter),
+        take('e', CanvasTool.eraser, LineIcon.eraser),
+        take('s', CanvasTool.shape, LineIcon.shapes),
+        take('l', CanvasTool.lasso, LineIcon.lasso),
+      ],
+    );
+  }
+
+  /// What [tool] is called.
+  static String toolName(CanvasTool tool) => switch (tool) {
+    CanvasTool.highlighter => 'Highlighter',
+    CanvasTool.eraser => 'Eraser',
+    CanvasTool.shape => 'Shapes',
+    CanvasTool.lasso => 'Lasso select',
+    CanvasTool.pen || CanvasTool.select => 'Pen',
+  };
+
+  /// The colour, the width and the line of what is drawn with; [named] as they
+  /// stand under each other, where nothing else says which is which.
+  (SampleRow, SlideRow, SampleRow) _ink({bool named = true}) {
+    final ink = commands.ink;
+    final marks = ink.tool == InkTool.highlighter;
+    return (
+      _colours(
+        'Colour',
+        id: colour,
+        key: 'c',
+        named: named,
+        current: ink.color,
+        offersInverse: !marks,
+        seen: marks ? _marked : null,
+        onPicked: (color) => commands.changeInk(
+          commands.ink.copyWith(color: NotePalette.opaque(color!)),
+        ),
+      ),
+      SlideRow(
+        'Width',
+        id: 'width',
+        named: named,
+        value: ink.width,
+        stops: commands.inkWidths,
+        said: _points,
+        wedge: true,
+        onSet: (width) =>
+            commands.changeInk(commands.ink.copyWith(width: _rounded(width))),
+        onStep: commands.stepInkWidth,
+      ),
+      _lines(
+        named: named,
+        current: _canvas.penSettings.line,
+        onKey: commands.stepInkLine,
+        onPicked: commands.drawLineAs,
+        // A highlighter's is always whole.
+        enabled: !marks,
+      ),
+    );
+  }
+
+  /// What shapes are filled with, and how strongly.
+  (SampleRow, SlideRow) _shapeFill() {
+    final filled = _canvas.penSettings.fill;
+    return (
+      _colours(
+        'Fill',
+        id: fill,
+        key: fillKey,
+        current: filled,
+        noneLabel: 'No fill',
+        onPicked: commands.fillShapesWith,
+      ),
+      _strength(
+        filled,
+        onKey: commands.stepFillStrength,
+        onSet: commands.fillAsStrongAs,
+      ),
+    );
+  }
+
+  /// How strong the fill [filled] is.
+  SlideRow _strength(
+    int? filled, {
+    required VoidCallback onKey,
+    required ValueChanged<double> onSet,
+    ValueChanged<bool>? onHeld,
+  }) => SlideRow(
+    'Strength',
+    id: 'strength',
+    key: 'o',
+    written: 'o',
+    onKey: onKey,
+    goes: false,
+    enabled: filled != null,
+    value: filled == null ? 0.5 : PageCommands.strengthOf(filled),
+    stops: _strengths,
+    said: filled == null ? (_) => '' : _percent,
+    onSet: onSet,
+    onStep: (by) => onSet(
+      PageCommands.stepped(_strengths, PageCommands.strengthOf(filled!), by),
+    ),
+    onHeld: onHeld,
+  );
+
+  /// Everything there is to draw with, none of it being in hand yet: the tools,
+  /// their ink and what shapes are drawn as.
   Board _draw() {
     final tool = _canvas.tool;
     final ink = commands.ink;
-    final marks = ink.tool == InkTool.highlighter;
-    final pen = _canvas.penSettings;
-    final filled = pen.fill;
     final shapes = tool == CanvasTool.shape;
-    final inkTool = marks ? CanvasTool.highlighter : CanvasTool.pen;
-    // What there is to draw with, none being in hand yet.
+    final inkTool = ink.tool == InkTool.highlighter
+        ? CanvasTool.highlighter
+        : CanvasTool.pen;
     final shown = tool == CanvasTool.select ? inkTool : tool;
-    Sample take(String key, CanvasTool each, String label, LineIcon icon) =>
-        Sample(
-          label,
-          key: key,
-          run: () => commands.onToolSelected(each),
-          checked: tool == each,
-          after: After.leaves,
-          look: LineIconView(icon, size: 18),
-        );
+    final (colours, width, line) = _ink();
+    final (fills, strength) = _shapeFill();
     return Board(
       'Draw',
       <BoardPane>[
         BoardPane(
           'In hand',
-          <BoardRow>[
-            SampleRow(
-              '',
-              id: 'tool',
-              reach: true,
-              even: true,
-              samples: <Sample>[
-                take('p', CanvasTool.pen, 'Pen', LineIcon.draw),
-                take(
-                  'h',
-                  CanvasTool.highlighter,
-                  'Highlighter',
-                  LineIcon.highlighter,
-                ),
-                take('e', CanvasTool.eraser, 'Eraser', LineIcon.eraser),
-                take('s', CanvasTool.shape, 'Shapes', LineIcon.shapes),
-                take('l', CanvasTool.lasso, 'Lasso select', LineIcon.lasso),
-              ],
-            ),
-          ],
-          aside: switch (shown) {
-            CanvasTool.highlighter => 'Highlighter',
-            CanvasTool.eraser => 'Eraser',
-            CanvasTool.shape => _canvas.shapeKind.label,
-            CanvasTool.lasso => 'Lasso select',
-            _ => 'Pen',
-          },
+          <BoardRow>[_tools()],
+          aside: shapes ? _canvas.shapeKind.label : toolName(shown),
           sight: InkSample(
             tool: shown,
-            ink: shapes ? pen : ink,
+            ink: shapes ? _canvas.penSettings : ink,
             shape: _canvas.shapeKind,
           ),
           share: 0.52,
           least: 230,
         ),
         BoardPane('Ink', <BoardRow>[
-          _colours(
-            'Colour',
-            id: colour,
-            key: 'c',
-            current: ink.color,
-            offersInverse: !marks,
-            seen: marks ? _marked : null,
-            onPicked: (color) => commands.changeInk(
-              commands.ink.copyWith(color: NotePalette.opaque(color!)),
-            ),
-          ),
-          SlideRow(
-            'Width',
-            id: 'width',
-            value: ink.width,
-            stops: commands.inkWidths,
-            said: _points,
-            wedge: true,
-            onSet: (width) => commands.changeInk(
-              commands.ink.copyWith(width: _rounded(width)),
-            ),
-            onStep: commands.stepInkWidth,
-          ),
-          _lines(
-            current: pen.line,
-            onKey: commands.stepInkLine,
-            onPicked: commands.drawLineAs,
-            // A highlighter's is always whole.
-            enabled: !marks,
-          ),
+          colours,
+          width,
+          line,
         ], aside: NotePalette.nameOf(ink.color)),
         BoardPane('Shape', <BoardRow>[
           _shapes(inHand: shapes),
-          _colours(
-            'Fill',
-            id: fill,
-            key: 'f',
-            current: filled,
-            noneLabel: 'No fill',
-            onPicked: commands.fillShapesWith,
-          ),
-          SlideRow(
-            'Strength',
-            id: 'strength',
-            key: 'o',
-            written: 'o',
-            onKey: commands.stepFillStrength,
-            goes: false,
-            enabled: filled != null,
-            value: filled == null ? 0.5 : PageCommands.strengthOf(filled),
-            stops: _strengths,
-            said: filled == null ? (_) => '' : _percent,
-            onSet: commands.fillAsStrongAs,
-            onStep: (by) => commands.fillAsStrongAs(
-              PageCommands.stepped(
-                _strengths,
-                PageCommands.strengthOf(filled!),
-                by,
-              ),
-            ),
-          ),
+          fills,
+          strength,
         ], aside: shapes ? _canvas.shapeKind.label : 'with Shapes'),
       ],
       start: 'width',
@@ -367,8 +430,88 @@ class PageBoards {
     );
   }
 
+  /// [row] alone in a pane of a strip, at least [least] wide and as much of it
+  /// as that is.
+  static BoardPane _alone(BoardRow row, double least) =>
+      BoardPane('', <BoardRow>[row], share: least, least: least);
+
+  /// How wide each is that stands alone, with all that is in it on one line: the
+  /// colours with none picked lately, and the lines with their keys.
+  static final double _coloursWide =
+      24 + 27.0 * (NotePalette.presets.length + 2);
+  static final double _coloursNamed = _coloursWide + 47;
+  static const double _toolsWide = 200;
+  static const double _widthWide = 200;
+  static const double _linesWide = 270;
+  static const double _shapesWide = 712;
+  static const double _strengthWide = 227;
+
+  /// What is in hand alone: a strip that stays while one draws. With the lasso
+  /// it is about what that has picked. [shapes] is whether what they are drawn
+  /// as is there though they are not in hand, as [showShapes] sets it.
+  Board _inHand({
+    required bool shapes,
+    required ValueChanged<bool> showShapes,
+  }) {
+    final tool = _canvas.tool;
+    final picked = tool.selects && _canvas.selectionHasInk;
+    final shown = !picked && (shapes || tool == CanvasTool.shape);
+    final (colours, width, line) = _ink(named: false);
+    final (fills, strength) = _shapeFill();
+    return Board(
+      picked ? 'Ink picked' : toolName(tool),
+      <BoardPane>[
+        _alone(_tools(onTaken: () => showShapes(false)), _toolsWide),
+        if (picked)
+          ..._pickedPanes()
+        else ...<BoardPane>[
+          _alone(colours, _coloursWide),
+          _alone(width, _widthWide),
+          if (line.enabled) _alone(line, _linesWide),
+          if (shown) ...<BoardPane>[
+            _alone(
+              _shapes(inHand: tool == CanvasTool.shape, named: false),
+              _shapesWide,
+            ),
+            _alone(fills, _coloursNamed),
+            _alone(strength, _strengthWide),
+          ],
+        ],
+      ],
+      start: 'width',
+      digits: colour,
+      strip: true,
+      leavesPage: true,
+      heard: commands.hasKeys,
+      keys: <String, BoardKey>{
+        if (!picked && !shown) ...<String, BoardKey>{
+          's': (
+            run: () {
+              showShapes(true);
+              commands.onToolSelected(CanvasTool.shape);
+            },
+            after: After.stays,
+          ),
+          fillKey: (run: () => showShapes(true), after: After.stays),
+          'o': (run: commands.stepFillStrength, after: After.stays),
+        },
+        'u': (run: _canvas.undo, after: After.stays),
+        'U': (run: _canvas.redo, after: After.stays),
+        'd': (run: () {}, after: After.leaves),
+      },
+      tips: <String>[
+        if (!picked && !shown) 'f  what shapes are filled with',
+        _toRow,
+        _along,
+        _digits,
+        'u U  undo and redo',
+        'd  away with it',
+      ],
+    );
+  }
+
   /// Every shape there is to drag out, by its kind.
-  SampleRow _shapes({required bool inHand}) {
+  SampleRow _shapes({required bool inHand, bool named = true}) {
     final kinds = <ShapeKind>[
       for (final family in ShapeFamily.values) ...ShapeKind.of(family),
     ];
@@ -381,6 +524,7 @@ class PageBoards {
         if (!inHand) commands.onToolSelected(CanvasTool.shape);
       },
       small: true,
+      named: named,
       samples: <Sample>[
         for (final (index, kind) in kinds.indexed)
           Sample(
@@ -399,82 +543,86 @@ class PageBoards {
   }
 
   /// The same of the ink picked.
-  Board _inkPicked() {
+  Board _inkPicked() => Board(
+    'Ink picked',
+    _pickedPanes(),
+    start: 'width',
+    digits: colour,
+    tips: const <String>[_toRow, _along, _digits],
+  );
+
+  /// How the ink picked is drawn, and what is filled of it: what there is to set
+  /// of it, and no more.
+  List<BoardPane> _pickedPanes() {
     final stroke = commands.pickedStroke;
     final filled = commands.pickedFilled?.fill;
     final penned = stroke != null && stroke.tool != InkTool.highlighter;
     final widths = penned
         ? PageCommands.penWidths
         : PageCommands.highlighterWidths;
-    return Board(
-      'Ink picked',
-      <BoardPane>[
-        BoardPane('Ink', <BoardRow>[
-          _colours(
-            'Colour',
-            id: colour,
-            key: 'c',
-            current: stroke?.color,
-            offersInverse: penned,
-            seen: penned ? null : _marked,
-            onPicked: (color) =>
-                commands.colourPicked(NotePalette.opaque(color!)),
-          ),
-          SlideRow(
-            'Width',
-            id: 'width',
-            value: stroke?.width ?? widths.first,
-            stops: widths,
-            said: _points,
-            wedge: true,
-            onSet: (width) => commands.setPickedWidth(_rounded(width)),
-            onStep: commands.stepPickedWidth,
-            onHeld: _held,
-          ),
+    return <BoardPane>[
+      _alone(
+        _colours(
+          'Colour',
+          id: colour,
+          key: 'c',
+          named: false,
+          current: stroke?.color,
+          offersInverse: penned,
+          seen: penned ? null : _marked,
+          onPicked: (color) =>
+              commands.colourPicked(NotePalette.opaque(color!)),
+        ),
+        _coloursWide,
+      ),
+      _alone(
+        SlideRow(
+          'Width',
+          id: 'width',
+          named: false,
+          value: stroke?.width ?? widths.first,
+          stops: widths,
+          said: _points,
+          wedge: true,
+          onSet: (width) => commands.setPickedWidth(_rounded(width)),
+          onStep: commands.stepPickedWidth,
+          onHeld: _held,
+        ),
+        _widthWide,
+      ),
+      if (penned)
+        _alone(
           _lines(
-            current: stroke?.line,
+            named: false,
+            current: stroke.line,
             onKey: commands.stepPickedLine,
             onPicked: commands.drawPickedAs,
-            enabled: penned,
           ),
-        ], aside: stroke == null ? null : NotePalette.nameOf(stroke.color)),
-        BoardPane('Fill', <BoardRow>[
+          _linesWide,
+        ),
+      if (commands.pickedCanFill) ...<BoardPane>[
+        _alone(
           _colours(
-            'Colour',
+            'Fill',
             id: fill,
-            key: 'f',
+            key: fillKey,
             current: filled,
             noneLabel: 'No fill',
             onPicked: commands.fillPicked,
-            enabled: penned,
           ),
-          SlideRow(
-            'Strength',
-            id: 'strength',
-            key: 'o',
-            written: 'o',
+          _coloursNamed,
+        ),
+        _alone(
+          _strength(
+            filled,
             onKey: commands.stepPickedFillStrength,
-            goes: false,
-            enabled: filled != null,
-            value: filled == null ? 0.5 : PageCommands.strengthOf(filled),
-            stops: _strengths,
-            said: filled == null ? (_) => '' : _percent,
             onSet: commands.fillPickedAsStrongAs,
-            onStep: (by) => commands.fillPickedAsStrongAs(
-              PageCommands.stepped(
-                _strengths,
-                PageCommands.strengthOf(filled!),
-                by,
-              ),
-            ),
             onHeld: _held,
           ),
-        ]),
+          _strengthWide,
+        ),
       ],
-      start: 'width',
-      digits: colour,
-      tips: const <String>[_toRow, _along, _digits],
-    );
+    ];
   }
 
   /// The keys of the pens in draw mode, which are those of the board: what has
@@ -505,6 +653,7 @@ class PageBoards {
           icon: LineIcon.shapes,
         ),
         take('l', CanvasTool.lasso, 'Lasso select', LineIcon.lasso),
+        KeyAction('d', '${toolName(tool)}: its menu', run: openDraw),
       ]),
       KeyGroup(title: 'Ink', <KeyAction>[
         for (final (index, preset) in NotePalette.presets.take(9).indexed)

@@ -54,7 +54,7 @@ As in vim, what a key does depends on the mode:
 | --- | --- | --- |
 | **Normal** | Esc | h j k l, or the arrows, go from thing to thing on the page, keeping to a line or a column; f puts a label on everything in view, to jump to by typing it; i or Enter types in the box picked, or a new one; o in a new box below; `$` a formula; x deletes, y copies, p pastes, u undoes, U redoes; s draws the ink picked another way; m moves what is picked (h j k l or the arrows a step, H J K L ten); gg the top, G the foot; J K the next and previous page; H L back and forward; / search; : commands; Esc lets go of what is picked and what is searched for |
 | **Insert** | i, or a click in text | Typing, as anywhere; Esc goes back to normal |
-| **Draw** | d | p pen, h highlighter, e eraser, s shapes, l lasso; 1–9 the palette's colours; `,` and `.` (or [ and ]) thinner and thicker; c any colour; - the line whole, dashed or dotted; f what shapes are filled with, o how strongly |
+| **Draw** | d | p pen, h highlighter, e eraser, s shapes, l lasso; 1–9 the palette's colours; `,` and `.` (or [ and ]) thinner and thicker; c any colour; - the line whole, dashed or dotted; f what shapes are filled with, o how strongly; d the menu of what is in hand |
 | **Select** | v | The lasso; h j k l (or the arrows), and f, pick what is that way, or labelled, as well; d deletes, y copies, c cuts, m moves, a picks everything; s draws the ink picked another way |
 
 A number before a key that moves says how many times: **3j** goes three
@@ -362,9 +362,14 @@ pastes as text only, for now.
 
 **Space d** has all of it on one board: what is in hand, drawn on a strip of
 paper as it will write, its colour, its width on a slider, its line, the shapes,
-and what they are filled with. Enter draws with it. With a pen in hand the page
-can be drawn on while the board is open, to try a colour or a width; with none,
-a press on the page closes the board.
+and what they are filled with. Enter draws with it.
+
+**While you draw**, there is a menu of what is in hand alone, a strip beside the
+bar: the tools, and the colour, the width and the line of the pen, or what there
+is to set of the highlighter or of the shapes. **d** opens it, or a press on
+*Pen* on the bar, with the pen itself if you like. It stays while you draw, u and
+U undoing and redoing as ever; d, Esc or another press on the bar closes it. With
+the lasso in hand it sets the ink the lasso has picked.
 
 Hold the pen still for half a second at the end of a stroke, without
 lifting it, and the stroke becomes the shape it was drawn as: a line, an
@@ -398,11 +403,12 @@ fill that is not solid lets what it is drawn round be read; a solid one
 covers it. A filled shape is picked or erased by pressing anywhere within
 it.
 
-**Ink picked** is drawn another way with s, in normal and select mode, or
-from the menu a right-click on it opens, on a board like that of Draw: its
-colour, its width, its line whole, dashed or dotted, and what it is filled
+**Ink picked** is drawn another way by the same menu: **Space d** is then about
+what is picked, and leaves the pen as it is. **Space d c 3** makes it red. There
+is its colour, its width, its line whole, dashed or dotted, and what it is filled
 with — any stroke that ends where it began is filled, a loop drawn by hand
-as much as a shape's outline.
+as much as a shape's outline. The key s, in normal and select mode, a press on
+*Ink picked* on the bar and the menu a right-click opens lead there too.
 
 The pen and the highlighter stay as they were last set — colour, width,
 line and fill — from page to page, and the next time the app is opened.
