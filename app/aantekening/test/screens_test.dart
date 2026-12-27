@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:aantekening/src/chat/chat.dart';
 import 'package:aantekening/src/chat/chat_pane.dart';
 import 'package:aantekening/src/commands/app_command.dart';
 import 'package:aantekening/src/commands/shortcuts.dart';
@@ -343,6 +344,27 @@ const Map<String, List<LogicalKeyboardKey>> _places =
         LogicalKeyboardKey.space,
         LogicalKeyboardKey.keyG,
       ],
+      'chat': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyC,
+      ],
+      'chat tab': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyW,
+        LogicalKeyboardKey.keyC,
+      ],
+      'chat tab menu': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyW,
+        LogicalKeyboardKey.keyC,
+        LogicalKeyboardKey.escape,
+        LogicalKeyboardKey.space,
+      ],
+      'empty tab': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyN,
+        LogicalKeyboardKey.keyT,
+      ],
       'graph gone': <LogicalKeyboardKey>[
         LogicalKeyboardKey.space,
         LogicalKeyboardKey.keyG,
@@ -568,6 +590,7 @@ Future<void> _openNotes(
               'layer.page': gives.name,
             }),
           ),
+          agentLauncherProvider.overrideWithValue(FakeAgents().launcher),
         ],
         child: const ShellApp(home: HomeShell()),
       ),

@@ -221,7 +221,8 @@ s** beneath it — a new tab's, chosen in the picker, if there is no other.
 Alt and h, j, k or l, or a click in the other page, gives it the keys. Drag
 the line between them to share the window otherwise, and double-click it for
 half each again; the share is remembered. **Space w q** shows one page
-again, the other staying a tab.
+again, the other staying a tab. **Space w c** gives the chat a tab to itself, or
+puts it back beside the page.
 The same page can be open on both sides, to look at two parts of it at
 once: what is written on it in one is written in the other as it is typed,
 and undone from either.
@@ -245,7 +246,7 @@ everything, Ctrl+U underlines, Ctrl+E is code.
 
 ### The look
 
-Why the app looks as it does is in ADRs 68 to 75. Its keys are those of every
+Why the app looks as it does is in ADRs 68 to 76. Its keys are those of every
 app of its maker, written down once for all of them in
 [grondwet](https://github.com/jakobjava/grondwet) (ADR 66); the look is to
 follow there. The app is dark grey, and the page a white sheet that lies over
@@ -452,7 +453,7 @@ which **?** lists.
 | Ctrl+Shift+O | The pages written on lately |
 | Ctrl+Shift+G | The graph, beside the page; again from the graph, closed |
 | Ctrl+, | The settings, likewise |
-| Ctrl+J | The chat with an agent, beside the page; again from the chat, closed |
+| Ctrl+J | The chat with an agent, beside the page; again from the chat, closed — or, in a tab to itself, back to the page |
 | Ctrl+Shift+A | Show what agents changed on the page, or not |
 | Space, Ctrl+Space | The menu |
 | Shift+F10, Menu | The menu a right-click opens: for the text picked, or at the caret, where something is typed |
@@ -751,10 +752,18 @@ Ctrl+J takes the keys back to the chat, and from the chat closes it — the
 page beside it takes the window, and the conversation goes on, as it was
 when shown again. A page opened from the chat, by the picker or Ctrl+P,
 opens in the pane beside it, and that page is the one the agent is told
-is open. The chat can be shown alone, as any tab, and is then no wider
-than reads well; in a window too small for both, only the one with the
+is open. In a window too small for both, only the one with the
 keys is shown. Choosing another agent begins a new chat with it; while
 the agent is still at work, the app asks before it leaves the chat.
+
+**The chat can have a tab to itself:** **Space C**, or **Own tab** at its head,
+gives it the whole window, and from there puts it back beside the page. In an
+empty tab, Space c opens it there. Ctrl+J then goes to that tab and back to where
+you were, and closes nothing; **q**, the cross or Ctrl+W does. There is no page to
+go to with Esc there, so it leaves the field: **j** and **k** go along what was
+said, **gg** and **G** to its start and its end, **c** lists the chats kept, **n**
+begins a new one, **i** or Enter writes again, and Space, **/** and **:** do what
+they do on a page. No page goes with a question by itself then; **@** adds one.
 
 Each answer is a turn. Above it a line says what the agent did: while it
 works, how long it has been at it and what it is doing — *reading your

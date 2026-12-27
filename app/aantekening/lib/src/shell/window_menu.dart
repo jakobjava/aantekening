@@ -18,6 +18,7 @@ import '../look/line_icon.dart';
 import '../modes/mode_keys.dart';
 import '../search/find_view.dart';
 import 'library_actions.dart';
+import 'picker.dart';
 import 'tabs.dart';
 import 'tabs_view.dart';
 
@@ -75,10 +76,11 @@ class WindowMenu {
         icon: LineIcon.find,
         field: FindView.asks,
       ),
-      command(
+      // Pages from the chat as well, where the picker's own key has the chats.
+      KeyAction(
         'p',
-        AppCommand.notebooks,
-        label: 'Pages',
+        'Pages',
+        run: () => showPicker(ref),
         icon: LineIcon.pages,
         note: const PageCountSight(),
         detail: const WhereSight(),
@@ -114,6 +116,12 @@ class WindowMenu {
     ]);
   }
 
+  /// What [AppCommand.chatTab] does just now.
+  String get chatTurned =>
+      ref.read(tabsProvider.notifier).isApart(SidePane.chat)
+      ? 'The chat beside the page'
+      : 'The chat in a tab of its own';
+
   KeyGroup get beside => KeyGroup(title: 'Beside it', share: 0.72, <KeyAction>[
     command('g', AppCommand.graph, icon: LineIcon.graph),
     command(
@@ -122,6 +130,7 @@ class WindowMenu {
       icon: LineIcon.chat,
       note: Said(ref.read(chatProvider).agent.label),
     ),
+    command('C', AppCommand.chatTab, label: chatTurned, listed: false),
     KeyAction(
       'w',
       'Window',
@@ -171,6 +180,7 @@ class WindowMenu {
       command('v', AppCommand.splitSideBySide, label: 'Side by side'),
       command('s', AppCommand.splitStacked, label: 'One above the other'),
       command('q', AppCommand.unsplit, label: 'One page'),
+      command('c', AppCommand.chatTab, label: chatTurned),
     ]),
     KeyGroup(<KeyAction>[
       command(

@@ -287,6 +287,12 @@ enum AppCommand {
     'Talk with Claude Code or opencode about the notes, beside the page',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyJ, control: true)],
   ),
+  chatTab(
+    'Chat in a tab of its own',
+    CommandGroup.tools,
+    'The whole window for the chat; from there, beside the page again',
+    <KeyChord>[],
+  ),
   plotter(
     'Plotter',
     CommandGroup.tools,

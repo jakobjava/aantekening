@@ -69,7 +69,7 @@ three of them. Dependencies point in one direction only.
   ported, and a checker that runs it in an isolate of its own (ADR 12). It
   depends on nothing else here.
 * **`app/aantekening`** — the window, navigation, and the wiring between them:
-  `look/` the visual language (ADRs 68 to 75: `palette.dart` has every colour,
+  `look/` the visual language (ADRs 68 to 76: `palette.dart` has every colour,
   size, style of type and length of a movement, `tones.dart` the job each colour
   does, `here.dart` the colour of where one is, which is the notebook's,
   `thing_icons.dart` the icons beside things in lists, and the rest what every

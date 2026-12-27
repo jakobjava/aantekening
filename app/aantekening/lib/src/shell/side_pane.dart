@@ -1,6 +1,6 @@
-/// What stands beside a page, as the graph and the settings do: a window of its
-/// own with a head and, while they are asked for, its keys along its foot
-/// (ADR 74).
+/// What stands beside a page, as the chat, the graph and the settings do: a
+/// window of its own with a head and, while they are asked for, its keys along
+/// its foot (ADRs 74 and 76).
 library;
 
 import 'package:flutter/material.dart';
@@ -32,6 +32,8 @@ class SidePaneFrame extends ConsumerStatefulWidget {
     this.trailing = const <Widget>[],
     this.onEscape,
     this.onMenu,
+    this.field,
+    this.closeTooltip = 'Close',
     super.key,
   });
 
@@ -53,6 +55,12 @@ class SidePaneFrame extends ConsumerStatefulWidget {
   /// before the menu opens.
   final VoidCallback? onEscape;
   final VoidCallback? onMenu;
+
+  /// What is typed into, in a pane that is for typing: it has the keys as the
+  /// pane is given them, and Escape goes from it to the page. With no page
+  /// beside it [keys] have them then, until it is typed into again.
+  final FocusNode? field;
+  final String closeTooltip;
   final Widget child;
 
   @override
@@ -68,9 +76,13 @@ class _SidePaneFrameState extends ConsumerState<SidePaneFrame> {
 
   TabsController get _tabs => ref.read(tabsProvider.notifier);
 
+  /// What has the keys first.
+  FocusNode get _home => widget.field ?? _focus;
+
   @override
   void initState() {
     super.initState();
+    _focus.addListener(_refocused);
     if (widget.active) _takeKeys();
   }
 
@@ -87,8 +99,13 @@ class _SidePaneFrameState extends ConsumerState<SidePaneFrame> {
   }
 
   void _takeKeys() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted && widget.active && !_focus.hasFocus) _focus.requestFocus();
+    if (mounted && widget.active && !_home.hasFocus) _home.requestFocus();
   });
+
+  /// Its keys are named only while they are what is pressed.
+  void _refocused() {
+    if (widget.field != null) setState(() {});
+  }
 
   void _escape() {
     widget.onEscape?.call();
@@ -127,10 +144,16 @@ class _SidePaneFrameState extends ConsumerState<SidePaneFrame> {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final pressed = ModeKey.of(event, HardwareKeyboard.instance);
     if (pressed == null) return KeyEventResult.ignored;
-    // What is typed in a field is typed; Escape is done with it.
-    if (TypingKeys.typing) {
+    // What is typed in a field is typed; Escape is done with it. Nor is it a
+    // command beside one, on words picked out to copy: they may be meant for it.
+    final forTyping = widget.field != null;
+    if (TypingKeys.typing || forTyping && !_focus.hasPrimaryFocus) {
       if (pressed != ModeKey.escape) return KeyEventResult.ignored;
-      _focus.requestFocus();
+      if (forTyping && ref.read(tabsProvider).beside != null) {
+        _escape();
+      } else {
+        _focus.requestFocus();
+      }
       return KeyEventResult.handled;
     }
     return (widget.onKey?.call(pressed) ?? false) ||
@@ -150,7 +173,7 @@ class _SidePaneFrameState extends ConsumerState<SidePaneFrame> {
         child: Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: (_) {
-            if (!_focus.hasFocus) _focus.requestFocus();
+            if (!_focus.hasFocus) _home.requestFocus();
           },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -159,13 +182,15 @@ class _SidePaneFrameState extends ConsumerState<SidePaneFrame> {
                 title: widget.pane.label,
                 about: widget.about,
                 trailing: widget.trailing,
-                closeTooltip: 'Close',
+                closeTooltip: widget.closeTooltip,
                 onClose: () => _tabs.closePane(widget.pane),
               ),
               Expanded(
                 child: TipsShown(shown: tips, child: widget.child),
               ),
-              if (tips && widget.active)
+              if (tips &&
+                  widget.active &&
+                  (widget.field == null || _focus.hasPrimaryFocus))
                 KeyStrip(
                   runSpacing: 3,
                   children: <Widget>[

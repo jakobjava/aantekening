@@ -20,11 +20,12 @@ import '../look/fields.dart';
 import '../look/marks.dart';
 import '../look/motion.dart';
 import '../look/palette.dart';
-import '../look/panel.dart';
 import '../look/thing_icons.dart';
 import '../look/tones.dart';
+import '../modes/mode_keys.dart';
 import '../shell/library_actions.dart';
 import '../shell/library_menu.dart';
+import '../shell/side_pane.dart';
 import '../shell/tabs.dart';
 import 'chat.dart';
 import 'chat_list.dart';
@@ -65,6 +66,7 @@ class ChatPane extends ConsumerStatefulWidget {
 class _ChatPaneState extends ConsumerState<ChatPane> {
   final TextEditingController _typed = TextEditingController();
   final FocusNode _field = FocusNode(debugLabel: 'chat field');
+  final ScrollController _scroll = ScrollController();
 
   ChatController get _chat => ref.read(chatProvider.notifier);
 
@@ -87,21 +89,15 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     // by the time a question is typed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (widget.active) _field.requestFocus();
       unawaited(_chat.prepare());
     });
-  }
-
-  @override
-  void didUpdateWidget(ChatPane old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !old.active) _field.requestFocus();
   }
 
   @override
   void dispose() {
     _typed.dispose();
     _field.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -155,100 +151,159 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     _addPage();
   }
 
+  /// Goes [by] steps down the conversation, or up.
+  void _go(int by) {
+    if (!_scroll.hasClients) return;
+    // The latest is at 0, where the list begins.
+    _goTo(_scroll.position.pixels - by * _step);
+  }
+
+  void _goTo(double offset) {
+    if (!_scroll.hasClients) return;
+    final position = _scroll.position;
+    final to = offset.clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (stillness(context)) {
+      position.jumpTo(to);
+    } else {
+      unawaited(
+        position.animateTo(to, duration: Motion.glide, curve: Motion.ease),
+      );
+    }
+  }
+
+  static const double _step = 72;
+
+  /// The chat's keys while nothing is typed: alone in its tab, after Escape.
+  KeyLayer _keys() => KeyLayer.of('Chat', <KeyAction>[
+    KeyAction(
+      'i',
+      'write',
+      run: _field.requestFocus,
+      also: const <String>[ModeKey.enter],
+    ),
+    KeyAction(
+      'j',
+      'down',
+      run: () => _go(1),
+      also: const <String>[ModeKey.down],
+      counted: true,
+    ),
+    KeyAction(
+      'k',
+      'up',
+      run: () => _go(-1),
+      also: const <String>[ModeKey.up],
+      counted: true,
+    ),
+    KeyAction('G', 'to the latest', run: () => _goTo(0)),
+    KeyAction.twice('g', 'to the start', run: () => _goTo(double.infinity)),
+    KeyAction(
+      'c',
+      'the chats kept',
+      run: () => unawaited(_pickChat(ref.read(chatProvider))),
+    ),
+    KeyAction('n', 'a new chat', run: _newChat),
+  ]);
+
+  void _newChat() =>
+      unawaited(_leaving(ref.read(chatProvider), () => _chat.newChat()));
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(chatProvider);
     final tabs = ref.read(tabsProvider.notifier);
-    return Panel(
-      rule: false,
-      child: CallbackShortcuts(
-        bindings: <ShortcutActivator, VoidCallback>{
-          // Back to the page beside it, the chat staying in view.
-          const SingleActivator(LogicalKeyboardKey.escape): tabs.toBeside,
-        },
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: ChatPane.measure),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                PaneHeader(
-                  title: 'Chat',
-                  trailing: <Widget>[
-                    SmallButton(
-                      'Open in ${state.agent.label}',
-                      tooltip:
-                          'Go on with this chat in ${state.agent.label} '
-                          'itself, in a terminal, with the notes as here; '
-                          'take it back here afterwards',
-                      onPressed: state.away || state.transcript.isEmpty
-                          ? null
-                          : () => unawaited(_handOver()),
-                    ),
-                    SmallButton(
-                      'Chats',
-                      tooltip:
-                          'The chats kept with the notes, to go back to one',
-                      onPressed: () => unawaited(_pickChat(state)),
-                    ),
-                    SmallButton(
-                      'New',
-                      tooltip: 'A new chat; this one is kept under Chats',
-                      onPressed: () =>
-                          unawaited(_leaving(state, () => _chat.newChat())),
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                  closeTooltip: 'Close; the chat is kept, and goes on',
-                  onClose: () => tabs.closePane(SidePane.chat),
+    final (:alone, :page) = ref.watch(
+      tabsProvider.select(
+        (tabs) => (alone: tabs.beside == null, page: tabs.notes.pageId),
+      ),
+    );
+    return SidePaneFrame(
+      pane: SidePane.chat,
+      active: widget.active,
+      field: _field,
+      keys: _keys,
+      closeTooltip: 'Close; the chat is kept, and goes on',
+      trailing: <Widget>[
+        SmallButton(
+          'Open in ${state.agent.label}',
+          tooltip:
+              'Go on with this chat in ${state.agent.label} itself, in a '
+              'terminal, with the notes as here; take it back here afterwards',
+          onPressed: state.away || state.transcript.isEmpty
+              ? null
+              : () => unawaited(_handOver()),
+        ),
+        SmallButton(
+          alone ? 'Beside the page' : 'Own tab',
+          tooltip: alone
+              ? 'The chat beside a page again'
+              : 'The chat alone, in a tab of its own',
+          onPressed: tabs.canTurn(SidePane.chat)
+              ? () => tabs.turnPane(SidePane.chat)
+              : null,
+        ),
+        SmallButton(
+          'Chats',
+          tooltip: 'The chats kept with the notes, to go back to one',
+          onPressed: () => unawaited(_pickChat(state)),
+        ),
+        SmallButton(
+          'New',
+          tooltip: 'A new chat; this one is kept under Chats',
+          onPressed: _newChat,
+        ),
+        const SizedBox(width: 4),
+      ],
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: ChatPane.measure),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: _Conversation(
+                  state: state,
+                  scroll: _scroll,
+                  onAgain: (text) =>
+                      unawaited(_chat.send(text, pages: _given())),
+                  onChange: (text) {
+                    _typed.value = TextEditingValue(
+                      text: text,
+                      selection: TextSelection.collapsed(offset: text.length),
+                    );
+                    _field.requestFocus();
+                  },
                 ),
-                Expanded(
-                  child: _Conversation(
-                    state: state,
-                    onAgain: (text) =>
-                        unawaited(_chat.send(text, pages: _given())),
-                    onChange: (text) {
-                      _typed.value = TextEditingValue(
-                        text: text,
-                        selection: TextSelection.collapsed(offset: text.length),
-                      );
-                      _field.requestFocus();
-                    },
+              ),
+              if (state.notes.made.isNotEmpty) _MadeHere(ids: state.notes.made),
+              if (state.away)
+                _AwayLine(
+                  agent: state.agent,
+                  onTakeBack: () => unawaited(_chat.takeBack()),
+                )
+              else
+                _AskBox(
+                  controller: _typed,
+                  focusNode: _field,
+                  state: state,
+                  onSend: _send,
+                  onStop: _chat.stop,
+                  onChanged: _typedChanged,
+                  onAgent: (agent) =>
+                      unawaited(_leaving(state, () => _chat.setAgent(agent))),
+                  onOption: (option, value) =>
+                      unawaited(_chat.choose(option, value)),
+                  given: _Given(
+                    open: page,
+                    withOpen: _withOpen,
+                    added: _added,
+                    onOpen: (go) => setState(() => _withOpen = go),
+                    onRemove: (id) => setState(() => _added.remove(id)),
+                    onAdd: _addPage,
                   ),
                 ),
-                if (state.notes.made.isNotEmpty)
-                  _MadeHere(ids: state.notes.made),
-                if (state.away)
-                  _AwayLine(
-                    agent: state.agent,
-                    onTakeBack: () => unawaited(_chat.takeBack()),
-                  )
-                else
-                  _AskBox(
-                    controller: _typed,
-                    focusNode: _field,
-                    state: state,
-                    onSend: _send,
-                    onStop: _chat.stop,
-                    onChanged: _typedChanged,
-                    onAgent: (agent) =>
-                        unawaited(_leaving(state, () => _chat.setAgent(agent))),
-                    onOption: (option, value) =>
-                        unawaited(_chat.choose(option, value)),
-                    given: _Given(
-                      open: ref.watch(
-                        tabsProvider.select((tabs) => tabs.notes.pageId),
-                      ),
-                      withOpen: _withOpen,
-                      added: _added,
-                      onOpen: (go) => setState(() => _withOpen = go),
-                      onRemove: (id) => setState(() => _added.remove(id)),
-                      onAdd: _addPage,
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
         ),
       ),
@@ -260,11 +315,13 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
 class _Conversation extends ConsumerWidget {
   const _Conversation({
     required this.state,
+    required this.scroll,
     required this.onAgain,
     required this.onChange,
   });
 
   final ChatState state;
+  final ScrollController scroll;
 
   /// Asks a question again, or puts it in the field to be changed.
   final ValueChanged<String> onAgain;
@@ -283,7 +340,8 @@ class _Conversation extends ConsumerWidget {
               : Text(
                   'Ask about your notes, or have a page written: '
                   '${state.agent.label} reads them and writes into them '
-                  'here. It is told which page is open.',
+                  'here. It is told which page is open beside it; @ adds '
+                  'others.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: tones.muted,
@@ -315,6 +373,7 @@ class _Conversation extends ConsumerWidget {
           color: tones.text,
         ),
         child: ListView.builder(
+          controller: scroll,
           reverse: true,
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           itemCount: shown.length,

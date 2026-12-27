@@ -209,6 +209,10 @@ Map<AppCommand, CommandAction> windowCommands(
     }),
     AppCommand.settings: beside(SidePane.settings),
     AppCommand.chat: beside(SidePane.chat),
+    AppCommand.chatTab: CommandAction(
+      () => tabs().turnPane(SidePane.chat),
+      enabled: () => notesThere() && tabs().canTurn(SidePane.chat),
+    ),
     AppCommand.keyboardShortcuts: settings(SettingsPage.keyboard),
     AppCommand.dictionaries: settings(SettingsPage.spelling),
     AppCommand.files: settings(SettingsPage.files),
