@@ -101,21 +101,24 @@ const String _oldChatsKey = 'chat.history';
 
 /// Moves the chats once kept in the preferences into the notes, once: each
 /// under a new id, as every file of the notes folder is named by one; the
-/// chat shown, if it was one of them, shown still.
-Future<void> chatsMovedIn(Ref ref) async {
+/// chat shown, if it was one of them, shown still. Gives the new id of each.
+Future<Map<String, String>> chatsMovedIn(Ref ref) async {
   final preferences = await ref.read(preferencesProvider.future);
   final store = await ref.read(storeProvider.future);
   return _moving[preferences] ??= _moveIn(store, preferences);
 }
 
 /// The moves under way, or done, by the preferences moved from.
-final Expando<Future<void>> _moving = Expando<Future<void>>();
+final Expando<Future<Map<String, String>>> _moving =
+    Expando<Future<Map<String, String>>>();
 
-Future<void> _moveIn(AantekeningStore store, Preferences preferences) async {
+Future<Map<String, String>> _moveIn(
+  AantekeningStore store,
+  Preferences preferences,
+) async {
+  final moved = <String, String>{};
   final old = preferences[_oldChatsKey];
-  if (old is! List<Object?> || old.isEmpty) return;
-  final current = preferences['chat.current'];
-  String? shown;
+  if (old is! List<Object?> || old.isEmpty) return moved;
   for (final chat in old) {
     if (chat case {
       'id': final String id,
@@ -126,8 +129,7 @@ Future<void> _moveIn(AantekeningStore store, Preferences preferences) async {
         final int at => at,
         _ => DateTime.now().millisecondsSinceEpoch,
       };
-      final kept = Ulid.generate();
-      if (id == current) shown = kept;
+      final kept = moved[id] = Ulid.generate();
       await store.chats.saveChat(
         ChatRef(
           id: kept,
@@ -146,5 +148,8 @@ Future<void> _moveIn(AantekeningStore store, Preferences preferences) async {
     }
   }
   await preferences.set(_oldChatsKey, null);
-  if (shown != null) await preferences.set('chat.current', shown);
+  if (moved[preferences['chat.current']] case final shown?) {
+    await preferences.set('chat.current', shown);
+  }
+  return moved;
 }

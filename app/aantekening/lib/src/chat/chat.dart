@@ -1,6 +1,7 @@
-/// The chat: a conversation with an agent on this computer — Claude Code
+/// A chat: a conversation with an agent on this computer — Claude Code
 /// or opencode — which reads the notes through `aantekening-mcp` and
 /// writes into them as pages and files, kept with the notes (ADR 60).
+/// Each has an agent of its own, at work whether it is in view or not (ADR 77).
 library;
 
 import 'dart:async';
@@ -18,6 +19,7 @@ import '../files/notes_location.dart';
 import '../preferences.dart';
 import '../providers.dart';
 import '../shell/tabs.dart';
+import 'chat_news.dart';
 import 'handover.dart';
 import 'kept_chats.dart';
 
@@ -46,6 +48,7 @@ class ChatState {
     this.options = const <AgentOption>[],
     this.notes = ChatNotes.none,
     this.away = false,
+    this.reading = false,
   });
 
   final AgentKind agent;
@@ -67,7 +70,36 @@ class ChatState {
   /// Whether it goes on in the agent's own app, not here, until taken back.
   final bool away;
 
+  /// Whether what was said in it, if anything, is still being read.
+  final bool reading;
+
   bool get busy => phase != ChatPhase.idle;
+
+  /// Whether anything has been asked in it.
+  bool get asked => transcript.items.any((item) => item is ChatPrompt);
+
+  /// Whether the agent is at work on what it was asked, or about to be.
+  bool get atWork =>
+      phase == ChatPhase.working ||
+      phase == ChatPhase.starting && transcript.items.lastOrNull is ChatPrompt;
+
+  /// Whether the agent waits for leave to do something.
+  bool get waits =>
+      busy && transcript.items.any((item) => item is ChatQuestion && item.open);
+
+  /// What it is called: its title or, until it has one, what was first asked;
+  /// null before that.
+  String? get name => title ?? (asked ? _titleOf(transcript) : null);
+
+  static String _titleOf(Transcript transcript) {
+    for (final item in transcript.items) {
+      if (item is ChatPrompt) {
+        final line = item.text.trim().split('\n').first;
+        return line.length <= 60 ? line : '${line.substring(0, 59)}…';
+      }
+    }
+    return 'A chat';
+  }
 
   ChatState copyWith({
     String? title,
@@ -76,6 +108,7 @@ class ChatState {
     List<AgentOption>? options,
     ChatNotes? notes,
     bool? away,
+    bool? reading,
   }) => ChatState(
     agent: agent,
     id: id,
@@ -85,6 +118,7 @@ class ChatState {
     options: options ?? this.options,
     notes: notes ?? this.notes,
     away: away ?? this.away,
+    reading: reading ?? this.reading,
   );
 }
 
@@ -101,6 +135,14 @@ typedef AgentLauncher = Future<LaunchedAgent> Function(
   String? effort,
   String? chat,
 });
+
+/// The agent chosen last, whom a new chat is with.
+AgentKind agentChosen(Preferences? preferences) =>
+    AgentKind.values.asNameMap()[preferences?[agentKey]] ??
+    AgentKind.claudeCode;
+
+/// The preference it is kept under.
+const String agentKey = 'chat.agent';
 
 /// How agents are started: as programs on this computer, given the notes.
 final agentLauncherProvider = Provider<AgentLauncher>(
@@ -218,82 +260,110 @@ Future<void> writeAgentInstructions(String folder) async {
   }
 }
 
-/// The chat: started when it is first opened, asked what is typed, and
-/// what the agent tells shown as it tells it.
+/// The chat [id]: started when it is first opened, asked what is typed, and
+/// what the agent tells kept as it tells it, whether it is in view or not.
 class ChatController extends Notifier<ChatState> {
-  static const String _agentKey = 'chat.agent';
+  ChatController(this.id);
 
-  /// Which chat is shown, by its id among those kept with the notes.
-  static const String _currentKey = 'chat.current';
+  /// Which chat it is, among those kept with the notes.
+  final String id;
 
   /// The chats that go on in their agent's own app, until taken back.
   static const String _awayKey = 'chat.away';
 
-  /// What the agent knows the chat shown by, to take it up again.
+  /// How long an agent with nothing to do is kept for a chat no tab has any
+  /// more: it is a program that takes its share of the computer, and takes the
+  /// chat up again when it is next asked.
+  static const Duration restsAfter = Duration(minutes: 10);
+
+  /// What is typed and not asked yet, while the chat is out of view.
+  String draft = '';
+
+  /// What the agent knows the chat by, to take it up again.
   String? _conversation;
 
-  /// When the chat shown was begun.
+  /// When the chat was begun.
   int? _createdAt;
 
   /// The chat kept last, so that one is kept after another, in order.
   Future<void> _saving = Future<void>.value();
 
+  /// Done once the chat has been read, if it was kept.
+  late Future<void> _reading;
+
   /// Whether the agent is to be started again once its turn is over: an
   /// option it takes only as it starts was chosen.
   bool _restartWhenDone = false;
 
+  /// Whether it is on its way to the bin, and nothing more is kept of it.
+  bool _forgotten = false;
+
+  /// Whether the agent came to an end of something out of view.
+  bool _unseen = false;
+
   AgentSession? _session;
   StreamSubscription<AgentEvent>? _listening;
+  Timer? _resting;
 
-  /// Counts the agents started, so that one started for a chat since left
-  /// is let go of rather than taken up.
+  /// Counts the agents started, so that one started and since let go of is not
+  /// taken up.
   int _generation = 0;
 
   @override
   ChatState build() {
     ref.onDispose(_drop);
-    final preferences = ref.read(preferencesProvider).value;
-    final saved = preferences?[_agentKey];
-    final fresh = _fresh(
-      AgentKind.values.asNameMap()[saved] ?? AgentKind.claudeCode,
+    _reading = Future<void>.microtask(_read);
+    return ChatState(
+      agent: agentChosen(ref.read(preferencesProvider).value),
+      id: id,
+      reading: true,
     );
-    // The chat shown last is read from the notes, and shown once it is.
-    if (preferences?[_currentKey] is String) {
-      unawaited(Future<void>.microtask(() => _showLast(fresh.id)));
-    }
-    return fresh;
   }
 
-  /// Shows the chat shown last, once it is read — unless another has been
-  /// begun meanwhile, here [fresh].
-  Future<void> _showLast(String fresh) async {
+  @override
+  set state(ChatState now) {
+    super.state = now;
+    ref
+        .read(chatNewsProvider.notifier)
+        .tell(
+          id,
+          now.waits
+              ? ChatNews.asks
+              : now.atWork
+              ? ChatNews.atWork
+              : _unseen
+              ? ChatNews.done
+              : null,
+        );
+  }
+
+  /// Is looked at: what it came to is no news any more.
+  void seen() {
+    if (!_unseen) return;
+    _unseen = false;
+    state = state.copyWith();
+  }
+
+  /// Reads the chat, if it is one kept.
+  Future<void> _read() async {
     try {
-      await chatsMovedIn(ref);
+      final moved = await chatsMovedIn(ref);
+      final store = await ref.read(storeProvider.future);
+      if (!ref.mounted) return;
+      if (moved[id] case final now?) {
+        ref.read(tabsProvider.notifier).replaceChat(id, now);
+        return;
+      }
+      final kept = store.chats.chatFile(id);
+      if (kept != null && kept.chat.isDeleted) {
+        // Put in the bin elsewhere: it is not written over.
+        ref.read(tabsProvider.notifier).replaceChat(id, Ulid.generate());
+        return;
+      }
+      state = kept == null ? state.copyWith(reading: false) : _opened(kept);
     } on Object {
-      return;
+      if (ref.mounted) state = state.copyWith(reading: false);
     }
-    if (!ref.mounted) return;
-    final current = ref.read(preferencesProvider).value?[_currentKey];
-    if (current is! String) return;
-    final kept = await _read(current);
-    if (kept == null || !ref.mounted) return;
-    if (state.id != fresh || !state.transcript.isEmpty || state.busy) return;
-    _drop();
-    state = _opened(kept);
-  }
-
-  /// The chat [id] as it is kept, or null if it is not.
-  Future<ChatFile?> _read(String id) async {
-    final store = await ref.read(storeProvider.future);
-    final kept = store.chats.chatFile(id);
-    return kept == null || kept.chat.isDeleted ? null : kept;
-  }
-
-  /// A new chat with [agent].
-  ChatState _fresh(AgentKind agent) {
-    _conversation = null;
-    _createdAt = null;
-    return ChatState(agent: agent, id: Ulid.generate());
   }
 
   /// The chat [kept], as it was left.
@@ -317,8 +387,7 @@ class ChatController extends Notifier<ChatState> {
   /// list. What the agent did with the notes, as `aantekening-mcp` told
   /// it, is kept with it.
   void _save() {
-    if (state.transcript.isEmpty) return;
-    ref.savePreference(_currentKey, state.id);
+    if (state.transcript.isEmpty || _forgotten) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     final shown = state;
     final conversation = _conversation;
@@ -331,7 +400,7 @@ class ChatController extends Notifier<ChatState> {
           ChatRef(
             id: shown.id,
             agent: shown.agent.name,
-            title: shown.title ?? _titleOf(shown.transcript),
+            title: shown.title ?? ChatState._titleOf(shown.transcript),
             createdAt: createdAt,
             updatedAt: now,
             conversation: conversation,
@@ -341,7 +410,7 @@ class ChatController extends Notifier<ChatState> {
           TranscriptJson.encode(shown.transcript),
         );
         if (!ref.mounted) return;
-        if (state.id == shown.id) state = state.copyWith(notes: notes);
+        state = state.copyWith(notes: notes);
         ref.read(chatsRevisionProvider.notifier).bump();
       } on Object catch (error) {
         debugPrint('The chat could not be kept: $error');
@@ -374,21 +443,12 @@ class ChatController extends Notifier<ChatState> {
     return notes;
   }
 
-  /// What a chat is called in the list: what was first asked in it.
-  static String _titleOf(Transcript transcript) {
-    for (final item in transcript.items) {
-      if (item is ChatPrompt) {
-        final line = item.text.trim().split('\n').first;
-        return line.length <= 60 ? line : '${line.substring(0, 59)}…';
-      }
-    }
-    return 'A chat';
-  }
-
   /// Starts the agent, if it has not been, so it is ready when asked —
   /// unless trying to has already been told to have gone wrong.
   Future<void> prepare() async {
-    if (_session != null ||
+    await _reading;
+    if (!ref.mounted ||
+        _session != null ||
         state.busy ||
         state.away ||
         !state.transcript.isEmpty) {
@@ -405,7 +465,8 @@ class ChatController extends Notifier<ChatState> {
   /// Asks the agent [text], about [pages] — by default the page open.
   Future<void> send(String text, {List<String>? pages}) async {
     final asked = text.trim();
-    if (asked.isEmpty || state.busy || state.away) return;
+    await _reading;
+    if (!ref.mounted || asked.isEmpty || state.busy || state.away) return;
     final given = pages ?? <String>[?ref.read(tabsProvider).notes.pageId];
     final now = DateTime.now().millisecondsSinceEpoch;
     var notes = state.notes;
@@ -413,7 +474,7 @@ class ChatController extends Notifier<ChatState> {
       notes = notes.adding('given', id);
     }
     _askedAt = now;
-    _before = await _touched(state.id);
+    _before = await _touched(id);
     state = state.copyWith(
       transcript: state.transcript.asked(asked, at: now),
       notes: notes,
@@ -431,9 +492,8 @@ class ChatController extends Notifier<ChatState> {
     final askedAt = _askedAt;
     if (askedAt == null) return;
     _askedAt = null;
-    final id = state.id;
     final after = await _touched(id);
-    if (!ref.mounted || state.id != id) return;
+    if (!ref.mounted) return;
     List<String> since(List<String> now, List<String> before) => <String>[
       for (final each in now)
         if (!before.contains(each)) each,
@@ -510,6 +570,7 @@ class ChatController extends Notifier<ChatState> {
       await _chooseSaved(session);
       if (generation != _generation) return null;
       state = state.copyWith(phase: ChatPhase.idle);
+      _restLater();
       return session;
     } on AgentUnavailable catch (error) {
       if (generation != _generation) return null;
@@ -524,7 +585,7 @@ class ChatController extends Notifier<ChatState> {
 
   Future<LaunchedAgent> _launch(String? resume) => ref.read(
     agentLauncherProvider,
-  )(state.agent, resume: resume, effort: _savedEffort(), chat: state.id);
+  )(state.agent, resume: resume, effort: _savedEffort(), chat: id);
 
   /// The effort chosen last for the agent, for one that takes it only as
   /// it starts; null for its own.
@@ -546,6 +607,8 @@ class ChatController extends Notifier<ChatState> {
         return;
       case AgentDone(:final reason):
         _conversation = session.conversationId ?? _conversation;
+        _unseen = !ref.read(tabsProvider).showsChat(id);
+        _restLater();
         state = state.copyWith(
           phase: ChatPhase.idle,
           transcript: state.transcript.told(event),
@@ -556,6 +619,9 @@ class ChatController extends Notifier<ChatState> {
         if (_restartWhenDone) unawaited(_restart());
         return;
       default:
+        if (event is AgentFailed) {
+          _unseen = !ref.read(tabsProvider).showsChat(id);
+        }
         state = state.copyWith(transcript: state.transcript.told(event));
         // Nothing more happens until the person has seen it.
         if (event is AgentAsks || event is AgentFailed) {
@@ -661,38 +727,47 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
-  /// Begins again, with the same agent.
-  Future<void> newChat() async {
+  /// Is with [agent], nothing having been asked yet.
+  Future<void> beWith(AgentKind agent) async {
+    if (agent == state.agent || state.asked) return;
     _drop();
-    state = _fresh(state.agent);
-    ref.savePreference(_currentKey, state.id);
+    state = ChatState(agent: agent, id: id);
     await prepare();
   }
 
-  /// Shows the chat [id] kept, to be taken up where it was left: the agent
-  /// is started for it when it is next asked.
-  Future<void> openChat(String id) async {
-    if (id == state.id) return;
-    final kept = await _read(id);
-    if (kept == null || !ref.mounted) return;
+  /// Lets go of the agent and keeps nothing more, once what was being kept has
+  /// been: the chat is on its way to the bin.
+  Future<void> forget() async {
+    await _reading;
+    _forgotten = true;
+    _unseen = false;
     _drop();
-    state = _opened(kept);
-    ref
-      ..savePreference(_currentKey, id)
-      ..savePreference(_agentKey, state.agent.name);
-  }
-
-  /// Puts the chat [id] in the bin; a new chat, if it was the one shown.
-  Future<void> forgetChat(String id) async {
-    final store = await ref.read(storeProvider.future);
+    state = state.copyWith(phase: ChatPhase.idle);
     await _saving;
-    await store.chats.deleteChat(id);
-    if (!ref.mounted) return;
-    ref.read(chatsRevisionProvider.notifier).bump();
-    if (id == state.id) await newChat();
   }
 
-  /// Renames the chat shown [title].
+  /// Lets go of the agent of a chat left with nothing asked in it.
+  void leave() {
+    if (state.asked) return;
+    _drop();
+    state = ChatState(agent: state.agent, id: id);
+  }
+
+  /// Lets go of the agent once it has had nothing to do for a while and no tab
+  /// has the chat.
+  void _restLater() {
+    _resting?.cancel();
+    _resting = Timer(restsAfter, () {
+      final tabs = ref.read(tabsProvider).tabs;
+      if (state.busy || tabs.any((tab) => tab.chatId == id)) {
+        _restLater();
+      } else {
+        _drop();
+      }
+    });
+  }
+
+  /// Renames the chat [title].
   Future<void> rename(String title) async {
     final named = title.trim();
     if (named.isEmpty) return;
@@ -732,13 +807,13 @@ class ChatController extends Notifier<ChatState> {
           McpServerLaunch(
             name: 'aantekening',
             command: server,
-            arguments: await notesServerArguments(ref, chat: state.id),
+            arguments: await notesServerArguments(ref, chat: id),
           ),
       ],
     );
     String? settings;
     if (agent == AgentKind.openCode) {
-      final file = File(p.join(folder, 'handover', '${state.id}.json'));
+      final file = File(p.join(folder, 'handover', '$id.json'));
       await file.parent.create(recursive: true);
       await file.writeAsString(AgentKind.opencodeSettingsFor(setup));
       settings = file.path;
@@ -754,7 +829,7 @@ class ChatController extends Notifier<ChatState> {
     } on ProcessException catch (error) {
       return 'No terminal could be opened: ${error.message}';
     }
-    _markAway(state.id, away: true);
+    _markAway(id, away: true);
     state = state.copyWith(away: true, phase: ChatPhase.idle);
     return null;
   }
@@ -773,7 +848,7 @@ class ChatController extends Notifier<ChatState> {
             folder: await agentFolder(ref),
           );
     if (!ref.mounted) return;
-    _markAway(state.id, away: false);
+    _markAway(id, away: false);
     state = state.copyWith(
       away: false,
       transcript: record == null
@@ -797,21 +872,12 @@ class ChatController extends Notifier<ChatState> {
     ref.savePreference(_awayKey, ids.isEmpty ? null : ids.toList());
   }
 
-  /// Talks with [agent] instead, in a new chat; the chat before is kept.
-  Future<void> setAgent(AgentKind agent) async {
-    if (agent == state.agent) return;
-    ref.savePreference(_agentKey, agent.name);
-    _drop();
-    state = _fresh(agent);
-    ref.savePreference(_currentKey, state.id);
-    await prepare();
-  }
-
   /// Lets go of the agent: what it tells from now on is not heard, and it
   /// is stopped in its own time — a program may take a moment to end.
   void _drop() {
     _generation++;
     _restartWhenDone = false;
+    _resting?.cancel();
     final session = _session;
     _session = null;
     unawaited(_listening?.cancel());
@@ -820,6 +886,7 @@ class ChatController extends Notifier<ChatState> {
   }
 }
 
-final chatProvider = NotifierProvider<ChatController, ChatState>(
+/// Each chat by its id, from when it is first shown for as long as the app runs.
+final chatProvider = NotifierProvider.family<ChatController, ChatState, String>(
   ChatController.new,
 );

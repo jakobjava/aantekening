@@ -476,12 +476,12 @@ class _Pane extends ConsumerWidget {
   Widget _shown(BuildContext context, WidgetRef ref) {
     // Only what the editor is given: a search, or another tab changing,
     // builds it no more.
-    final (pageId, active, pane) = ref.watch(
+    final (pageId, active, pane, chatId) = ref.watch(
       tabsProvider.select((tabs) {
         // Watched until the panes are built again for fewer tabs.
-        if (index >= tabs.tabs.length) return (null, false, null);
+        if (index >= tabs.tabs.length) return (null, false, null, null);
         final tab = tabs.tabs[index];
-        return (tab.pageId, index == tabs.active, tab.pane);
+        return (tab.pageId, index == tabs.active, tab.pane, tab.chatId);
       }),
     );
     final onPointerDown = active
@@ -492,7 +492,7 @@ class _Pane extends ConsumerWidget {
       return Listener(
         onPointerDown: onPointerDown,
         child: switch (pane) {
-          SidePane.chat => ChatPane(active: active),
+          SidePane.chat => ChatPane(chatId: chatId!, active: active),
           SidePane.graph => GraphPane(active: active),
           SidePane.settings => SettingsPane(active: active),
         },

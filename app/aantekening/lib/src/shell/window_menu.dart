@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/chat.dart';
+import '../chat/chat_news.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
 import '../layer/key_tips.dart';
@@ -16,6 +17,7 @@ import '../layer/layer.dart';
 import '../layer/menu_sights.dart';
 import '../look/line_icon.dart';
 import '../modes/mode_keys.dart';
+import '../preferences.dart';
 import '../search/find_view.dart';
 import 'library_actions.dart';
 import 'picker.dart';
@@ -122,14 +124,18 @@ class WindowMenu {
       ? 'The chat beside the page'
       : 'The chat in a tab of its own';
 
+  /// How many chats wait for one or are at work, or else whom a new one is with.
+  String get _chatSaid {
+    final news = ref.read(chatNewsProvider).values;
+    final waiting = news.where((each) => each.waits).length;
+    if (waiting > 0) return '$waiting to look at';
+    if (news.isNotEmpty) return '${news.length} at work';
+    return agentChosen(ref.read(preferencesProvider).value).label;
+  }
+
   KeyGroup get beside => KeyGroup(title: 'Beside it', share: 0.72, <KeyAction>[
     command('g', AppCommand.graph, icon: LineIcon.graph),
-    command(
-      'c',
-      AppCommand.chat,
-      icon: LineIcon.chat,
-      note: Said(ref.read(chatProvider).agent.label),
-    ),
+    command('c', AppCommand.chat, icon: LineIcon.chat, note: Said(_chatSaid)),
     command('C', AppCommand.chatTab, label: chatTurned, listed: false),
     KeyAction(
       'w',
@@ -172,6 +178,7 @@ class WindowMenu {
     command('S', AppCommand.newSection, label: 'Section'),
     command('N', AppCommand.newNotebook, label: 'Notebook'),
     command('t', AppCommand.newTab, label: 'Tab'),
+    command('c', AppCommand.newChat, label: 'Chat'),
   ]);
 
   /// Splitting the window between two pages, and going between them.

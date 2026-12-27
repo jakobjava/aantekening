@@ -131,7 +131,7 @@ extension _Actions on _PickerState {
               chats[index].title,
               run: () {
                 _layer.close();
-                unawaited(openKeptChat(context, chats[index].id));
+                openKeptChat(context, chats[index].id);
               },
             ),
         ]),

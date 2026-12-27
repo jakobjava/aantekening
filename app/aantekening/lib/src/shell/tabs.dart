@@ -12,7 +12,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../preferences.dart';
 
-/// What stands beside a page, in a tab of its own: there is one at most of each.
+/// The chat that had the keys last, by its id, shown when a chat is asked for
+/// and none is in a tab.
+const String lastChatKey = 'chat.current';
+
+/// What stands beside a page, in a tab of its own: there is one at most of the
+/// graph and the settings, and a tab for each chat (ADR 77).
 enum SidePane {
   chat('Chat'),
   graph('Graph'),
@@ -35,6 +40,7 @@ class NoteTab {
     this.search = '',
     this.pane,
     this.apart = false,
+    this.chatId,
   });
 
   /// What it shows in place of a page, choosing nothing of the notes; null for
@@ -44,6 +50,9 @@ class NoteTab {
   /// Whether its [pane] was given the tab to itself, to be gone to as a page's
   /// is, rather than being brought beside the page when it is asked for.
   final bool apart;
+
+  /// Which chat it shows, if its [pane] is one.
+  final String? chatId;
 
   /// Tells tabs apart for as long as they are open; not kept between
   /// sessions.
@@ -100,10 +109,16 @@ class NoteTab {
     search: search,
     pane: pane,
     apart: apart,
+    chatId: chatId,
   );
 
   /// This tab, its [pane] with the tab to itself or not.
-  NoteTab setApart(bool apart) => NoteTab(id: id, pane: pane, apart: apart);
+  NoteTab setApart(bool apart) =>
+      NoteTab(id: id, pane: pane, apart: apart, chatId: chatId);
+
+  /// This tab with the chat [chatId].
+  NoteTab withChat(String chatId) =>
+      NoteTab(id: id, pane: pane, apart: apart, chatId: chatId);
 
   /// This tab with nothing chosen of [ids] or of what lies in them.
   NoteTab forgetting(Set<String> ids) {
@@ -133,6 +148,7 @@ class NoteTab {
     search: search ?? this.search,
     pane: pane,
     apart: apart,
+    chatId: chatId,
   );
 
   static const Object _same = Object();
@@ -144,6 +160,7 @@ class NoteTab {
   Map<String, Object?> toJson() => <String, Object?>{
     if (pane case final pane?) 'pane': pane.name,
     if (apart) 'apart': true,
+    if (chatId case final chatId?) 'chat': chatId,
     if (notebookId != null) 'notebook': notebookId,
     if (sectionId != null) 'section': sectionId,
     if (pageId != null) 'page': pageId,
@@ -159,6 +176,10 @@ class NoteTab {
         ? SidePane.chat
         : SidePane.values.asNameMap()[json['pane']],
     apart: json['apart'] == true,
+    chatId: switch (json['chat']) {
+      final String chatId => chatId,
+      _ => null,
+    },
   );
 }
 
@@ -199,17 +220,26 @@ class TabsState {
   /// nothing.
   NoteTab get notes => tabs[notesIndex ?? active];
 
-  /// The index of [pane]'s tab, if it has one.
-  int? indexOf(SidePane pane) {
-    final index = tabs.indexWhere((tab) => tab.pane == pane);
-    return index < 0 ? null : index;
-  }
+  /// The index of the tab in view with [pane], the one with the keys first; null
+  /// with none.
+  int? inView(SidePane pane) => current.pane == pane
+      ? active
+      : besideTab?.pane == pane
+      ? beside
+      : null;
 
   /// Whether [pane] is in view, showing or beside the tab showing.
-  bool shows(SidePane pane) => switch (indexOf(pane)) {
-    final index? => index == active || index == beside,
-    null => false,
+  bool shows(SidePane pane) => inView(pane) != null;
+
+  /// The chat in view, the one with the keys first, by its id.
+  String? get chatInView => switch (inView(SidePane.chat)) {
+    final index? => tabs[index].chatId,
+    null => null,
   };
+
+  /// Whether the chat [chatId] is in view.
+  bool showsChat(String chatId) =>
+      current.chatId == chatId || besideTab?.chatId == chatId;
 
   /// The tab shown beside the one showing, if the window is split.
   NoteTab? get besideTab => switch (beside) {
@@ -253,7 +283,7 @@ class TabsController extends Notifier<TabsState> {
     final tabs = <NoteTab>[
       if (saved is List)
         for (final tab in saved.whereType<Map<Object?, Object?>>())
-          NoteTab.fromJson(_nextId++, tab.cast<String, Object?>()),
+          _whole(NoteTab.fromJson(_nextId++, tab.cast<String, Object?>())),
     ];
     if (tabs.isEmpty) tabs.add(NoteTab(id: _nextId++));
     final shown = ref.preference(_activeKey);
@@ -268,6 +298,19 @@ class TabsController extends Notifier<TabsState> {
       stacked: ref.preference(_stackedKey) == true,
     );
   }
+
+  /// [tab] with a chat, if it is to show one: kept while there was only one, it
+  /// names none.
+  NoteTab _whole(NoteTab tab) => tab.pane == SidePane.chat && tab.chatId == null
+      ? tab.withChat(_lastChat)
+      : tab;
+
+  /// The chat that had the keys last, or else a new one.
+  String get _lastChat =>
+      switch (ref.read(preferencesProvider).value?[lastChatKey]) {
+        final String chatId => chatId,
+        _ => Ulid.generate(),
+      };
 
   /// Opens a tab after the one showing and shows it: with [pageId] and the
   /// section and notebook it is in, or else on the notebooks and pages the
@@ -545,49 +588,130 @@ class TabsController extends Notifier<TabsState> {
     }
   }
 
+  /// A new tab with [pane]: the chat that had the keys last, of the chats.
+  NoteTab _paneTab(SidePane pane, {bool apart = false}) => NoteTab(
+    id: _nextId++,
+    pane: pane,
+    apart: apart,
+    chatId: pane == SidePane.chat ? _lastChat : null,
+  );
+
+  /// The tab [pane] is gone to in, if it has one: that in view; else, of the
+  /// chats, the one that had the keys last.
+  int? _tabOf(SidePane pane) {
+    if (state.inView(pane) case final at?) return at;
+    final last = _lastChat;
+    var found = -1;
+    for (final (at, tab) in state.tabs.indexed) {
+      if (tab.pane != pane) continue;
+      found = at;
+      if (tab.chatId == last) break;
+    }
+    return found < 0 ? null : found;
+  }
+
+  /// Whether the window has only a tab with nothing in it.
+  bool get _onEmpty =>
+      state.beside == null &&
+      state.current.pane == null &&
+      state.current.pageId == null;
+
   /// Shows [pane] beside the page, in a split side by side if the window was
   /// not split, and gives it the keys: its tab opened, if it has none, or
   /// brought there, in the place of what was beside the page. With no page in
   /// view it goes beside what is.
   ///
-  /// With a tab to itself ([NoteTab.apart]) it is gone to there. The chat, which
-  /// is about no page in particular, takes an empty tab for that.
+  /// With a tab to itself ([NoteTab.apart]) it is gone to there. An empty tab
+  /// becomes a new chat, which is about no page in particular.
   void showPane(SidePane pane) {
-    final at = state.indexOf(pane);
+    if (pane == SidePane.chat && _onEmpty) {
+      showChat(Ulid.generate(), keep: true);
+      return;
+    }
+    switch (_tabOf(pane)) {
+      case final at?:
+        _goTo(at);
+      case null:
+        _putBeside(_paneTab(pane), state.tabs);
+    }
+  }
+
+  /// Shows the chat [chatId] and gives it the keys: in its tab, if it has one,
+  /// or in the place of the chat in view, whose tab it takes unless that is to
+  /// [keep] one. With no chat in view it goes beside the page, or into an empty
+  /// tab.
+  void showChat(String chatId, {required bool keep}) {
+    final at = state.tabs.indexWhere((tab) => tab.chatId == chatId);
+    final shown = state.inView(SidePane.chat);
+    if (at >= 0 && (shown == null || at == shown || state.tabs[at].apart)) {
+      _goTo(at);
+      return;
+    }
+    if (shown == null && !_onEmpty) {
+      _putBeside(
+        NoteTab(id: _nextId++, pane: SidePane.chat, chatId: chatId),
+        state.tabs,
+      );
+      return;
+    }
+    // What is in view with it stays there.
+    final other = switch (shown == state.active) {
+      true => state.besideTab?.id,
+      false => shown == null ? null : state.current.id,
+    };
+    if (at >= 0) {
+      _set(state.tabs, at, besideId: other);
+      return;
+    }
+    final place = shown ?? state.active;
+    final tab = NoteTab(
+      id: _nextId++,
+      pane: SidePane.chat,
+      chatId: chatId,
+      apart: shown == null || state.tabs[place].apart,
+    );
+    final tabs = <NoteTab>[...state.tabs];
+    if (shown != null && keep) {
+      tabs.insert(place + 1, tab);
+    } else {
+      tabs[place] = tab;
+    }
+    _set(tabs, tabs.indexOf(tab), besideId: other);
+  }
+
+  /// Has each tab with the chat [chatId] show [now] instead, which it has
+  /// become, or which begins in its place.
+  void replaceChat(String chatId, String now) {
+    if (!state.tabs.any((tab) => tab.chatId == chatId)) return;
+    _set(<NoteTab>[
+      for (final tab in state.tabs)
+        tab.chatId == chatId ? tab.withChat(now) : tab,
+    ], state.active);
+  }
+
+  /// The tab [_goTo] went to a pane's own from, to go back to.
+  int? _cameFrom;
+
+  /// Gives the keys to the tab at [at], which has a pane: where it is, in view
+  /// or with the tab to itself, and else beside the page.
+  void _goTo(int at) {
     if (at == state.active) return;
-    if (at != null && (at == state.beside || state.tabs[at].apart)) {
+    if (at == state.beside || state.tabs[at].apart) {
       _cameFrom = state.current.id;
       activate(at);
       return;
     }
-    if (pane == SidePane.chat &&
-        state.beside == null &&
-        state.current.pane == null &&
-        state.current.pageId == null) {
-      final tab = NoteTab(id: _nextId++, pane: pane, apart: true);
-      final tabs = <NoteTab>[...state.tabs]..[state.active] = tab;
-      if (at != null) tabs.removeAt(at);
-      _cameFrom = null;
-      _set(tabs, tabs.indexOf(tab));
-      return;
-    }
-    _besidePage(pane);
+    final tabs = <NoteTab>[...state.tabs];
+    _putBeside(tabs.removeAt(at), tabs);
   }
 
-  /// The tab [showPane] went to a pane's own from, to go back to.
-  int? _cameFrom;
-
-  void _besidePage(SidePane pane) {
-    final at = state.indexOf(pane);
+  /// Shows [tab] beside the page, put after it among [others].
+  void _putBeside(NoteTab tab, List<NoteTab> others) {
     final page = state.notes;
-    final tabs = <NoteTab>[...state.tabs];
-    final tab = at == null
-        ? NoteTab(id: _nextId++, pane: pane)
-        : tabs.removeAt(at).setApart(false);
-    final index = tabs.indexOf(page) + 1;
-    tabs.insert(index, tab);
+    final beside = tab.setApart(false);
+    final index = others.indexOf(page) + 1;
     _set(
-      tabs,
+      <NoteTab>[...others]..insert(index, beside),
       index,
       besideId: page.id,
       stacked: state.beside == null ? false : null,
@@ -610,8 +734,8 @@ class TabsController extends Notifier<TabsState> {
     }
   }
 
-  /// The tab gone back to from the one at [at]: where [showPane] went there
-  /// from or, that being gone, the one next to it.
+  /// The tab gone back to from the one at [at]: where [_goTo] went there from
+  /// or, that being gone, the one next to it.
   int _before(int at) {
     final from = state.tabs.indexWhere((tab) => tab.id == _cameFrom);
     if (from >= 0 && from != at) return from;
@@ -629,30 +753,33 @@ class TabsController extends Notifier<TabsState> {
   /// Gives [pane] a tab to itself, the whole window, opening it if need be; or,
   /// alone already, puts it beside the page it was last gone to from.
   void turnPane(SidePane pane) {
-    final at = state.indexOf(pane);
-    if (at != null && isApart(pane)) {
-      final before = state.tabs.length > 1 ? _before(at) : at;
+    if (isApart(pane)) {
+      final before = state.tabs.length > 1
+          ? _before(state.active)
+          : state.active;
       final pages = <int>[
         if (state.tabs[before].pane == null) before,
         for (final (index, tab) in state.tabs.indexed)
           if (tab.pane == null) index,
       ];
       if (pages.isEmpty) return;
+      final tab = state.current;
       _set(state.tabs, pages.first, besideId: null);
-      _besidePage(pane);
+      _putBeside(tab, <NoteTab>[
+        for (final each in state.tabs)
+          if (each.id != tab.id) each,
+      ]);
       return;
     }
     if (state.current.pane != pane) _cameFrom = state.current.id;
     final tabs = <NoteTab>[...state.tabs];
-    if (at == null) {
-      tabs.insert(
-        state.active + 1,
-        NoteTab(id: _nextId++, pane: pane, apart: true),
-      );
+    final at = _tabOf(pane) ?? state.active + 1;
+    if (_tabOf(pane) == null) {
+      tabs.insert(at, _paneTab(pane, apart: true));
     } else {
       tabs[at] = tabs[at].setApart(true);
     }
-    _set(tabs, at ?? state.active + 1, besideId: null);
+    _set(tabs, at, besideId: null);
   }
 
   /// Opens [pageId] of [sectionId] in [notebookId] in a new tab beside the
@@ -680,9 +807,9 @@ class TabsController extends Notifier<TabsState> {
     );
   }
 
-  /// Closes [pane]'s tab, if it has one.
+  /// Closes the tab [pane] has, if it has one: that in view, of several.
   void closePane(SidePane pane) {
-    if (state.indexOf(pane) case final at?) close(at);
+    if (_tabOf(pane) case final at?) close(at);
   }
 
   /// Has every tab with one of [pageIds] open find it in [sectionId] of
@@ -769,6 +896,9 @@ class TabsController extends Notifier<TabsState> {
       ..savePreference(_activeKey, next.active)
       ..savePreference(_besideKey, next.beside)
       ..savePreference(_stackedKey, next.stacked ? true : null);
+    if (next.current.chatId case final chatId?) {
+      ref.savePreference(lastChatKey, chatId);
+    }
   }
 }
 

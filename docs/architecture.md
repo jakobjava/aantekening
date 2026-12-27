@@ -58,7 +58,8 @@ three of them. Dependencies point in one direction only.
   page, changing one as an agent's change that can be undone
   (`edit_page`, ADR 59), and adding a file to a section (`add_file`, ADR
   60); started for a chat of the app's, it tells the app what the agent
-  did there (`ChatTrace`).
+  did there (`ChatTrace`). Several at once take turns at writing
+  (`WritingTurns`, ADR 77).
 * **`aantekening_agent`** — pure Dart: a conversation with an agent on
   this computer, run as a program of its own (ADR 58) — over the Agent
   Client Protocol (opencode), or Claude Code's stream of JSON — told as
@@ -82,7 +83,8 @@ three of them. Dependencies point in one direction only.
   and 73), `search/` Find, for pages, sections, files, chats and commands,
   `shell/` the status line, the picker, the tabs, the split window and the frame
   of what stands beside the page (ADR 74), `graph/` the graph and `settings/` the
-  settings, which stand there, `library/` what the notebooks hold and what
+  settings, which stand there, `chat/` the chats, each with an agent of its own
+  and at work whether in view or not (ADR 77), `library/` what the notebooks hold and what
   happened to it, `timeline/` the pages written lately, their calendar, the
   history and the tags (ADR 55), and `plotter/` the plotter (ADR 56).
 

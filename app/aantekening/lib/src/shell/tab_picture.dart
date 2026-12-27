@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../chat/chat_news.dart';
 import '../files/page_picture.dart';
 import '../look/line_icon.dart';
 import '../look/palette.dart';
@@ -25,7 +26,14 @@ class TabPicture extends StatelessWidget {
         border: Border.all(color: Palette.line),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Center(child: LineIconView(paneIcon(pane))),
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Center(child: LineIconView(paneIcon(pane))),
+          if (tab.chatId case final chat?)
+            Positioned(top: 5, left: 5, child: ChatNewsMark(chat)),
+        ],
+      ),
     );
   }
 }

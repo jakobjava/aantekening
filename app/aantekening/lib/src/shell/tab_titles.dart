@@ -24,7 +24,9 @@ final tabTitleProvider = Provider.autoDispose.family<String, NoteTab>((
   if (tab.pane case final pane?) {
     if (pane != SidePane.chat) return pane.label;
     // Named as the chat is, once it has been asked something.
-    final chat = ref.watch(chatProvider.select((chat) => chat.title));
+    final chat = ref.watch(
+      chatProvider(tab.chatId!).select((chat) => chat.name),
+    );
     return chat == null || chat.isEmpty ? 'Chat' : 'Chat: $chat';
   }
   if (tab.pageId case final pageId?) {

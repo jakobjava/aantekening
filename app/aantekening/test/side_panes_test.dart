@@ -1,4 +1,3 @@
-import 'package:aantekening/src/chat/chat.dart';
 import 'package:aantekening/src/chat/chat_pane.dart';
 import 'package:aantekening/src/commands/app_command.dart';
 import 'package:aantekening/src/commands/shortcuts.dart';
@@ -385,7 +384,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(Picker), findsNothing);
         expect(find.byType(ChatPane), findsOneWidget);
-        expect(container.read(chatProvider).id, 'c1');
+        expect(container.read(tabsProvider).chatInView, 'c1');
         await tester.pumpWidget(const SizedBox());
       }
     });
@@ -405,7 +404,7 @@ void main() {
       expect(find.text('Chats'), findsOneWidget);
       await key(tester, LogicalKeyboardKey.enter);
       expect(tabsOf(container).current.pane, SidePane.chat);
-      expect(container.read(chatProvider).id, 'c1');
+      expect(container.read(tabsProvider).chatInView, 'c1');
     });
   });
 }

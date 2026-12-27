@@ -12,7 +12,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../chat/open_chat.dart';
+import '../chat/chats.dart';
 import '../files/bin_view.dart';
 import '../files/section_files.dart';
 import '../layer/layer.dart';

@@ -736,7 +736,36 @@ final Map<String, Future<void> Function(WidgetTester)> _acts =
         );
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       },
+      // One chat asks something, another is in its place.
+      'chats-several': (tester) async => _severalChats(tester),
+      'chats-several-menu': (tester) async {
+        await _severalChats(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      },
+      'chats-several-list': (tester) async {
+        await _severalChats(tester);
+        await tester.tap(find.text('Chats'));
+      },
     };
+
+/// A chat that asks something, and another begun in its place.
+Future<void> _severalChats(WidgetTester tester) async {
+  _run(tester, AppCommand.chat);
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.descendant(
+      of: find.byType(ChatPane),
+      matching: find.byType(TextField),
+    ),
+    'Klopt de golfvergelijking zo?',
+  );
+  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+  await tester.pumpAndSettle();
+  _run(tester, AppCommand.newChat);
+  await tester.pumpAndSettle();
+}
 
 /// An agent with something of everything to say.
 FakeAgent _talker(AgentKind kind) => FakeAgent(

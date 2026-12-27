@@ -19,6 +19,7 @@ import '../look/palette.dart';
 import '../look/panel.dart';
 import '../look/thing_icons.dart';
 import '../providers.dart';
+import 'chat_news.dart';
 import 'kept_chats.dart';
 
 /// The chats kept, to choose one from: it gives the id of the one chosen.
@@ -26,8 +27,8 @@ import 'kept_chats.dart';
 class ChatList extends ConsumerStatefulWidget {
   const ChatList({required this.shown, required this.onForget, super.key});
 
-  /// The chat shown now.
-  final String shown;
+  /// The chat in view, if one is.
+  final String? shown;
 
   /// Puts a chat in the bin.
   final Future<void> Function(String id) onForget;
@@ -66,6 +67,7 @@ class _ChatListState extends ConsumerState<ChatList> {
           }.where(notebooks.containsKey).toList()
           ..sort((a, b) => notebooks[a]!.compareTo(notebooks[b]!));
     final listed = chats.value ?? const <KeptChat>[];
+    final news = ref.watch(chatNewsProvider);
     return Center(
       child: SizedBox(
         width: 480,
@@ -134,6 +136,7 @@ class _ChatListState extends ConsumerState<ChatList> {
                             subtitle: Text(
                               <String>[
                                 _agentLabel(chat.agent),
+                                ?news[chat.id]?.said,
                                 whenSaid(
                                   DateTime.fromMillisecondsSinceEpoch(
                                     chat.updatedAt,
@@ -143,11 +146,20 @@ class _ChatListState extends ConsumerState<ChatList> {
                               ].join(' · '),
                             ),
                             selected: chat.id == widget.shown,
-                            trailing: MarkButton(
-                              MarkShape.close,
-                              tooltip: 'Put this chat in the bin',
-                              onPressed: () =>
-                                  unawaited(widget.onForget(chat.id)),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                ChatNewsMark(
+                                  chat.id,
+                                  padding: const EdgeInsets.only(right: 8),
+                                ),
+                                MarkButton(
+                                  MarkShape.close,
+                                  tooltip: 'Put this chat in the bin',
+                                  onPressed: () =>
+                                      unawaited(widget.onForget(chat.id)),
+                                ),
+                              ],
                             ),
                             onTap: () => Navigator.of(context).pop(chat.id),
                           );

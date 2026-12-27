@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:aantekening/src/chat/chat.dart';
 import 'package:aantekening/src/chat/chat_list.dart';
 import 'package:aantekening/src/chat/chat_markdown.dart';
+import 'package:aantekening/src/chat/chat_news.dart';
 import 'package:aantekening/src/chat/chat_pane.dart';
+import 'package:aantekening/src/chat/chats.dart';
 import 'package:aantekening/src/chat/kept_chats.dart';
 import 'package:aantekening/src/editor/agent_changes_view.dart';
 import 'package:aantekening/src/editor/page_editor.dart';
@@ -199,7 +201,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(HomeShell)),
     );
-    chatId = container.read(chatProvider).id;
+    chatId = container.read(tabsProvider).chatInView!;
     await ask(tester, 'Is my answer right?');
     await tester.pumpAndSettle();
 
@@ -470,7 +472,7 @@ void main() {
     await tester.pumpAndSettle();
     await chooseAgent(tester, 'opencode');
     await tester.pumpAndSettle();
-    expect(agents.launched.first.closed, isTrue);
+    expect(agents.launched.first.closed, isFalse, reason: 'it goes on');
     expect(agents.launched.last.kind, AgentKind.openCode);
     expect(inChat(find.text('One')), findsNothing);
     expect(preferences['chat.agent'], 'openCode');
@@ -494,6 +496,9 @@ void main() {
     await tester.pumpAndSettle();
     final first = agents.launched.single.conversationId;
     await chooseAgent(tester, 'opencode');
+    // Its agent has rested by the time it is chosen again.
+    await tester.pump(ChatController.restsAfter * 1.1);
+    expect(agents.launched.first.closed, isTrue);
     await tester.pumpAndSettle();
     expect(inChat(find.text('Summarise the waves')), findsNothing);
     // Kept with the notes, not in the preferences.
@@ -525,6 +530,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(inChat(find.text('New')));
     await tester.pumpAndSettle();
+    await tester.pump(ChatController.restsAfter * 1.1);
     await tester.tap(inChat(find.text('Chats')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('One'));
@@ -534,38 +540,310 @@ void main() {
     expect(inChat(find.textContaining('could not take up')), findsOneWidget);
   });
 
-  testWidgets('leaving a chat the agent is at work in is asked first', (
-    tester,
-  ) async {
-    final agents = FakeAgents(
+  group('several chats', () {
+    TabsState tabsOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+            .read(tabsProvider);
+    Map<String, ChatNews> newsOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+            .read(chatNewsProvider);
+
+    /// Agents that answer once they are told to, by [FakeAgent.stop].
+    FakeAgents slow() => FakeAgents(
       (kind) => FakeAgent(
         kind: kind,
         turn: (agent, text, context) async {
           await agent.stopping.future;
-          agent.tell(const AgentDone(StopReason.stopped));
+          agent
+            ..stopping = Completer<void>()
+            ..tell(AgentText('${kind.name} on: $text'))
+            ..tell(const AgentDone(StopReason.answered));
         },
       ),
     );
-    await open(tester, agents);
-    await toggleChat(tester);
-    await ask(tester, 'Summarise everything');
-    await tester.pump();
-    // It works on, its spinner turning: not settled.
-    Future<void> settle() => tester.pump(const Duration(milliseconds: 600));
-    await chooseAgent(tester, 'opencode');
-    await settle();
-    expect(find.text('Claude Code is still at work'), findsOneWidget);
-    await tester.tap(find.text('Stay'));
-    await settle();
-    expect(agents.launched.single.closed, isFalse);
-    expect(inChat(find.text('Summarise everything')), findsOneWidget);
 
-    await tester.tap(inChat(find.text('New')));
-    await settle();
-    await tester.tap(find.text('Stop it and leave'));
-    await tester.pumpAndSettle();
-    expect(agents.launched.first.closed, isTrue);
-    expect(inChat(find.text('Summarise everything')), findsNothing);
+    /// While an agent is at work, what is said of it goes on: not settled.
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('choosing opencode leaves Claude Code at work, in a tab that '
+        'says so, and both answer', (tester) async {
+      final agents = slow();
+      await open(tester, agents);
+      await toggleChat(tester);
+      await ask(tester, 'Summarise everything');
+      await settle(tester);
+      final first = tabsOf(tester).chatInView!;
+      expect(newsOf(tester)[first], ChatNews.atWork);
+
+      await chooseAgent(tester, 'opencode');
+      await settle(tester);
+      final [claude, openCode] = agents.launched;
+      expect(claude.closed, isFalse);
+      expect(claude.stopped, isFalse);
+      expect(openCode.kind, AgentKind.openCode);
+      expect(tabsOf(tester).tabs, hasLength(3), reason: 'page and two chats');
+      expect(tabsOf(tester).besideTab?.pageId, pageId);
+      expect(tabsOf(tester).chatInView, isNot(first));
+      expect(inChat(find.text('Summarise everything')), findsNothing);
+
+      await ask(tester, 'Make exercises');
+      await settle(tester);
+      expect(newsOf(tester), hasLength(2), reason: 'both at work');
+      claude.stop();
+      await settle(tester);
+      expect(newsOf(tester)[first], ChatNews.done, reason: 'to be looked at');
+      expect(inChat(find.textContaining('claudeCode on')), findsNothing);
+      openCode.stop();
+      await tester.pumpAndSettle();
+      expect(inChat(find.text('openCode on: Make exercises')), findsOneWidget);
+
+      // Looked at, it is no news any more.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HomeShell)),
+      );
+      container.read(chatsProvider).show(first);
+      await tester.pumpAndSettle();
+      expect(tabsOf(tester).tabs, hasLength(3));
+      expect(tabsOf(tester).besideTab?.pageId, pageId, reason: 'in its place');
+      expect(
+        inChat(find.text('claudeCode on: Summarise everything')),
+        findsOneWidget,
+      );
+      expect(newsOf(tester), isEmpty);
+      expect(agents.launched, hasLength(2));
+      final kept = await store.chats.listChats();
+      expect(kept.map((chat) => chat.agent), <String>{
+        'claudeCode',
+        'openCode',
+      });
+    });
+
+    testWidgets('leave asked for out of view is marked, and given to the agent '
+        'that asked', (tester) async {
+      const request = PermissionRequest(
+        id: 'R1',
+        tool: ToolCall(id: 'T1', title: 'Write', kind: ToolKind.edit),
+        choices: <PermissionChoice>[
+          PermissionChoice(
+            id: 'allow',
+            label: 'Allow',
+            kind: PermissionKind.allowOnce,
+          ),
+        ],
+      );
+      final agents = FakeAgents(
+        (kind) => FakeAgent(
+          kind: kind,
+          turn: (agent, text, context) async {
+            await agent.stopping.future;
+            agent.tell(const AgentAsks(request));
+          },
+        ),
+      );
+      await open(tester, agents);
+      await toggleChat(tester);
+      await ask(tester, 'Write it');
+      await settle(tester);
+      final first = tabsOf(tester).chatInView!;
+      await tester.tap(inChat(find.text('New')));
+      await settle(tester);
+      agents.launched.first.stop();
+      await settle(tester);
+      expect(newsOf(tester)[first], ChatNews.asks);
+
+      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+          .read(chatsProvider)
+          .show(first);
+      await settle(tester);
+      await tester.tap(inChat(find.text('Allow')));
+      await settle(tester);
+      expect(agents.launched.first.answers.single.$2, 'allow');
+      expect(agents.launched.last.answers, isEmpty);
+    });
+
+    testWidgets('one with nothing to do gives its tab to the next, and is as '
+        'it was when chosen again', (tester) async {
+      final agents = FakeAgents();
+      await open(tester, agents);
+      await toggleChat(tester);
+      await ask(tester, 'One');
+      await tester.pumpAndSettle();
+      await tester.tap(inChat(find.text('New')));
+      await tester.pumpAndSettle();
+      expect(tabsOf(tester).tabs, hasLength(2));
+      await tester.tap(inChat(find.text('Chats')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('One'));
+      await tester.pumpAndSettle();
+      await ask(tester, 'Two');
+      await tester.pumpAndSettle();
+      expect(agents.launched.first.asked.map((asked) => asked.text), <String>[
+        'One',
+        'Two',
+      ], reason: 'the agent it had, still there');
+      expect(agents.launched.last.closed, isTrue, reason: 'never asked');
+    });
+
+    testWidgets('an agent rests once it has nothing to do and no tab has its '
+        'chat', (tester) async {
+      final agents = FakeAgents();
+      await open(tester, agents);
+      await toggleChat(tester);
+      await ask(tester, 'One');
+      await tester.pumpAndSettle();
+      await tester.pump(ChatController.restsAfter * 1.1);
+      expect(agents.launched.single.closed, isFalse, reason: 'in a tab');
+      await toggleChat(tester);
+      await tester.pump(ChatController.restsAfter * 1.1);
+      expect(agents.launched.single.closed, isTrue);
+    });
+
+    testWidgets('one in an empty tab is another, and both are there when the '
+        'app is started again', (tester) async {
+      final agents = FakeAgents();
+      await open(tester, agents);
+      await toggleChat(tester);
+      await ask(tester, 'One');
+      await tester.pumpAndSettle();
+      await pressChord(tester, <LogicalKeyboardKey>[
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.keyT,
+      ]);
+      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+          .read(tabsProvider.notifier)
+          .unsplit();
+      await tester.pumpAndSettle();
+      await toggleChat(tester);
+      expect(inChat(find.text('One')), findsNothing);
+      await ask(tester, 'Two');
+      await tester.pumpAndSettle();
+      final chats = <String?>[
+        for (final tab in tabsOf(tester).tabs)
+          if (tab.pane == SidePane.chat) tab.chatId,
+      ];
+      expect(chats, hasLength(2));
+      expect(chats.toSet(), hasLength(2));
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storeProvider.overrideWith((ref) async => store),
+            preferencesProvider.overrideWith((ref) async => preferences),
+            agentLauncherProvider.overrideWithValue(FakeAgents().launcher),
+          ],
+          child: MaterialApp(theme: AppTheme.desk(), home: const HomeShell()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(<String?>[
+        for (final tab in tabsOf(tester).tabs)
+          if (tab.pane == SidePane.chat) tab.chatId,
+      ], chats);
+      expect(inChat(find.text('Two')), findsOneWidget);
+    });
+
+    testWidgets('an agent started again for another effort is not at work, and '
+        'a chat put in the bin leaves no mark', (tester) async {
+      final agents = FakeAgents(
+        (kind) => FakeAgent(
+          kind: kind,
+          options: const <AgentOption>[
+            AgentOption(
+              id: 'effort',
+              name: 'Effort',
+              value: 'default',
+              atStart: true,
+              choices: <({String value, String name})>[
+                (value: 'default', name: 'Default'),
+                (value: 'max', name: 'Max'),
+              ],
+            ),
+          ],
+          turn: (agent, text, context) async {
+            await agent.stopping.future;
+            agent.tell(const AgentDone(StopReason.answered));
+          },
+        ),
+      );
+      await open(tester, agents);
+      await toggleChat(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HomeShell)),
+      );
+      final first = tabsOf(tester).chatInView!;
+      await ask(tester, 'One');
+      await settle(tester);
+      agents.launched.single.stop();
+      await tester.pumpAndSettle();
+      final said = <Map<String, ChatNews>>[];
+      container.listen(chatNewsProvider, (_, news) => said.add(news));
+      await tester.tap(inChat(find.text('Default')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Max'));
+      await tester.pumpAndSettle();
+      expect(agents.launched, hasLength(2));
+      expect(said, isEmpty);
+
+      await ask(tester, 'Two');
+      await settle(tester);
+      await tester.tap(inChat(find.text('New')));
+      await settle(tester);
+      agents.launched[1].stop();
+      await tester.pumpAndSettle();
+      expect(newsOf(tester)[first], ChatNews.done);
+      await container.read(chatsProvider).forget(first);
+      await tester.pumpAndSettle();
+      expect(newsOf(tester), isEmpty);
+    });
+
+    testWidgets('what is typed stays with its chat, and goes along to another '
+        'agent', (tester) async {
+      final agents = FakeAgents();
+      await open(tester, agents);
+      await toggleChat(tester);
+      await ask(tester, 'One');
+      await tester.pumpAndSettle();
+      String typed() => tester
+          .widget<EditableText>(inChat(find.byType(EditableText)).first)
+          .controller
+          .text;
+      await tester.enterText(
+        inChat(find.byType(TextField)),
+        'And in opencode?',
+      );
+      await toggleChat(tester);
+      await toggleChat(tester);
+      expect(typed(), 'And in opencode?');
+      await chooseAgent(tester, 'opencode');
+      await tester.pumpAndSettle();
+      expect(typed(), 'And in opencode?');
+      expect(inChat(find.text('One')), findsNothing);
+    });
+
+    testWidgets('one put in the bin is let go of, and its tab has a new one', (
+      tester,
+    ) async {
+      final agents = slow();
+      await open(tester, agents);
+      await toggleChat(tester);
+      await ask(tester, 'Summarise everything');
+      await settle(tester);
+      final first = tabsOf(tester).chatInView!;
+      await ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+          .read(chatsProvider)
+          .forget(first);
+      await tester.pumpAndSettle();
+      expect(agents.launched.first.closed, isTrue);
+      expect(tabsOf(tester).chatInView, isNot(first));
+      expect(inChat(find.text('Summarise everything')), findsNothing);
+      expect(newsOf(tester), isEmpty);
+      expect(await store.chats.listChats(), isEmpty);
+    });
   });
 
   testWidgets('an effort taken only at the start starts the agent again, '
@@ -816,7 +1094,7 @@ void main() {
       expect(tabsOf(tester).tabs.single.pane, SidePane.chat);
       expect(find.byType(PageEditor), findsNothing, reason: 'the chat alone');
       expect(preferences['tabs'], <Object?>[
-        <String, Object?>{'pane': 'chat'},
+        <String, Object?>{'pane': 'chat', 'chat': tabsOf(tester).chatInView},
       ]);
 
       await container.read(libraryActionsProvider).openPageId(pageId);
@@ -882,7 +1160,13 @@ void main() {
       expect(tabsOf(tester).beside, isNull);
       expect(
         preferences['tabs'],
-        anyElement(equals(<String, Object?>{'pane': 'chat', 'apart': true})),
+        anyElement(
+          equals(<String, Object?>{
+            'pane': 'chat',
+            'apart': true,
+            'chat': tabsOf(tester).chatInView,
+          }),
+        ),
       );
     });
 

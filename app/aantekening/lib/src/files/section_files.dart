@@ -14,7 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
-import '../chat/open_chat.dart';
+import '../chat/chats.dart';
 import '../command_menu.dart';
 import '../look/controls.dart';
 import '../look/dates.dart';
@@ -248,10 +248,7 @@ Future<void> showFileMenu(BuildContext context, WidgetRef ref, FileRef file) {
             : () => unawaited(showEarlierContents(context, ref, file)),
       ),
       if (chat != null)
-        MenuCommand(
-          'The chat that made it',
-          () => unawaited(openKeptChat(context, chat)),
-        ),
+        MenuCommand('The chat that made it', () => openKeptChat(context, chat)),
     ],
     <MenuCommand>[
       MenuCommand('Cut', () => actions.cut(file)),

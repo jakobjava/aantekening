@@ -11,7 +11,7 @@ import 'package:aantekening_store/aantekening_store.dart' show SnippetMarkers;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../chat/open_chat.dart';
+import '../chat/chats.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
 import '../commands/typing_keys.dart';
@@ -297,7 +297,7 @@ class _FindViewState extends ConsumerState<FindView> {
       case FoundFile(:final hit):
         unawaited(openSectionFile(context, ref, hit.file));
       case FoundChat(:final chat):
-        _leaveFor(() => unawaited(openKeptChat(context, chat.id)));
+        _leaveFor(() => openKeptChat(context, chat.id));
       case FoundCommand(:final action):
         if (action.isEnabled) _leaveFor(action.run);
     }

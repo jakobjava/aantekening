@@ -5,6 +5,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/chat_news.dart';
 import '../layer/film.dart';
 import '../layer/key_tips.dart';
 import '../layer/layer.dart';
@@ -192,7 +193,12 @@ class _TabsViewState extends ConsumerState<TabsView> with FilmCursor<TabsView> {
       _show();
     }
 
-    final said = '$number$note${split ? '  ·  in view' : ''}';
+    final news = ref.watch(
+      chatNewsProvider.select((news) => news[tab.chatId]?.said),
+    );
+    final about = <String>[?news, if (note.isNotEmpty) note];
+    final said =
+        '$number${<String>[...about, if (split) 'in view'].join('  ·  ')}';
     if (tab.pane case final pane?) {
       return FilmCard(
         id: id,

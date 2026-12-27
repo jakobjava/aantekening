@@ -14,6 +14,7 @@ import 'mcp_server.dart';
 import 'page_editing.dart';
 import 'page_reading.dart';
 import 'printouts.dart';
+import 'writing_turns.dart';
 
 /// The tools that work on the notes in [_store] (see the library comment).
 ///
@@ -27,6 +28,7 @@ final class NoteTools {
     this.readingTokens = defaultReadingTokens,
     String? Function()? client,
     this.trace,
+    this.turns,
   }) : _clock = clock ?? DateTime.now,
        _client = client ?? (() => null),
        _printouts = Printouts(_store.assets);
@@ -34,6 +36,10 @@ final class NoteTools {
   /// The chat of the app's the agent is in, if it is in one: told what it
   /// reads, makes and changes (ADR 60).
   final ChatTrace? trace;
+
+  /// Shared with the other servers of these notes, for one to write at a time;
+  /// null with no others.
+  final WritingTurns? turns;
 
   /// The files of sections, as the tools give them.
   late final FileTools _files = FileTools(
@@ -308,7 +314,7 @@ final class NoteTools {
       },
       required: const <String>['section_id', 'title', 'content'],
       readOnly: false,
-      call: (arguments) => _fresh(
+      call: (arguments) => _inTurn(
         () => _create(
           sectionId: _string(arguments, 'section_id'),
           title: _string(arguments, 'title'),
@@ -327,8 +333,8 @@ final class NoteTools {
       agent: () => agentName,
       clock: _clock,
       trace: trace,
-    ).tool(_fresh),
-    _files.tool(_fresh),
+    ).tool(_inTurn),
+    _files.tool(_inTurn),
   ];
 
   /// Answers [answer] after reading what changed in the folder; then lets
@@ -346,6 +352,14 @@ final class NoteTools {
       await _printouts.close();
     }
   }
+
+  /// As [_fresh], for what writes in the notes: once no other server does, so
+  /// that what it changes is what the last one left.
+  Future<List<ToolPart>> _inTurn(Future<Object> Function() answer) =>
+      switch (turns) {
+        final turns? => turns.take(() => _fresh(answer)),
+        null => _fresh(answer),
+      };
 
   // ----------------------------------------------------------------- lists
 

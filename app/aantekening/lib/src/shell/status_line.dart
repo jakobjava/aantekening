@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/chat_news.dart';
 import '../command_menu.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
@@ -707,7 +708,18 @@ class _TabTitle extends ConsumerWidget {
       textAlign: align,
       style: style,
     );
-    if (!upright) return line(title);
+    if (!upright) {
+      return switch (tab.chatId) {
+        final chat? => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ChatNewsMark(chat, padding: const EdgeInsets.only(right: 6)),
+            Flexible(child: line(title)),
+          ],
+        ),
+        null => line(title),
+      };
+    }
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         mainAxisSize: MainAxisSize.min,

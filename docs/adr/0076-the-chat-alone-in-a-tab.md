@@ -35,6 +35,7 @@ page.
 * A page opened from it opens beside it, as before: a page is mostly opened from
   a chat to be read along with it.
 * There is one conversation at a time still, in one tab. Several at once would
-  each need an agent at work.
+  each need an agent at work. (Since [ADR 77](0077-several-chats-at-work-at-once.md)
+  each has one.)
 * The graph and the settings are about the page beside them and are not offered a
   tab to themselves, though undoing the split in one leaves it alone.

@@ -1,4 +1,3 @@
-import 'package:aantekening/src/chat/chat.dart';
 import 'package:aantekening/src/editor/sheets_view.dart';
 import 'package:aantekening/src/files/bin_view.dart';
 import 'package:aantekening/src/layer/film.dart';
@@ -317,7 +316,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(RecentView), findsNothing);
       expect(container.read(tabsProvider).shows(SidePane.chat), isTrue);
-      expect(container.read(chatProvider).id, 'c1');
+      expect(container.read(tabsProvider).chatInView, 'c1');
     });
   });
 

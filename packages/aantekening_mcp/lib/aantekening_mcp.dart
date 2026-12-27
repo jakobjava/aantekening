@@ -10,3 +10,4 @@ export 'src/notes_location.dart';
 export 'src/page_reading.dart';
 export 'src/printouts.dart';
 export 'src/visual_drawing.dart';
+export 'src/writing_turns.dart';

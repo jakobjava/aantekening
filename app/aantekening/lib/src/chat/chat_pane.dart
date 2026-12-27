@@ -30,28 +30,33 @@ import '../shell/tabs.dart';
 import 'chat.dart';
 import 'chat_list.dart';
 import 'chat_markdown.dart';
-import 'open_chat.dart';
+import 'chats.dart';
 
 part 'chat_turns.dart';
 
 /// Lets the person choose a chat kept, and shows it: the chat's own
 /// picker, as Space p is the page's.
 Future<void> pickChat(BuildContext context, WidgetRef ref) async {
-  final chat = ref.read(chatProvider.notifier);
-  final state = ref.read(chatProvider);
+  final chats = ref.read(chatsProvider);
   final id = await showAppDialog<String>(
     context: context,
-    builder: (_) => ChatList(shown: state.id, onForget: chat.forgetChat),
+    builder: (_) => ChatList(
+      shown: ref.read(tabsProvider).chatInView,
+      onForget: chats.forget,
+    ),
   );
-  if (id == null || id == state.id || !context.mounted) return;
-  await leavingChat(context, ref.read(chatProvider), () => chat.openChat(id));
+  if (id != null) chats.show(id);
 }
 
 /// The chat, in its tab's pane: beside the page in a split, or the whole
 /// window (ADR 62). The conversation no wider than reads well, in the middle
 /// of a wide pane.
 class ChatPane extends ConsumerStatefulWidget {
-  const ChatPane({required this.active, super.key});
+  ChatPane({required this.chatId, required this.active})
+    : super(key: ValueKey<String>(chatId));
+
+  /// Which chat it shows: another is another pane.
+  final String chatId;
 
   /// Whether it has the keys, its field taking them as it is given them.
   final bool active;
@@ -64,16 +69,14 @@ class ChatPane extends ConsumerStatefulWidget {
 }
 
 class _ChatPaneState extends ConsumerState<ChatPane> {
-  final TextEditingController _typed = TextEditingController();
+  late final ChatController _chat = ref.read(
+    chatProvider(widget.chatId).notifier,
+  );
+  late final TextEditingController _typed = TextEditingController(
+    text: _chat.draft,
+  );
   final FocusNode _field = FocusNode(debugLabel: 'chat field');
   final ScrollController _scroll = ScrollController();
-
-  ChatController get _chat => ref.read(chatProvider.notifier);
-
-  Future<void> _leaving(ChatState state, Future<void> Function() leave) =>
-      leavingChat(context, state, leave);
-
-  Future<void> _pickChat(ChatState state) => pickChat(context, ref);
 
   /// Goes on with the chat in its agent's own app, saying why not if it
   /// cannot.
@@ -85,10 +88,13 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
   @override
   void initState() {
     super.initState();
+    // What is typed is there again when the chat is.
+    _typed.addListener(() => _chat.draft = _typed.text);
     // Started as it opens, so it is ready — and its models can be chosen —
     // by the time a question is typed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _chat.seen();
       unawaited(_chat.prepare());
     });
   }
@@ -115,7 +121,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
   ];
 
   void _send() {
-    final state = ref.read(chatProvider);
+    final state = ref.read(chatProvider(widget.chatId));
     if (state.busy || _typed.text.trim().isEmpty) return;
     final text = _typed.text;
     final pages = _given();
@@ -200,17 +206,14 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     KeyAction(
       'c',
       'the chats kept',
-      run: () => unawaited(_pickChat(ref.read(chatProvider))),
+      run: () => unawaited(pickChat(context, ref)),
     ),
-    KeyAction('n', 'a new chat', run: _newChat),
+    KeyAction('n', 'a new chat', run: ref.read(chatsProvider).begin),
   ]);
-
-  void _newChat() =>
-      unawaited(_leaving(ref.read(chatProvider), () => _chat.newChat()));
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(chatProvider);
+    final state = ref.watch(chatProvider(widget.chatId));
     final tabs = ref.read(tabsProvider.notifier);
     final (:alone, :page) = ref.watch(
       tabsProvider.select(
@@ -245,12 +248,14 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
         SmallButton(
           'Chats',
           tooltip: 'The chats kept with the notes, to go back to one',
-          onPressed: () => unawaited(_pickChat(state)),
+          onPressed: () => unawaited(pickChat(context, ref)),
         ),
         SmallButton(
           'New',
-          tooltip: 'A new chat; this one is kept under Chats',
-          onPressed: _newChat,
+          tooltip:
+              'A new chat; this one is kept under Chats, and keeps its tab '
+              'while it is at work',
+          onPressed: ref.read(chatsProvider).begin,
         ),
         const SizedBox(width: 4),
       ],
@@ -262,18 +267,21 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Expanded(
-                child: _Conversation(
-                  state: state,
-                  scroll: _scroll,
-                  onAgain: (text) =>
-                      unawaited(_chat.send(text, pages: _given())),
-                  onChange: (text) {
-                    _typed.value = TextEditingValue(
-                      text: text,
-                      selection: TextSelection.collapsed(offset: text.length),
-                    );
-                    _field.requestFocus();
-                  },
+                child: _InChat(
+                  chat: _chat,
+                  child: _Conversation(
+                    state: state,
+                    scroll: _scroll,
+                    onAgain: (text) =>
+                        unawaited(_chat.send(text, pages: _given())),
+                    onChange: (text) {
+                      _typed.value = TextEditingValue(
+                        text: text,
+                        selection: TextSelection.collapsed(offset: text.length),
+                      );
+                      _field.requestFocus();
+                    },
+                  ),
                 ),
               ),
               if (state.notes.made.isNotEmpty) _MadeHere(ids: state.notes.made),
@@ -290,8 +298,9 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                   onSend: _send,
                   onStop: _chat.stop,
                   onChanged: _typedChanged,
-                  onAgent: (agent) =>
-                      unawaited(_leaving(state, () => _chat.setAgent(agent))),
+                  onAgent: (agent) => ref
+                      .read(chatsProvider)
+                      .talkWith(agent, from: widget.chatId),
                   onOption: (option, value) =>
                       unawaited(_chat.choose(option, value)),
                   given: _Given(
@@ -309,6 +318,20 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
       ),
     );
   }
+}
+
+/// The chat something said in it is part of, to be answered.
+class _InChat extends InheritedWidget {
+  const _InChat({required this.chat, required super.child});
+
+  final ChatController chat;
+
+  /// Null where a chat is only read.
+  static ChatController? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_InChat>()?.chat;
+
+  @override
+  bool updateShouldNotify(_InChat old) => !identical(old.chat, chat);
 }
 
 /// The conversation, the latest at the foot, kept in view as it grows.
@@ -331,6 +354,7 @@ class _Conversation extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tones = context.tones;
     final items = state.transcript.items;
+    if (state.reading) return const SizedBox.shrink();
     if (items.isEmpty) {
       return Center(
         child: Padding(
@@ -597,7 +621,7 @@ class _Question extends ConsumerWidget {
                     label: choice.label,
                     lit: choice.kind == PermissionKind.allowOnce,
                     onPressed: () =>
-                        ref.read(chatProvider.notifier).answer(request, choice),
+                        _InChat.of(context)?.answer(request, choice),
                   ),
               ],
             )
@@ -723,8 +747,8 @@ class _AskBox extends StatelessWidget {
                       labelOf: (agent) => agent.label,
                       tooltip:
                           'Who is asked, as installed on this computer: '
-                          'another begins a new chat; this one is kept under '
-                          'Chats',
+                          'another begins a new chat; this one goes on, and is '
+                          'kept under Chats',
                       onSelected: onAgent,
                     ),
                     for (final option in state.options)

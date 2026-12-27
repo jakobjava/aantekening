@@ -753,8 +753,17 @@ page beside it takes the window, and the conversation goes on, as it was
 when shown again. A page opened from the chat, by the picker or Ctrl+P,
 opens in the pane beside it, and that page is the one the agent is told
 is open. In a window too small for both, only the one with the
-keys is shown. Choosing another agent begins a new chat with it; while
-the agent is still at work, the app asks before it leaves the chat.
+keys is shown.
+
+**Several chats can be at work at once,** each with its own agent. Leaving a
+chat never stops it. **New**, **Space n c**, or **n** in a chat with a tab to
+itself, begins another in its place; a chat still at work keeps its tab.
+Choosing another agent does the same, and takes along what you had typed: while
+Claude Code makes exercises, ask opencode something else. If nothing has been
+asked yet, the chat is simply with the other agent. A mark on a chat's tab, and
+in **Chats**, says how it is getting on: a grey ring while it is at work, a yellow
+dot when it asks you something or is done and you have not looked yet. Two agents
+may change the same page: they take turns. Quitting the app stops them all.
 
 **The chat can have a tab to itself:** **Space C**, or **Own tab** at its head,
 gives it the whole window, and from there puts it back beside the page. In an

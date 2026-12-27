@@ -16,6 +16,7 @@ import 'dart:io';
 
 import 'package:aantekening_mcp/aantekening_mcp.dart';
 import 'package:aantekening_store/aantekening_store.dart';
+import 'package:path/path.dart' as p;
 
 const String _version = '0.1.0';
 
@@ -103,6 +104,9 @@ Future<void> main(List<String> arguments) async {
       trace: chat == null
           ? null
           : ChatTrace(chat, log: touched == null ? null : File(touched)),
+      turns: WritingTurns(
+        p.join(NotesLocation.indexFolder(), '$identity.writing'),
+      ),
     ).tools,
     instructions: NoteTools.instructions,
   );

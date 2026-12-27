@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/chat_pane.dart';
+import '../chat/chats.dart';
 import '../commands/app_command.dart';
 import '../commands/shortcuts.dart';
 import '../editor/agent_changes_view.dart';
@@ -209,6 +210,10 @@ Map<AppCommand, CommandAction> windowCommands(
     }),
     AppCommand.settings: beside(SidePane.settings),
     AppCommand.chat: beside(SidePane.chat),
+    AppCommand.newChat: CommandAction(
+      () => ref.read(chatsProvider).begin(),
+      enabled: notesThere,
+    ),
     AppCommand.chatTab: CommandAction(
       () => tabs().turnPane(SidePane.chat),
       enabled: () => notesThere() && tabs().canTurn(SidePane.chat),
