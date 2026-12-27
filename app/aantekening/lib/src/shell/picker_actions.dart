@@ -81,36 +81,24 @@ extension _Actions on _PickerState {
     if (node != null) unawaited(showLibraryMenu(context, ref, node));
   }
 
-  void _searchInstead() {
-    _layer.close();
-    ref.read(searchLineProvider.notifier).open();
-  }
-
   /// Opens the page the cursor is on in the split beside the tab showing,
   /// or [stacked] beneath it, as the library's v and s do.
   void _openBeside({required bool stacked}) {
     final notebook = _cursorOf(_Column.notebooks);
     if (_nodeAt(_Column.pages) case final PageRef page when notebook != null) {
-      // Beside the page there was, rather than beside itself.
-      _look.back();
-      ref
-          .read(tabsProvider.notifier)
-          .openBeside(
-            notebookId: notebook,
-            sectionId: page.sectionId,
-            pageId: page.id,
-            stacked: stacked,
-          );
-      _layer.close();
+      _look.openBeside(
+        notebookId: notebook,
+        sectionId: page.sectionId,
+        pageId: page.id,
+        stacked: stacked,
+      );
     }
   }
 
   /// Opens the page the cursor is on in a tab of its own.
   void _openInNewTab() {
     if (_nodeAt(_Column.pages) case final PageRef page) {
-      _look.back();
-      unawaited(ref.read(libraryActionsProvider).openInNewTab(page));
-      _layer.close();
+      _look.openInNewTab(page.id);
     }
   }
 

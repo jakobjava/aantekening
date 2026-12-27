@@ -559,28 +559,18 @@ class PageLayers {
   // ---------------------------------------------------------------- sheets
 
   /// The sheets a page is shown as.
-  KeyLayer sheets() {
-    final sheets = _canvas.document.canvas.sheetsShown;
-    return KeyLayer.of('Sheets', <KeyAction>[
-      command('a', AppCommand.addSheet),
-      KeyAction('p', 'Paper', layer: _paper, enabled: sheets != null),
-      command('k', AppCommand.moveSheetUp, label: 'Move up'),
-      command('j', AppCommand.moveSheetDown, label: 'Move down'),
-      command('d', AppCommand.deleteSheet),
-      KeyAction(
-        'l',
-        'Shown as sheets',
-        run: () => ref.read(commandHandlersProvider).run(AppCommand.pageLayout),
-        checked: _canvas.fold != null,
-      ),
-    ]);
-  }
+  KeyLayer sheets() => KeyLayer.of('Sheets', <KeyAction>[
+    KeyAction(
+      'l',
+      'Show this page as sheets',
+      run: () => ref.read(commandHandlersProvider).run(AppCommand.pageLayout),
+      icon: LineIcon.sheets,
+    ),
+  ]);
 
-  /// What is printed on the sheet in view, and the choice to print it on
-  /// every sheet.
-  KeyLayer _paper() {
+  /// What is printed on [sheet], and the choice to print it on every sheet.
+  KeyLayer paper(int sheet) {
     final sheets = _canvas.document.canvas.sheetsShown!;
-    final sheet = _canvas.currentSheet;
     final current = sheets.templates[sheet];
     final keys = galleryKeys(
       SheetTemplate.values.length,

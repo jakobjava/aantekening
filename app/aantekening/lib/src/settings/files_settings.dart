@@ -422,7 +422,7 @@ class _BinSection extends ConsumerWidget {
       title: 'Bin',
       description:
           'What you delete goes to the bin, with everything in it, until you '
-          'restore it or delete it for good.',
+          'put it back or delete it for good.',
       children: <Widget>[
         SettingBlock(
           child: Text(
@@ -435,7 +435,11 @@ class _BinSection extends ConsumerWidget {
         ),
         _Buttons(<Widget>[
           OutlinedButton(
-            onPressed: () => unawaited(showBin(context)),
+            // It opens beside the page, which these lie over.
+            onPressed: () {
+              Navigator.of(context).pop();
+              showBin(ref);
+            },
             child: const Text('Open the bin'),
           ),
           OutlinedButton(

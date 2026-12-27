@@ -537,28 +537,35 @@ class _MatchingController extends TextEditingController {
     TextStyle? style,
     required bool withComposing,
   }) {
-    final matches = terms?.matchesIn(text) ?? const <TextMatch>[];
-    if (matches.isEmpty || (withComposing && value.isComposingRangeValid)) {
+    if (terms == null || (withComposing && value.isComposingRangeValid)) {
       return super.buildTextSpan(
         context: context,
         style: style,
         withComposing: withComposing,
       );
     }
-    final found = TextStyle(backgroundColor: context.tones.paperMatch);
-    final spans = <TextSpan>[];
-    var at = 0;
-    for (final match in matches) {
-      spans
-        ..add(TextSpan(text: text.substring(at, match.start)))
-        ..add(
-          TextSpan(text: text.substring(match.start, match.end), style: found),
-        );
-      at = match.end;
-    }
-    spans.add(TextSpan(text: text.substring(at)));
-    return TextSpan(style: style, children: spans);
+    return TextSpan(
+      style: style,
+      children: <TextSpan>[markedText(text, terms, context.tones.paperMatch)],
+    );
   }
+}
+
+/// [text] with the words of [terms] in it on [colour].
+TextSpan markedText(String text, SearchTerms? terms, Color colour) {
+  final found = TextStyle(backgroundColor: colour);
+  final spans = <TextSpan>[];
+  var at = 0;
+  for (final match in terms?.matchesIn(text) ?? const <TextMatch>[]) {
+    spans
+      ..add(TextSpan(text: text.substring(at, match.start)))
+      ..add(
+        TextSpan(text: text.substring(match.start, match.end), style: found),
+      );
+    at = match.end;
+  }
+  if (spans.isEmpty) return TextSpan(text: text);
+  return TextSpan(children: spans..add(TextSpan(text: text.substring(at))));
 }
 
 /// The stroke before a page's date: in the colour of the notebook it is in, as
@@ -601,11 +608,15 @@ class PrintedTitle extends StatelessWidget {
     required this.title,
     required this.date,
     this.colour,
+    this.found,
     super.key,
   });
 
   final String title;
   final List<String> date;
+
+  /// Words marked in the title, as those searched for are on the page.
+  final SearchTerms? found;
 
   /// The colour of its notebook.
   final Color? colour;
@@ -617,7 +628,10 @@ class PrintedTitle extends StatelessWidget {
     children: <Widget>[
       Padding(
         padding: const EdgeInsets.only(left: PageTitle.inset),
-        child: Text(title, style: PageTitle.styleOf(context)),
+        child: Text.rich(
+          markedText(title, found, context.tones.paperMatch),
+          style: PageTitle.styleOf(context),
+        ),
       ),
       const SizedBox(height: PageTitle.gap),
       TitleMark.before(

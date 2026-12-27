@@ -40,3 +40,21 @@ String timeOf(DateTime date) => clock(date.hour, date.minute);
 /// [hour] and [minute] as a clock shows them.
 String clock(int hour, int minute) =>
     '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
+/// The day of [date] as it is said on [now]'s day: *Today*, *Yesterday*,
+/// *Friday 25 December*, and its year once that is another.
+String daySaid(DateTime date, {required DateTime now}) {
+  // Counted in days of the calendar, as a change of the clocks for summer
+  // makes one of them 23 or 25 hours long.
+  final ago = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(date.year, date.month, date.day)).inDays;
+  return switch (ago) {
+    0 => 'Today',
+    1 => 'Yesterday',
+    _ when date.year != now.year => dayOf(date),
+    _ => '${weekdays[date.weekday - 1]} ${date.day} ${months[date.month - 1]}',
+  };
+}

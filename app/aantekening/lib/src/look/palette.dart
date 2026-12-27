@@ -110,7 +110,7 @@ abstract final class PaperPalette {
   static const Color pink = Color(0xFFB03A78);
 
   /// Behind what a search found: yellow as a highlighter, let through.
-  static const Color match = Color(0x73E6C677);
+  static const Color match = Color(0xCCFFD84D);
 
   /// Behind text selected: blue, let through.
   static const Color selection = Color(0x332F62CF);

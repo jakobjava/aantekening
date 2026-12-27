@@ -11,7 +11,7 @@ import 'package:aantekening/src/files/notes_location.dart';
 import 'package:aantekening/src/graph/note_graph.dart';
 import 'package:aantekening/src/look/chooser.dart';
 import 'package:aantekening/src/providers.dart';
-import 'package:aantekening/src/search/search_line.dart';
+import 'package:aantekening/src/search/find_view.dart';
 import 'package:aantekening/src/shell/library_actions.dart';
 import 'package:aantekening/src/shell/new_page_dialog.dart';
 import 'package:aantekening/src/shell/picker.dart';
@@ -730,13 +730,13 @@ class Measures {
 
   /// Searching all the notes as the words are typed: each key until the
   /// pages found are listed, and until the best match is open and drawn.
-  /// The search waits a quarter of a second for typing to pause, which is
-  /// in every one of these times.
+  /// The search waits an eighth of a second for typing to pause, which is in
+  /// every one of these times.
   Future<void> _search() async {
     await _show(notes.ordinary);
     await _command('/');
-    if (!await _until(() => maybeFind<SearchLine>() != null)) {
-      throw const NotDriven('/ did not open the search line');
+    if (!await _until(() => maybeFind<FindView>() != null)) {
+      throw const NotDriven('/ did not open Find');
     }
     await _field(box: false);
     await _measure('search: as the words are typed', (run) async {

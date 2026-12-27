@@ -12,6 +12,7 @@ import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
+import 'package:aantekening/src/shell/tabs.dart';
 import 'package:aantekening/src/timeline/tags_dialog.dart';
 import 'package:aantekening/src/timeline/timeline.dart';
 import 'package:aantekening_canvas/aantekening_canvas.dart';
@@ -120,12 +121,15 @@ void main() {
       return pages;
     }
 
-    Future<void> showTimeline(WidgetTester tester) =>
-        pressChord(tester, <LogicalKeyboardKey>[
-          LogicalKeyboardKey.controlLeft,
-          LogicalKeyboardKey.shiftLeft,
-          LogicalKeyboardKey.keyO,
-        ]);
+    /// The library, the keys in its list of what was written lately.
+    Future<void> showTimeline(WidgetTester tester) async {
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HomeShell)),
+      );
+      container.read(libraryTurnProvider.notifier).to(LibraryFocus.recent);
+      container.read(tabsProvider.notifier).showLibrary();
+      await tester.pumpAndSettle();
+    }
 
     /// The pages made, in the library's history, top to bottom.
     List<String> listed(WidgetTester tester) => <String>[

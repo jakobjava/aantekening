@@ -78,10 +78,12 @@ type-and-select tool is in hand.
 
 ### Notebooks, pages, search
 
-There are three ways to a page, each for its own need: **Space P**
-(Ctrl+P) by a few letters of its name; **Space p**, the picker, to go to
-another in a place you know; and **Space l**, the library, to look round
-all of it — pages, files and chats.
+There are several ways to a page, each for its own need: **/** finds it by a
+few letters of its name or by words in it; **Space p**, the picker, goes to
+another in a place you know; **Space t** has those open in tabs and **Space o**
+those written on lately, as pictures; and **Space l**, the library, is to look
+round all of it — pages, files and chats. In all but the library the page shown
+follows the cursor: **Enter** stays there, **Esc** goes back to where you were.
 
 **Space p** (Ctrl+Shift+E) opens the **picker** where the menu is: the
 notebooks, the sections of the one the cursor is on and the pages of the
@@ -108,8 +110,35 @@ is shown, as arranged from then on. b opens the bin, Tab gives way to
 the **library** and ? names every key. The picker
 goes once a page is picked; a new page opens with the caret in its title.
 A title too long for one line goes on over more, pushing the date down.
-**Space P** (Ctrl+P) finds a page by a few letters of its name. In the
-chat, the picker's key (Ctrl+Shift+E) lists the chats kept instead.
+In the chat, the picker's key (Ctrl+Shift+E) lists the chats kept instead.
+
+**/** (Ctrl+F, Ctrl+P) opens **Find**, a line to type in with what it finds
+beneath: the pages first, those named so and those with the words in them, each
+with a strip cut out of the page where the words are; then notebooks and
+sections, files, and commands. The page the cursor is on shows at once, the
+words marked in it. The arrows, Tab, or Ctrl+N and Ctrl+P go up and down; Enter
+goes there and keeps the words marked, **n** and **N** then going to the next
+and the previous page found until Esc on the page forgets them; Ctrl+Enter opens
+it in a new tab. Esc goes back to where you were. A file opens in the program
+for it. With nothing typed yet there are the pages you were on last, side by
+side: the arrows go along them. Typed first, **>** looks for commands alone;
+Ctrl+Shift+P opens Find with it there.
+
+**Space t** shows the **tabs** as pictures side by side. h and l go along them,
+and a digit goes straight to one; x closes the tab, u opens the last one closed
+again, n makes a new one, and H and L move it.
+
+**Space o** (Ctrl+Shift+O) shows the pages written on lately, **Recent**, under
+the days they were last written on. t opens one in a new tab, v beside the page
+showing and s beneath it. **Tab** turns to a **calendar**: a day with pages has a
+line under it in the colour of their notebook, by the date beneath their titles.
+h, j, k and l go from day to day, J and K from month to month, 0 to today, and
+the pages of the day stand beside. Enter opens the page of a day, or goes in
+among its pages where there are several, and Backspace out again to the days.
+
+**Space b** opens the **bin**: what was deleted, the last first, and where it
+was. Enter, or u, puts it back; x deletes it for good and e empties the bin,
+both once you have said so. What is in it stays until then.
 
 ### The library
 
@@ -174,10 +203,9 @@ case, so *Exam* where *exam* is a tag already is *exam*. They are kept in
 the page's file, and go wherever it goes: to other computers, into
 exports, to a copy of the page.
 
-The library's **history** — beside the contents, or **Space o**
-(Ctrl+Shift+O) — is what happened in every notebook, whichever is open,
-the latest first, under Today, Yesterday, the days of the week before,
-then each month: pages made (at the date beneath their titles) and
+The library's **history**, beside the contents, is what happened in every
+notebook, whichever is open, the latest first, under Today, Yesterday, the days
+of the week before, then each month: pages made (at the date beneath their titles) and
 edited, files put in and given new versions, chats talked in, what an
 agent made or changed in them — in yellow, to be looked at — and what
 went into the bin, in red. Each line says what happened, to what, its
@@ -190,15 +218,9 @@ to it. **R** renames the tag shown on every page that has it, joining it
 to another of that name, and **X** takes it off every page; a
 right-click on a tag does either.
 
-**/** (Ctrl+F) opens the **search line**: the best match opens as it is
-typed, the words found marked on the page, and the pages found are listed
-beneath it, each with its words, to step through with the arrows or Tab or
-to click. Enter keeps them marked, n and N go to the next and the previous
-page found, and Esc forgets them.
-
 Keys count however fast they are typed: those that come while the menu, the
-picker, the search line or a new text box is still on its way are kept for
-it, not lost — **i** and the words straight after it, Space held into **d e**,
+picker, Find or a new text box is still on its way are kept for it, not
+lost — **i** and the words straight after it, Space held into **d e**,
 **/** and what to find.
 
 ### Splitting the window
@@ -215,16 +237,16 @@ and undone from either.
 
 ### Moving and sizing what floats
 
-What floats over the page — the search line, the cheat sheet, the page drawn
-small, Go to and Commands, the plotter, the settings — is moved by dragging its
-top edge or its head, and sized by dragging any edge or corner. Each opens again
-where it was left; a double-click on its top edge puts it back, and
-**Settings → Layout → Panes** puts back any or all of them. The menu and the
-picker do not float: they are beside the bar.
+What floats over the page — the cheat sheet, the page drawn small, the plotter,
+the settings — is moved by dragging its top edge or its head, and sized by
+dragging any edge or corner. Each opens again where it was left; a double-click
+on its top edge puts it back, and **Settings → Layout → Panes** puts back any or
+all of them. The menu and all that opens from it do not float: they are beside
+the bar.
 
 ### Typing in a field
 
-In every field — the search line, Go to, a name — **Ctrl+W** takes back a
+In every field — Find, a name, a tag — **Ctrl+W** takes back a
 word and **Ctrl+U** everything before the caret, **Ctrl+A** goes to the start
 and **Ctrl+E** to the end, and **Ctrl+N** and **Ctrl+P**, or the arrows, go
 down and up what is listed beneath it. In a text box on the page Ctrl+W does
@@ -233,12 +255,12 @@ everything, Ctrl+U underlines, Ctrl+E is code.
 
 ### The look
 
-The app looks as every app of its maker does, and as their desktop does: what
-that is, and why, is written down once for all of them, in
-[grondwet](https://github.com/jakobjava/grondwet) (ADRs 66, 68, 70 and 71). The
-app is dark grey, and the page a white sheet that lies over it. The words of the
-app are in Source Sans 3, and so are pages made now; those made before are in
-Libertinus Sans, as they were.
+Why the app looks as it does is in ADRs 68 to 71. Its keys are those of every
+app of its maker, written down once for all of them in
+[grondwet](https://github.com/jakobjava/grondwet) (ADR 66); the look is to
+follow there. The app is dark grey, and the page a white sheet that lies over
+it. The words of the app are in Source Sans 3, and so are pages made now; those
+made before are in Libertinus Sans, as they were.
 
 **Every notebook has a colour, and where you are is in it:** the band behind the
 row the keys are on, the line under the tab showing, the edge of the window or
@@ -283,15 +305,17 @@ handwriting across two sheets cut at the edge; switched back, it is the
 canvas it was. A page shown as pages keeps its sheets while it is a canvas,
 for when it is pages again.
 
-Shown as pages, **Space s**, the sheets, adds a sheet after the
-one in view (**Add sheet**, Ctrl+Shift+Enter, or the button below the last
-sheet), asking what it is printed with and which way up it is turned
-(**P** upright, **L** landscape) — as the sheet in view is, for Enter — so
-upright and landscape sheets can follow one another; sets what the sheet in view is printed with, or every sheet
-(**Paper**); moves the sheet in view up or down with what is on it (**Move
-up**, **Move down**); and deletes it with what is on it (**Delete sheet**,
-which Ctrl+Z puts back). Writing below the last sheet adds sheets enough
-to hold it. Zoomed far out, a sheet's lines grow fainter rather than go.
+Shown as pages, **Space s** has its **sheets** side by side, each drawn small.
+h and l go along them, the page going to the one the cursor is on; Enter stays
+there, and Esc goes back to where you were. **a** adds a sheet after it
+(Ctrl+Shift+Enter, or the button below the last sheet, adds one after the one in
+view), asking what it is printed with and which way up it is turned (**P**
+upright, **L** landscape) — as that sheet is, for Enter — so upright and
+landscape sheets can follow one another. **p** sets what it is printed with, or
+every sheet; **J** and **K** move it, with what is on it, among the others;
+**d** deletes it with what is on it, and **u** undoes. Writing below the last
+sheet adds sheets enough to hold it. Zoomed far out, a sheet's lines grow
+fainter rather than go.
 The desk around the sheets is held to move them, and the pointer shows a
 hand there; a pen writes only on the sheets, and a line drawn off the edge
 of one stops there. **Fit page** fits the whole sheet in view.
@@ -417,14 +441,14 @@ which **?** lists.
 
 | Keys | Does |
 | --- | --- |
-| Ctrl+P / Ctrl+Shift+P | Go to a page, section or notebook / run a command, by a few letters of its name |
+| Ctrl+F, Ctrl+P / Ctrl+Shift+P | Find a page, section, file or command / a command alone |
 | Alt+Up / Alt+Down | Previous / next page in the section (with Shift: section in the notebook) |
 | Alt+Left / Alt+Right | Back / forward through the pages the tab has shown |
 | Ctrl+N, F2 | New page, rename the page |
 | Ctrl+T / Ctrl+W / Ctrl+Shift+T | New tab / close the tab / reopen the tab closed last |
 | Ctrl+Tab, Alt+1–9 | Next tab, show a tab |
-| Ctrl+Shift+E / Ctrl+F | The picker (in the chat, the chats kept) / the search line |
-| Ctrl+Shift+B / Ctrl+Shift+G / Ctrl+Shift+O | The library / on its graph / on its history |
+| Ctrl+Shift+E | The picker (in the chat, the chats kept) |
+| Ctrl+Shift+B / Ctrl+Shift+G / Ctrl+Shift+O | The library / on its graph / the pages written on lately |
 | Ctrl+, | Settings |
 | Ctrl+J | The chat with an agent, beside the page; again from the chat, closed |
 | Ctrl+Shift+A | Show what agents changed on the page, or not |
@@ -610,7 +634,7 @@ formulas typed here cannot (they would have no Simple syntax):
 
 ## Plotting functions
 
-**Space i g** (or **Plotter** in the command palette) opens the
+**Space i g** (or **Plotter** in Find) opens the
 **plotter**: formulas down its left side, one to a row, and their plot
 beside them, drawn again as you type. Type a formula as you would on a
 page, in the Simple syntax or LaTeX as the switch at its top chooses.
@@ -898,7 +922,7 @@ To see it on a computer, start the app with `AANTEKENING_READING=1`, and
 
 **Save as PDF …**, in the menu of a notebook, section or page, saves it as
 one PDF, to read, print or hand in. It is also in **Settings → Files**, and
-in the command palette for the page that is open. Its pages come in the order
+in Find for the page that is open. Its pages come in the order
 the panes list them, each with its title and date at the top, and a
 notebook's or section's sections and pages are the PDF's bookmarks.
 

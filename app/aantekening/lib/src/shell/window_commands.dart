@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/chat_pane.dart';
 import '../commands/app_command.dart';
-import '../commands/command_palette.dart';
 import '../commands/shortcuts.dart';
 import '../editor/agent_changes_view.dart';
 import '../editor/page_minimap.dart';
@@ -18,9 +17,11 @@ import '../files/bin_view.dart';
 import '../files/pdf_export.dart';
 import '../library/library_pane.dart';
 import '../providers.dart';
-import '../search/search_line.dart';
+import '../search/find_view.dart';
+import '../search/found.dart' show commandSign;
 import '../settings/settings_view.dart';
 import '../spelling/spelling.dart';
+import '../timeline/recent_view.dart';
 import '../timeline/tags_dialog.dart';
 import 'library_actions.dart';
 import 'library_menu.dart';
@@ -42,7 +43,7 @@ Map<AppCommand, CommandAction> windowCommands(
   NoteTab tab() => ref.read(tabsProvider).notes;
 
   /// Whether the notes are open, or opening: the window shows only why
-  /// they could not be opened otherwise, with no picker or search line in
+  /// they could not be opened otherwise, with no picker or Find in
   /// it to take the keys they would catch.
   bool notesThere() {
     final store = ref.read(storeProvider);
@@ -89,11 +90,10 @@ Map<AppCommand, CommandAction> windowCommands(
   }
 
   return <AppCommand, CommandAction>{
-    AppCommand.goTo: CommandAction(
-      () => unawaited(showCommandPalette(context)),
-    ),
+    AppCommand.goTo: CommandAction(() => showFind(ref), enabled: notesThere),
     AppCommand.commands: CommandAction(
-      () => unawaited(showCommandPalette(context, commands: true)),
+      () => showFind(ref, typed: commandSign),
+      enabled: notesThere,
     ),
     AppCommand.back: CommandAction(
       () => unawaited(travel(tabs().goBack)),
@@ -148,18 +148,15 @@ Map<AppCommand, CommandAction> windowCommands(
       () => tabs().showLibrary(),
       enabled: notesThere,
     ),
-    AppCommand.search: CommandAction(
-      ref.read(searchLineProvider.notifier).open,
-      enabled: notesThere,
-    ),
+    AppCommand.search: CommandAction(() => showFind(ref), enabled: notesThere),
     AppCommand.graph: CommandAction(() {
       ref.read(libraryTurnProvider.notifier).to(LibraryFocus.graph);
       tabs().showLibrary();
     }, enabled: notesThere),
-    AppCommand.timeline: CommandAction(() {
-      ref.read(libraryTurnProvider.notifier).to(LibraryFocus.recent);
-      tabs().showLibrary();
-    }, enabled: notesThere),
+    AppCommand.timeline: CommandAction(
+      () => showRecent(ref),
+      enabled: notesThere,
+    ),
     AppCommand.newPage: CommandAction(
       () => unawaited(
         createChosenPage(context, ref, sectionId: tab().sectionId!),
@@ -221,7 +218,7 @@ Map<AppCommand, CommandAction> windowCommands(
       () => unawaited(savePdf()),
       enabled: () => tab().pageId != null,
     ),
-    AppCommand.bin: CommandAction(() => unawaited(showBin(context))),
+    AppCommand.bin: CommandAction(() => showBin(ref), enabled: notesThere),
     AppCommand.backUpNow: CommandAction(
       () => unawaited(ref.read(backupsProvider.notifier).backUpNow()),
     ),

@@ -428,6 +428,15 @@ class TabsController extends Notifier<TabsState> {
     );
   }
 
+  /// Shows the tab [id], if it is there, as it would show from the one
+  /// [from] with [beside] beside that, whatever has been looked at since: for
+  /// going along the tabs and back again.
+  void look(int id, {required int from, required int? beside}) {
+    final at = state.tabs.indexWhere((tab) => tab.id == id);
+    if (at < 0) return;
+    _set(state.tabs, at, besideId: id == beside ? from : beside);
+  }
+
   /// Splits the window, the tab showing beside another — [stacked], one
   /// above the other: the next tab, or a new one on the same notebook and
   /// section, which takes the keys. Split already, it only turns.

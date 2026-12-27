@@ -198,8 +198,12 @@ class AantekeningStore {
   /// and previews.
   ///
   /// Assets still need somewhere to live, so [assetDirectory] should point at a
-  /// temporary directory the caller cleans up.
-  static AantekeningStore inMemory({Directory? assetDirectory}) {
+  /// temporary directory the caller cleans up. What is written is dated by
+  /// [clock], for notes written on other days than today.
+  static AantekeningStore inMemory({
+    Directory? assetDirectory,
+    DateTime Function()? clock,
+  }) {
     final database = AantekeningDatabase.inMemory();
     final assets =
         assetDirectory ??
@@ -209,6 +213,7 @@ class AantekeningStore {
       ':memory:',
       AssetStore(database, assets),
       Rescue(p.join(assets.path, 'rescued')),
+      clock: clock,
     );
   }
 
@@ -219,9 +224,10 @@ class AantekeningStore {
     Rescue rescue, {
     NotesFolder? folder,
     bool reading = false,
+    DateTime Function()? clock,
   }) {
-    final pages = PageRepository(database);
-    final library = LibraryRepository(database, pages);
+    final pages = PageRepository(database, clock: clock);
+    final library = LibraryRepository(database, pages, clock: clock);
     final files = FileRepository(database);
     final chats = ChatRepository(database);
     final bin = BinRepository(database, library, pages, files, chats);

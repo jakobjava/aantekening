@@ -13,10 +13,9 @@ import '../preferences.dart';
 
 /// The panes that can be moved and sized.
 enum Pane {
-  search('The search line'),
   cheatSheet('The cheat sheet'),
   minimap('The page drawn small'),
-  chooser('Go to and Commands'),
+  chooser('Typefaces and chats'),
   plotter('The plotter'),
   settings('The settings');
 

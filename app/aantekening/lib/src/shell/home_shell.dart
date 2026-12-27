@@ -24,13 +24,11 @@ import '../layer/page_look.dart';
 import '../library/library_pane.dart';
 import '../look/control_warmup.dart';
 import '../look/controls.dart';
-import '../look/floating_pane.dart';
 import '../look/here.dart';
 import '../look/palette.dart';
 import '../look/tones.dart';
 import '../preferences.dart';
 import '../providers.dart';
-import '../search/search_line.dart';
 import 'recent_pages.dart';
 import 'status_line.dart';
 import 'tab_titles.dart';
@@ -39,7 +37,7 @@ import 'window_commands.dart';
 
 /// The page of the tab showing, filling the window under the bar along its
 /// top — and nothing else, until it is summoned: the menu, the picker, the
-/// search line.
+/// Find.
 ///
 /// There is one editor, which shows whichever tab is showing: what each tab
 /// has open is kept by [tabsProvider].
@@ -131,12 +129,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     ref
       ..listen<String?>(selectedPageProvider, (_, _) => visit())
       ..listen<String?>(pageLookProvider, (_, _) => visit());
-    // A search line or the layer summoned as the notes opened is never shown
-    // if they could not be: what was typed ahead for it lets the keys go
-    // again.
+    // The layer summoned as the notes opened is never shown if they could not
+    // be: what was typed ahead for it lets the keys go again.
     ref.listen<AsyncValue<AantekeningStore>>(storeProvider, (_, next) {
       if (next.hasError && !next.isLoading) {
-        ref.read(searchLineProvider.notifier).close();
         ref.read(layerProvider.notifier).close();
       }
     });
@@ -171,29 +167,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             // The bar along its side of the window; the pages, and what
             // floats over them, in the rest; and between them, once it is
             // asked for, the layer.
-            data: (_) => LayerFrame(
-              bar: const StatusLine(),
-              child: Stack(
-                children: <Widget>[
-                  const Positioned.fill(child: _Panes()),
-                  if (ref.watch(searchLineProvider))
-                    Positioned.fill(
-                      child: Padding(
-                        padding: const EdgeInsets.all(_floatingMargin),
-                        child: FloatingPane(
-                          pane: Pane.search,
-                          natural: SearchLine.natural,
-                          // By the bar, growing down from it.
-                          position: (area, size) =>
-                              Offset((area.width - size.width) / 2, _searchGap),
-                          minSize: const Size(280, SearchLine.height),
-                          child: const SearchLine(),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            data: (_) => const LayerFrame(bar: StatusLine(), child: _Panes()),
           ),
         ),
       ),
@@ -201,16 +175,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 }
 
-/// How far the search line opens from the bar.
-const double _searchGap = 2;
-
 /// The least either side of a split is shown at: narrower, or less tall,
 /// only the one with the keys is shown.
 const double _leastWide = 320;
 const double _leastTall = 220;
-
-/// How far what floats over the pages keeps from their edges.
-const double _floatingMargin = 6;
 
 /// The page of the tab showing — or, the window split, it and the page of
 /// the tab beside it, side by side or one above the other, in the order of

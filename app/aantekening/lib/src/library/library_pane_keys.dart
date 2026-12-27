@@ -225,7 +225,7 @@ extension _Keys on _LibraryPaneState {
       ]),
       KeyGroup(<KeyAction>[
         KeyAction(ModeKey.space, 'More', run: _menu, enabled: _node != null),
-        KeyAction('b', 'Bin', run: () => unawaited(showBin(context))),
+        KeyAction('b', 'Bin', run: () => showBin(ref)),
         KeyAction(
           ':',
           'Commands …',

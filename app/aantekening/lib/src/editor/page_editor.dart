@@ -45,9 +45,11 @@ import '../modes/key_catch.dart';
 import '../modes/mode_keys.dart';
 import '../plotter/plotter.dart';
 import '../providers.dart';
+import '../search/find_view.dart';
 import '../search/search_session.dart';
 import '../shell/library_actions.dart';
 import '../shell/tabs.dart';
+import '../shell/tabs_view.dart';
 import '../spelling/proofreader.dart';
 import '../spelling/spelling.dart';
 import 'agent_changes_view.dart';
@@ -69,6 +71,7 @@ import 'pdf_text.dart';
 import 'pen_preferences.dart';
 import 'printout_place.dart';
 import 'sheet_choices.dart';
+import 'sheets_view.dart';
 import 'spatial_focus.dart';
 import 'system_clipboard.dart';
 import 'text/box_formatting.dart';
@@ -186,7 +189,7 @@ class _PageEditorState extends ConsumerState<PageEditor> {
       ];
 
   /// The page's own commands, run from their shortcuts wherever the
-  /// keyboard is, and from the command palette.
+  /// keyboard is, and from Find.
   late final Map<AppCommand, CommandAction> _pageCommands =
       <AppCommand, CommandAction>{
         AppCommand.save: CommandAction(_saveNow, enabled: () => _ready),

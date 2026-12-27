@@ -23,8 +23,8 @@ import '../look/palette.dart';
 import '../look/thing_icons.dart';
 import '../look/tones.dart';
 import '../providers.dart';
-import '../search/search_line.dart' show highlightedSnippet;
 import '../search/search_session.dart';
+import '../search/snippet.dart';
 import '../settings/about_settings.dart';
 import '../shell/library_actions.dart';
 import '../shell/library_menu.dart';
@@ -495,7 +495,7 @@ class ReadingRow extends StatelessWidget {
                       ),
                       if (snippet.isNotEmpty)
                         Text.rich(
-                          highlightedSnippet(snippet, tones),
+                          highlightedSnippet(snippet),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: quiet,

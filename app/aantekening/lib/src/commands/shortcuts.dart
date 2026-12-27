@@ -139,7 +139,7 @@ class CommandAction {
 /// What each command does, as the parts of the window that carry them out
 /// have said: the window its own commands, the page editor the page's.
 ///
-/// The keyboard, the command palette and the menus all run a command
+/// The keyboard, Find and the menus all run a command
 /// through here, so it does the same thing however it is started.
 class CommandHandlers {
   final Map<AppCommand, CommandAction> _actions = <AppCommand, CommandAction>{};

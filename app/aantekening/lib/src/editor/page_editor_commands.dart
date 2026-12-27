@@ -74,12 +74,24 @@ extension _Commands on _PageEditorState {
       ..reveal(_controller.document.canvas.sheetsShown!.bandOf(to));
   }
 
-  /// Takes away the sheet in view, saying so, with a way to put it back:
+  /// Shows the sheets of the page in the layer.
+  void _showSheets() => showSheets(
+    ref,
+    canvas: _controller,
+    pageId: widget.pageId!,
+    work: (
+      add: (after) => _addSheet(after: after),
+      delete: _deleteSheet,
+      paper: _layers.paper,
+    ),
+  );
+
+  /// Takes away [sheet], or the one in view, saying so, with a way to put it back:
   /// for as long as nothing else is done to the page, so that what is
   /// undone is the deleting, not what came after it, on this page or the
   /// next.
-  void _deleteSheet() {
-    final sheet = _controller.currentSheet;
+  void _deleteSheet([int? which]) {
+    final sheet = which ?? _controller.currentSheet;
     final before = _controller.document;
     _controller.removeSheet(sheet);
     final deleted = _controller.document;

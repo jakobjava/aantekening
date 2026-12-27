@@ -80,7 +80,7 @@ extension _Keys on _PickerState {
           run: () => _openBeside(stacked: true),
           enabled: pages,
         ),
-        KeyAction('/', 'Search instead', run: _searchInstead),
+        KeyAction('/', 'Find', run: () => showFind(ref)),
         KeyAction(ModeKey.tab, 'The library', run: _toLibrary),
       ]),
       KeyGroup(title: 'Change', <KeyAction>[
@@ -109,14 +109,11 @@ extension _Keys on _PickerState {
       ]),
       KeyGroup(<KeyAction>[
         KeyAction(ModeKey.space, 'More', run: _menu, also: const <String>['.']),
-        KeyAction('b', 'Bin', run: () => unawaited(showBin(context))),
+        KeyAction('b', 'Bin', run: () => showBin(ref)),
         KeyAction(
           ':',
           'Commands …',
-          run: () {
-            _layer.close();
-            ref.read(commandHandlersProvider).run(AppCommand.commands);
-          },
+          run: () => showFind(ref, typed: commandSign),
         ),
       ]),
     ]);
@@ -129,25 +126,6 @@ extension _Keys on _PickerState {
   };
 
   /// Takes a key, saying whether it did.
-  bool _press(String pressed) {
-    if (!mounted) return false;
-    if (_count.take(pressed)) return true;
-    final action = _keys().actionFor(pressed);
-    if (action == null || !action.enabled) {
-      _count.clear();
-      return false;
-    }
-    if (action.layer case final next?) {
-      _count.clear();
-      openKeyLayer(
-        context,
-        pressed: pressed,
-        layer: next,
-        atOnce: !action.waits,
-      );
-    } else {
-      _count.run(action);
-    }
-    return true;
-  }
+  bool _press(String pressed) =>
+      mounted && _pressed.press(context, _keys(), pressed);
 }

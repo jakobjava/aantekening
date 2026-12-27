@@ -8,6 +8,7 @@ import 'package:aantekening/src/files/bin_view.dart';
 import 'package:aantekening/src/graph/graph_panel.dart';
 import 'package:aantekening/src/graph/note_graph.dart';
 import 'package:aantekening/src/layer/keys_view.dart';
+import 'package:aantekening/src/layer/layer_pane.dart';
 import 'package:aantekening/src/look/controls.dart';
 import 'package:aantekening/src/look/dates.dart';
 import 'package:aantekening/src/look/marks.dart';
@@ -15,12 +16,12 @@ import 'package:aantekening/src/look/palette.dart';
 import 'package:aantekening/src/look/panel_dialog.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/look/thing_icons.dart';
-import 'package:aantekening/src/look/tones.dart';
 import 'package:aantekening/src/look/tree_row.dart';
 import 'package:aantekening/src/modes/key_catch.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
-import 'package:aantekening/src/search/search_line.dart';
+import 'package:aantekening/src/search/find_view.dart';
+import 'package:aantekening/src/search/snippet.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
 import 'package:aantekening/src/shell/library_actions.dart';
 import 'package:aantekening/src/shell/new_page_dialog.dart';
@@ -111,8 +112,7 @@ Future<void> showPanes(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Opens the search line with Ctrl+F — / with a page open — and types
-/// [query] into it.
+/// Opens Find with Ctrl+F — / with a page open — and types [query] into it.
 Future<void> searchFor(WidgetTester tester, String query) async {
   await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
   await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
@@ -120,12 +120,12 @@ Future<void> searchFor(WidgetTester tester, String query) async {
   await tester.pumpAndSettle();
   await tester.enterText(
     find.descendant(
-      of: find.byType(SearchLine),
+      of: find.byType(FindView),
       matching: find.byType(TextField),
     ),
     query,
   );
-  await tester.pump(SearchLine.typingPause);
+  await tester.pump(FindView.typingPause);
   await tester.pumpAndSettle();
 }
 
@@ -253,7 +253,7 @@ void main() {
       expect(find.byType(Picker), findsNothing);
       expect(KeyCatch.active, isFalse);
 
-      // The search line summoned as they are tried again, and fail again.
+      // Find summoned as they are tried again, and fail again.
       opening = Completer<AantekeningStore>();
       await tester.tap(find.text('Try again'));
       await tester.pump();
@@ -930,11 +930,12 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
       await tester.pumpAndSettle();
       expect(find.byType(BinView), findsOneWidget);
-      await tester.tap(find.text('Restore'));
+      await tester.tap(find.text('Put back'));
       await tester.pumpAndSettle();
       expect(find.text('The bin is empty'), findsOneWidget);
-      await tester.tap(find.byTooltip('Close  (Esc)'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
+      await showPanes(tester);
       expect(inPanes(find.text('Mechanics')), findsOneWidget);
 
       await deleteMechanics();
@@ -942,7 +943,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Empty the bin'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete for good'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete for good'));
       await tester.pumpAndSettle();
       expect(find.text('The bin is empty'), findsOneWidget);
       expect(await store.pages.listAllPages(), isEmpty);
@@ -977,7 +978,7 @@ void main() {
 
       await search(tester, 'resid');
 
-      expect(find.text('1 page'), findsOneWidget);
+      expect(find.widgetWithText(LayerPane, 'Pages'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(InfiniteCanvas),
@@ -990,7 +991,7 @@ void main() {
       // Kept with Enter, they stay marked, until Esc on the page.
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(find.byType(SearchLine), findsNothing);
+      expect(find.byType(FindView), findsNothing);
       expect(marked(tester), isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
@@ -1012,12 +1013,10 @@ void main() {
       );
 
       await search(tester, 'contour');
-      expect(find.text('1 of 2'), findsOneWidget);
       final opened = container.read(selectedPageProvider);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
-      expect(find.text('2 of 2'), findsOneWidget);
       expect(container.read(selectedPageProvider), isNot(opened));
       expect(marked(tester), isTrue);
 
@@ -1029,7 +1028,7 @@ void main() {
       // And a page listed opens with a click.
       await tester.tap(
         find.descendant(
-          of: find.byType(SearchLine),
+          of: find.byType(FindView),
           matching: find.text('Lecture 2'),
         ),
       );
@@ -1059,11 +1058,11 @@ void main() {
       await search(tester, 'alpha');
       expect(container.read(selectedPageProvider), isNot(start.id));
       final field = find.descendant(
-        of: find.byType(SearchLine),
+        of: find.byType(FindView),
         matching: find.byType(TextField),
       );
       await tester.enterText(field, 'beta');
-      await tester.pump(SearchLine.typingPause);
+      await tester.pump(FindView.typingPause);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
@@ -1471,7 +1470,7 @@ void main() {
       await searchFor(tester, 'Newtons');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(find.byType(SearchLine), findsNothing);
+      expect(find.byType(FindView), findsNothing);
 
       await pressWithControl(tester, LogicalKeyboardKey.tab);
       expect(tabsOf(tester).active, 0);
@@ -1611,12 +1610,9 @@ void main() {
   });
 
   group('snippet highlighting', () {
-    const tones = Tones();
-
     test('marks the matched terms', () {
       final span = highlightedSnippet(
         'the ${SnippetMarkers.start}residue${SnippetMarkers.end} theorem',
-        tones,
       );
       final children = span.children!.cast<TextSpan>();
 
@@ -1628,7 +1624,7 @@ void main() {
     });
 
     test('passes through text with no markers', () {
-      final span = highlightedSnippet('plain text', tones);
+      final span = highlightedSnippet('plain text');
       expect(
         span.children!.cast<TextSpan>().map((c) => c.text).join(),
         'plain text',
@@ -1636,7 +1632,7 @@ void main() {
     });
 
     test('tolerates an unterminated marker', () {
-      final span = highlightedSnippet('a ${SnippetMarkers.start}broken', tones);
+      final span = highlightedSnippet('a ${SnippetMarkers.start}broken');
       expect(
         span.children!.cast<TextSpan>().map((c) => c.text).join(),
         'a broken',

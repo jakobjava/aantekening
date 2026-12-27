@@ -35,10 +35,6 @@ final Map<String, List<LogicalKeyboardKey>> panes =
         LogicalKeyboardKey.shiftLeft,
         LogicalKeyboardKey.keyE,
       ],
-      'Go to': <LogicalKeyboardKey>[
-        LogicalKeyboardKey.controlLeft,
-        LogicalKeyboardKey.keyP,
-      ],
       'Commands': <LogicalKeyboardKey>[
         LogicalKeyboardKey.controlLeft,
         LogicalKeyboardKey.shiftLeft,
@@ -52,7 +48,7 @@ final Map<String, List<LogicalKeyboardKey>> panes =
         LogicalKeyboardKey.controlLeft,
         LogicalKeyboardKey.keyJ,
       ],
-      'the search line': <LogicalKeyboardKey>[
+      'Find': <LogicalKeyboardKey>[
         LogicalKeyboardKey.controlLeft,
         LogicalKeyboardKey.keyF,
       ],
@@ -66,7 +62,7 @@ final Map<String, List<LogicalKeyboardKey>> panes =
         LogicalKeyboardKey.shiftLeft,
         LogicalKeyboardKey.keyB,
       ],
-      'the recent list': <LogicalKeyboardKey>[
+      'Recent': <LogicalKeyboardKey>[
         LogicalKeyboardKey.controlLeft,
         LogicalKeyboardKey.shiftLeft,
         LogicalKeyboardKey.keyO,

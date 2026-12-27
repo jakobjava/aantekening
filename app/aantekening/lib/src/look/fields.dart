@@ -28,6 +28,7 @@ class TypeLine extends StatelessWidget {
     this.autofocus = false,
     this.onChanged,
     this.onSubmitted,
+    this.leading,
     this.trailing,
     this.action,
     this.padding = 10,
@@ -42,6 +43,9 @@ class TypeLine extends StatelessWidget {
   final bool autofocus;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// Before its words: an icon.
+  final Widget? leading;
 
   /// At its right end: how many it found, say.
   final Widget? trailing;
@@ -75,6 +79,10 @@ class TypeLine extends StatelessWidget {
     padding: EdgeInsets.symmetric(horizontal: padding),
     child: Row(
       children: <Widget>[
+        if (leading case final leading?) ...<Widget>[
+          leading,
+          const SizedBox(width: 11),
+        ],
         Expanded(
           child: Semantics(
             label: label,
@@ -82,6 +90,9 @@ class TypeLine extends StatelessWidget {
               controller: controller,
               focusNode: focusNode,
               autofocus: autofocus,
+              // What was typed before it had the keyboard is gone on with, not
+              // typed over.
+              selectAllOnFocus: false,
               textInputAction: action,
               cursorWidth: 1.5,
               style: const TextStyle(

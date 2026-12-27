@@ -32,13 +32,13 @@ enum AppCommand {
   goTo(
     'Go to …',
     CommandGroup.go,
-    'Find a page, section or notebook by name and open it',
+    'Find a page, section, file or command by name, or words on a page',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyP, control: true)],
   ),
   commands(
     'Commands …',
     CommandGroup.go,
-    'Find any command by name and run it',
+    'Find a command by name and run it',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyP, control: true, shift: true)],
   ),
   menu(
@@ -176,7 +176,7 @@ enum AppCommand {
   timeline(
     'Recent',
     CommandGroup.find,
-    'The pages, files and chats, the latest first, in the library',
+    'The pages written on lately, as pictures or by date',
     <KeyChord>[KeyChord(LogicalKeyboardKey.keyO, control: true, shift: true)],
   ),
   newPage(
@@ -219,7 +219,7 @@ enum AppCommand {
   bin(
     'Bin',
     CommandGroup.library,
-    'What was deleted, to restore or delete for good',
+    'What was deleted, to put back or delete for good',
     <KeyChord>[],
   ),
   save(

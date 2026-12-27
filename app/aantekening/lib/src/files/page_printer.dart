@@ -29,9 +29,13 @@ typedef PrintedStrip = ({Uint8List rgba, int width, int height, int top});
 /// The PDFs printouts come from are opened once for all the pages drawn,
 /// and closed by [close].
 class PagePrinter {
-  PagePrinter(this.store);
+  PagePrinter(this.store, {this.found});
 
   final AantekeningStore store;
+
+  /// Words to be marked where they are, as those searched for are on a page:
+  /// none on paper.
+  final SearchTerms? found;
 
   /// The most pixels down a picture drawn at once: a sheet taller is drawn
   /// in strips, each well within what a graphics card takes.
@@ -274,6 +278,7 @@ class PagePrinter {
           ),
           scale: scale,
           typeface: document.canvas.typeface,
+          found: found,
           // The title beneath everything else on the page.
           header: title,
         );

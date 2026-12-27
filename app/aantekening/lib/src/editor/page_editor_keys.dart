@@ -180,7 +180,7 @@ extension _Keys on _PageEditorState {
         '/',
         AppCommand.search,
         icon: LineIcon.find,
-        field: 'Find a page, or words in it',
+        field: FindView.asks,
       ),
       layers.command(
         'p',
@@ -199,7 +199,7 @@ extension _Keys on _PageEditorState {
       KeyAction(
         't',
         'Tabs',
-        layer: _tabKeys,
+        run: () => showTabs(ref),
         icon: LineIcon.tabs,
         note: Said('${tabs.tabs.length}'),
         detail: const TabsSight(),
@@ -383,7 +383,8 @@ extension _Keys on _PageEditorState {
             KeyAction(
               's',
               'Sheets',
-              layer: layers.sheets,
+              run: sheets == null ? null : _showSheets,
+              layer: sheets == null ? layers.sheets : null,
               icon: LineIcon.sheets,
               note: Said(switch (sheets?.count) {
                 null => 'one paper',
@@ -472,17 +473,6 @@ extension _Keys on _PageEditorState {
           also: <String>[for (final (key, _, _, _) in _directions) key],
         ),
       ]),
-    ]);
-  }
-
-  KeyLayer _tabKeys() {
-    final layers = _layers;
-    return KeyLayer.of('Tabs', <KeyAction>[
-      layers.command('n', AppCommand.newTab),
-      layers.command('x', AppCommand.closeTab),
-      layers.command('u', AppCommand.reopenTab),
-      layers.command('l', AppCommand.nextTab),
-      layers.command('h', AppCommand.previousTab),
     ]);
   }
 

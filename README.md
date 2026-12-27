@@ -51,8 +51,9 @@ thousands of pages instant.
   the pages last open.
   Nothing but the page and a bar along its top until something is asked
   for.
-- **Fast to navigate.** Ranked full-text search with the matches marked on
-  the page. Ctrl+P jumps anywhere; Ctrl+Shift+P runs any command.
+- **Fast to navigate.** One line finds a page by its name or its words, and
+  shows it where they are; tabs, recent pages and sheets are pictures to go
+  along, the page following. Ctrl+Shift+P runs any command.
 - **Safe with your notes.** Files are written whole or not at all. A clash
   between two computers keeps both versions. Daily backups can be restored.
 - **PDFs of the notes.** Save a page, section or notebook as a PDF, with
@@ -77,10 +78,10 @@ thousands of pages instant.
   TikZ pictures, physics, mhchem and siunitx.
 - **Read on a phone.** On Android the app shows the notes, their files and
   the chats kept with them, and never writes to them.
-- **Calm to look at.** Warm greys round white paper, Source Sans, a few
-  colours each with one job, and movement that shows where things go. The look
-  and the keys are those of [grondwet](https://github.com/jakobjava/grondwet),
-  the same in every app of its maker.
+- **Calm to look at.** Clean greys round white paper, Source Sans, a few
+  colours each with one job, and movement that shows where things go. The keys
+  are those of [grondwet](https://github.com/jakobjava/grondwet), the same in
+  every app of its maker.
 
 For how to use it, including shortcuts, formula syntax and connecting an
 agent, see [docs/using.md](docs/using.md).

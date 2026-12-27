@@ -8,8 +8,13 @@ constitution of all its maker's apps: how they look and behave (`DESIGN.md`,
 `DESKTOP.md`, `ANDROID.md`) and how they are built (`BUILDING.md`). Read what
 applies before changing how something looks, which key does what, or how the
 code is laid out. Where the app does otherwise, and why, is in
-[ADR 66](docs/adr/0066-one-look-and-one-set-of-keys-with-every-other-app.md)
-and [ADR 68](docs/adr/0068-a-look-with-depth-and-movement.md).
+[ADR 66](docs/adr/0066-one-look-and-one-set-of-keys-with-every-other-app.md).
+How it looks is ahead of grondwet, whose next version is to be written from this
+app: ADRs [68](docs/adr/0068-a-look-with-depth-and-movement.md),
+[69](docs/adr/0069-source-sans-and-a-page-says-what-it-is-set-in.md),
+[70](docs/adr/0070-one-layer-from-space.md),
+[71](docs/adr/0071-clean-greys-strong-colours-and-a-page-that-is-a-sheet.md) and
+[72](docs/adr/0072-what-one-looks-for-is-shown-as-it-looks.md) hold for that.
 
 ## Before you change something
 

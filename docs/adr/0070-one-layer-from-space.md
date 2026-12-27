@@ -3,8 +3,8 @@
 **Status:** accepted 27 December 2026. Revises where the menu and the picker
 open, which [ADR 66](0066-one-look-and-one-set-of-keys-with-every-other-app.md)
 and [ADR 68](0068-a-look-with-depth-and-movement.md) had in the middle of the
-window, and [grondwet](https://github.com/jakobjava/grondwet), version 6, which
-is to follow
+window. [ADR 72](0072-what-one-looks-for-is-shown-as-it-looks.md) brings the
+search, the tabs, the recent pages, the bin and the sheets into it
 
 ## Context
 

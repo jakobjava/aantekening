@@ -34,36 +34,41 @@ typedef LaidOutLine = ({String text, Aabb box, String? elementId});
 /// page units from the region's corner. A [header], if given, is drawn
 /// beneath them, as the page draws its title.
 ///
-/// The page is set in [typeface]. Laid out and painted in a tree of its own,
-/// apart from the window's.
+/// The page is set in [typeface], the words of [found] marked. Laid out and
+/// painted in a tree of its own, apart from the window's.
 Future<TextLayer> drawTextBoxes(
   List<NoteElement> boxes, {
   required Rect region,
   required double scale,
   required String typeface,
+  SearchTerms? found,
   CanvasHeader? header,
-}) => _offscreen(boxes, region: region, typeface: typeface, header: header, (
-  root,
-  boundary,
-) async {
-  final objects = <(BlockEmbed, Rect)>[];
-  void find(Element element) {
-    if (element.widget case EmbedStandIn(:final embed)) {
-      final box = element.renderObject! as RenderBox;
-      objects.add((
-        embed,
-        MatrixUtils.transformRect(
-          box.getTransformTo(boundary),
-          Offset.zero & box.size,
-        ),
-      ));
+}) => _offscreen(
+  boxes,
+  region: region,
+  typeface: typeface,
+  header: header,
+  found: found,
+  (root, boundary) async {
+    final objects = <(BlockEmbed, Rect)>[];
+    void find(Element element) {
+      if (element.widget case EmbedStandIn(:final embed)) {
+        final box = element.renderObject! as RenderBox;
+        objects.add((
+          embed,
+          MatrixUtils.transformRect(
+            box.getTransformTo(boundary),
+            Offset.zero & box.size,
+          ),
+        ));
+      }
+      element.visitChildren(find);
     }
-    element.visitChildren(find);
-  }
 
-  root.visitChildren(find);
-  return (image: await boundary.toImage(pixelRatio: scale), objects: objects);
-});
+    root.visitChildren(find);
+    return (image: await boundary.toImage(pixelRatio: scale), objects: objects);
+  },
+);
 
 /// The lines of [boxes] and of [header] as the page lays them out, each
 /// with where it lies: in each box, top down and each read across, the
@@ -159,6 +164,71 @@ Future<List<LaidOutLine>> layOutLines(
   );
 }
 
+/// Where the first words of [terms] in [box] lie on a page set in [typeface],
+/// and the line they are on, in page units: null for none. Laid out alone,
+/// nothing drawn.
+Future<({Aabb words, Aabb line})?> findWords(
+  TextElement box,
+  SearchTerms terms, {
+  required String typeface,
+}) {
+  final around = box.bounds;
+  final region = Rect.fromLTRB(
+    around.left,
+    around.top,
+    around.right,
+    around.bottom,
+  );
+  return _offscreen(
+    <NoteElement>[box],
+    region: region,
+    typeface: typeface,
+    found: terms,
+    paint: false,
+    (root, boundary) async {
+      ({Aabb words, Aabb line})? first;
+      Aabb onPage(RenderBox box, Rect rect) {
+        final placed = MatrixUtils.transformRect(
+          box.getTransformTo(boundary),
+          rect,
+        ).shift(region.topLeft);
+        return Aabb(placed.left, placed.top, placed.right, placed.bottom);
+      }
+
+      void find(Element element) {
+        final render = element.renderObject;
+        if (element.widget is BlockParagraph &&
+            render is RenderBlockParagraph &&
+            render.hasSize) {
+          final paragraph = render.paragraph;
+          for (final match in render.decoration.matches) {
+            final boxes = paragraph.getBoxesForSelection(
+              TextSelection(baseOffset: match.start, extentOffset: match.end),
+              boxHeightStyle: ui.BoxHeightStyle.max,
+            );
+            if (boxes.isEmpty) continue;
+            final words = boxes.first.toRect();
+            final placed = (
+              words: onPage(paragraph, words),
+              line: onPage(
+                paragraph,
+                Rect.fromLTRB(0, words.top, paragraph.size.width, words.bottom),
+              ),
+            );
+            if (first == null || placed.words.top < first!.words.top) {
+              first = placed;
+            }
+          }
+        }
+        element.visitChildren(find);
+      }
+
+      root.visitChildren(find);
+      return first;
+    },
+  );
+}
+
 /// Down, and across for what shares a line.
 int _readingOrder(LaidOutLine a, LaidOutLine b) {
   final shared =
@@ -249,14 +319,15 @@ class _BoxKey extends ValueKey<String> {
 }
 
 /// [boxes] and [header] laid out in a tree of their own, in [region], and
-/// painted, unless not [paint], as on a page set in [typeface]; then [use]d,
-/// and the tree taken down.
+/// painted, unless not [paint], as on a page set in [typeface] with the words of
+/// [found] marked; then [use]d, and the tree taken down.
 Future<T> _offscreen<T>(
   List<NoteElement> boxes,
   Future<T> Function(Element root, RenderRepaintBoundary boundary) use, {
   required Rect region,
   required String typeface,
   CanvasHeader? header,
+  SearchTerms? found,
   bool paint = true,
 }) async {
   final boundary = RenderRepaintBoundary();
@@ -309,6 +380,7 @@ Future<T> _offscreen<T>(
                             element: box,
                             isEditing: false,
                             interactive: false,
+                            highlight: found,
                           ),
                           _ => CanvasElementView(element: box),
                         },

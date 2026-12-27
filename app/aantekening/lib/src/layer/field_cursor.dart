@@ -49,6 +49,9 @@ class FieldCursor extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Brings the spot it is on into view, once that is there.
+  void show() => _whenThere(() => _spots[at]?._reveal());
+
   /// Moves it to the nearest spot [way] from where it is, if there is one.
   void move(AxisDirection way) => _whenThere(() {
     final from = at;

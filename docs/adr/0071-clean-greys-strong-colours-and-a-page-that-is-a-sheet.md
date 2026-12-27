@@ -2,10 +2,8 @@
 
 **Status:** accepted 27 December 2026. Revises the colours of
 [ADR 68](0068-a-look-with-depth-and-movement.md) and the greys of
-[ADR 69](0069-source-sans-and-a-page-says-what-it-is-set-in.md), the bar of
-[ADR 70](0070-one-layer-from-space.md), and of
-[grondwet](https://github.com/jakobjava/grondwet), version 6, which is to
-follow
+[ADR 69](0069-source-sans-and-a-page-says-what-it-is-set-in.md), and the bar of
+[ADR 70](0070-one-layer-from-space.md)
 
 ## Context
 

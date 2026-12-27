@@ -6,12 +6,14 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../modes/key_catch.dart';
 import '../modes/mode_keys.dart';
 import 'field_cursor.dart';
+import 'key_tips.dart';
 
 /// A word of the way to where one is, after a place's own name: the notebook
 /// the pages listed are in, say, in its colour.
@@ -29,8 +31,9 @@ abstract class LayerPlace {
   /// the layer takes, for going back and away.
   bool press(String pressed);
 
-  /// Whether what is typed goes on to a field of its own.
-  bool get types => false;
+  /// Whether [pressed], which it did not take, goes on to a field of its own:
+  /// it is typed there.
+  bool typed(String pressed) => false;
 
   /// Called as the layer goes with Esc, for what was only being looked at to
   /// be put back.
@@ -121,15 +124,36 @@ class ViewPlace extends LayerPlace {
   );
 
   bool Function(String pressed)? _taker;
+  bool Function(String pressed)? _typed;
   final List<String> _waiting = <String>[];
 
-  /// Hands the keys to [taker] from now on, those kept first.
-  void attach(bool Function(String pressed) taker) {
+  /// Hands the keys to [taker] from now on, those kept first. One with a field
+  /// says of a key it does not take whether that is [typed] there; those that
+  /// came before the field did are given to [ahead], for it to have them.
+  void attach(
+    bool Function(String pressed) taker, {
+    bool Function(String pressed)? typed,
+    ValueChanged<String>? ahead,
+  }) {
     _taker = taker;
+    _typed = typed;
     final waiting = List<String>.of(_waiting);
     _waiting.clear();
-    waiting.forEach(taker);
+    waiting.forEach(ahead ?? taker);
   }
+
+  /// Says what its way on is and which keys there are, once what is being
+  /// built has been.
+  void says({
+    required List<String> tips,
+    List<PathPart> path = const <PathPart>[],
+  }) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!listEquals(this.path.value, path)) this.path.value = path;
+    if (!listEquals(this.tips.value, tips)) this.tips.value = tips;
+  });
+
+  @override
+  bool typed(String pressed) => _typed?.call(pressed) ?? false;
 
   @override
   bool press(String pressed) {
@@ -240,6 +264,8 @@ class LayerController extends Notifier<LayerState> {
     var taken = false;
     _onTop(pressed, () => taken = place.press(pressed));
     if (taken) return true;
+    // A field's own shortcuts are typed in it as its letters are.
+    if (place.typed(pressed)) return false;
     // A shortcut is one wherever one is: the layer goes, and it runs.
     if (pressed.startsWith('Ctrl+')) {
       close();
@@ -255,8 +281,6 @@ class LayerController extends Notifier<LayerState> {
         back();
       case '?' when state.shown:
         toggleTips();
-      case _ when place.types:
-        return false;
       // A key a sequence has nothing for ends it, as in vim; one the layer
       // has nothing for does nothing.
       case _ when !state.shown:
@@ -388,6 +412,41 @@ class LayerController extends Notifier<LayerState> {
 final layerProvider = NotifierProvider<LayerController, LayerState>(
   LayerController.new,
 );
+
+/// The keys of a view, which are a [KeyLayer] too: how one that is pressed
+/// finds what it does, as many times as the number before it says.
+class ViewKeys {
+  final KeyCount _count = KeyCount();
+
+  /// Takes [pressed] by [keys], saying whether it did.
+  bool press(BuildContext context, KeyLayer keys, String pressed) {
+    if (_count.take(pressed)) return true;
+    final action = keys.actionFor(pressed);
+    if (action == null || !action.enabled) {
+      _count.clear();
+      return false;
+    }
+    if (action.layer case final next?) {
+      _count.clear();
+      openKeyLayer(
+        context,
+        pressed: pressed,
+        layer: next,
+        atOnce: !action.waits,
+      );
+    } else {
+      _count.run(action);
+    }
+    return true;
+  }
+
+  /// What the foot of the layer says of [keys].
+  static List<String> tipsOf(KeyLayer keys) => <String>[
+    for (final action in keys.actions)
+      if (action.enabled && action.listed)
+        '${KeyCap.nameOf(action.written ?? action.key)}  ${action.label}',
+  ];
+}
 
 /// Opens [layer] in the window [context] is in, which [pressed] opened: the
 /// keys go to it from now on, until one runs something or takes it away.

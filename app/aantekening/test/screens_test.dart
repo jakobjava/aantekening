@@ -14,7 +14,7 @@ import 'package:aantekening/src/look/date_time_dialogs.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
-import 'package:aantekening/src/search/search_line.dart';
+import 'package:aantekening/src/search/find_view.dart';
 import 'package:aantekening/src/settings/settings_view.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
 import 'package:aantekening/src/shell/library_menu.dart';
@@ -63,7 +63,11 @@ void main() {
   late Directory assets;
   setUp(() {
     assets = Directory.systemTemp.createTempSync('aantekening_screens_');
-    store = AantekeningStore.inMemory(assetDirectory: assets);
+    _now = null;
+    store = AantekeningStore.inMemory(
+      assetDirectory: assets,
+      clock: () => _now ?? DateTime.now(),
+    );
   });
   tearDown(() async {
     await store.close();
@@ -187,6 +191,16 @@ void main() {
           await tester.sendKeyEvent(key);
           await tester.pumpAndSettle();
         }
+        if (_typed[place] case final words?) {
+          await tester.enterText(
+            find.descendant(
+              of: find.byType(FindView),
+              matching: find.byType(TextField),
+            ),
+            words,
+          );
+          await tester.pump(FindView.typingPause);
+        }
         await _drawn(tester);
         await _picture(tester, p.join(out.path, '$name.png'));
       }, variant: platformFor(const Size(1440, 860)));
@@ -252,11 +266,114 @@ const Map<String, List<LogicalKeyboardKey>> _places =
         LogicalKeyboardKey.keyD,
         LogicalKeyboardKey.keyC,
       ],
+      'recent': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyO,
+      ],
+      'calendar': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyO,
+        LogicalKeyboardKey.tab,
+      ],
+      'tabs': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyT,
+        LogicalKeyboardKey.keyL,
+      ],
+      'bin': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyB,
+      ],
+      'sheets': <LogicalKeyboardKey>[
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.keyS,
+        LogicalKeyboardKey.keyL,
+      ],
+      'find empty': <LogicalKeyboardKey>[LogicalKeyboardKey.slash],
+      'find golf': <LogicalKeyboardKey>[LogicalKeyboardKey.slash],
+      'find nothing': <LogicalKeyboardKey>[LogicalKeyboardKey.slash],
+      'find commands': <LogicalKeyboardKey>[LogicalKeyboardKey.slash],
       'insert': <LogicalKeyboardKey>[
         LogicalKeyboardKey.space,
         LogicalKeyboardKey.keyI,
       ],
     };
+
+/// What is typed in the line of Find for a picture of what it finds.
+const Map<String, String> _typed = <String, String>{
+  'find golf': 'golf',
+  'find nothing': 'zwaartekracht',
+  'find commands': '>',
+};
+
+/// What time it is for what is written, where that is another than now.
+DateTime? _now;
+
+/// A page on [title] with a few lines of its own.
+PageDocument _notePage(String id, String title, {int sheets = 0}) {
+  final about = <String, List<String>>{
+    'De slinger': <String>[
+      'Kleine uitwijking',
+      'De slinger is een golf in de tijd: hij keert terug.',
+    ],
+    'De golfvergelijking': <String>[
+      'Een golf op een snaar',
+      'Lopende golven, licht en geluid.',
+    ],
+    'Interferentie': <String>[
+      'Twee spleten',
+      'Het verschil in weg is een heel aantal golflengten.',
+    ],
+    'Zuurdesem': <String>[
+      'Schema',
+      '2000 gram deeg, 70 % water, een nacht in de koelkast.',
+    ],
+    'Focaccia': <String>[
+      'Voor vier',
+      'Een golf olijfolie eroverheen, dan 20 minuten op 220 graden.',
+    ],
+  }[title];
+  final page = richPage(id);
+  return PageDocument(
+    id: id,
+    canvas: sheets == 0
+        ? page.canvas
+        : CanvasSettings(
+            layout: NoteLayout.pages,
+            sheets: Sheets(
+              templates: <SheetTemplate>[
+                for (var i = 0; i < sheets; i++) SheetTemplate.values[i % 4],
+              ],
+              orientations: <SheetOrientation>[
+                for (var i = 0; i < sheets; i++)
+                  i == 3
+                      ? SheetOrientation.landscape
+                      : SheetOrientation.portrait,
+              ],
+            ),
+          ),
+    elements: <NoteElement>[
+      if (about == null)
+        ...page.elements
+      else ...<NoteElement>[
+        TextElement(
+          id: 'text',
+          frame: const Frame(x: 40, y: 110, width: 560, height: 160),
+          createdAt: 0,
+          updatedAt: 0,
+          blocks: <TextBlock>[
+            TextBlock(
+              kind: TextBlockKind.heading1,
+              runs: <TextRun>[TextRun(about[0])],
+            ),
+            TextBlock.plain(about[1]),
+          ],
+        ),
+        ...page.elements.skip(1),
+      ],
+    ],
+  );
+}
 
 /// The window on a few notebooks of pages, with three tabs.
 Future<void> _openNotes(
@@ -284,6 +401,9 @@ Future<void> _openNotes(
       'Brood': <String>['Zuurdesem', 'Focaccia'],
     },
   };
+  // Written over the last days, the first pages last.
+  final today = DateTime.now();
+  var ago = 0;
   final ids = <String, (String, String, String)>{};
   for (final MapEntry(key: title, value: sections) in notes.entries) {
     final notebook = await store.library.createNotebook(title: title);
@@ -293,15 +413,29 @@ Future<void> _openNotes(
         title: name,
       );
       for (final page in pages) {
+        _now = DateTime(
+          today.year,
+          today.month,
+          today.day - const <int>[0, 0, 0, 1, 1, 3, 4, 9][ago % 8],
+          0,
+          1 + ago * 7 % 50,
+        );
+        ago++;
         final made = await store.pages.createPage(
           sectionId: section.id,
           title: page,
         );
-        await store.pages.saveDocument(made.id, richPage(made.id));
+        await store.pages.saveDocument(
+          made.id,
+          _notePage(made.id, page, sheets: page == 'De slinger' ? 5 : 0),
+        );
         ids[page] = (notebook.id, section.id, made.id);
       }
     }
   }
+  _now = null;
+  await store.pages.deletePage(ids['Doppler']!.$3);
+  await store.pages.deletePage(ids['Reeksen']!.$3);
   Map<String, Object?> tab(String page) {
     final (notebook, section, id) = ids[page]!;
     return <String, Object?>{
@@ -457,12 +591,12 @@ final Map<String, Future<void> Function(WidgetTester)> _acts =
         await tester.pumpAndSettle();
         await tester.enterText(
           find.descendant(
-            of: find.byType(SearchLine),
+            of: find.byType(FindView),
             matching: find.byType(TextField),
           ),
           'golven',
         );
-        await tester.pump(SearchLine.typingPause);
+        await tester.pump(FindView.typingPause);
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 200)),
         );

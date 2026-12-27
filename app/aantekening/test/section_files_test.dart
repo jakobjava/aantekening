@@ -6,6 +6,8 @@ import 'package:aantekening/src/chat/chat_pane.dart';
 import 'package:aantekening/src/chat/handover.dart';
 import 'package:aantekening/src/files/bin_view.dart';
 import 'package:aantekening/src/files/notes_location.dart';
+import 'package:aantekening/src/layer/layer.dart';
+import 'package:aantekening/src/layer/layer_pane.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
@@ -149,13 +151,22 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.desk(),
-          home: const Scaffold(body: BinView()),
+          home: Scaffold(
+            body: BinView(
+              place: ViewPlace(
+                'Bin',
+                pressed: 'b',
+                builder: (_) => const SizedBox(),
+              ),
+            ),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Blatt.txt'), findsOneWidget);
-    expect(find.textContaining('File in Wiskunde › Analyse'), findsOneWidget);
+    expect(find.textContaining('Analyse  today at'), findsOneWidget);
+    expect(find.widgetWithText(LayerPane, 'Deleted'), findsOneWidget);
   });
 
   testWidgets('chats once kept in the preferences are kept with the notes', (

@@ -32,6 +32,7 @@ class TimelineEntry {
     required this.page,
     required this.notebookId,
     required this.where,
+    required this.section,
     this.tags = const <String>[],
   });
 
@@ -43,7 +44,15 @@ class TimelineEntry {
   /// Its notebook and section, by name: "Physics › Optics".
   final String where;
 
+  /// Its section, by name.
+  final String section;
+
   final List<String> tags;
+
+  /// The date it is of, as it says beneath its title; and when it was last
+  /// written on.
+  DateTime get date => DateTime.fromMillisecondsSinceEpoch(page.createdAt);
+  DateTime get written => DateTime.fromMillisecondsSinceEpoch(page.updatedAt);
 
   /// Whether it has the tag [tag], told apart without regard to case.
   bool has(String tag) {
@@ -72,9 +81,17 @@ final timelineProvider = FutureProvider<List<TimelineEntry>>((ref) async {
           page: page,
           notebookId: notebook.id,
           where: '${notebook.title} › ${section.title}',
+          section: section.title,
           tags: tags[page.id] ?? const <String>[],
         ),
   ];
+});
+
+/// The pages written on, the last first.
+final latelyProvider = Provider<List<TimelineEntry>>((ref) {
+  final entries = ref.watch(timelineProvider).value;
+  return <TimelineEntry>[...?entries]
+    ..sort((a, b) => b.page.updatedAt.compareTo(a.page.updatedAt));
 });
 
 /// Every tag on a page out of the bin, by name, with how many such pages

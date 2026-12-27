@@ -13,11 +13,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../commands/app_command.dart';
-import '../commands/shortcuts.dart';
 import '../files/bin_view.dart';
 import '../files/section_files.dart';
-import '../layer/key_tips.dart';
 import '../layer/layer.dart';
 import '../layer/layer_pane.dart';
 import '../layer/page_look.dart';
@@ -34,7 +31,8 @@ import '../look/tree_row.dart';
 import '../modes/mode_keys.dart';
 import '../providers.dart';
 import '../reported.dart';
-import '../search/search_line.dart';
+import '../search/find_view.dart';
+import '../search/found.dart' show commandSign;
 import 'arranging.dart';
 import 'library_actions.dart';
 import 'library_menu.dart';
@@ -125,8 +123,7 @@ class _PickerState extends ConsumerState<Picker> {
 
   bool _attached = false;
 
-  /// The number typed before a key: `3j`.
-  final KeyCount _count = KeyCount();
+  final ViewKeys _pressed = ViewKeys();
 
   /// The tallest its rows have been, which they stay.
   double _tallest = 0;
@@ -210,22 +207,14 @@ class _PickerState extends ConsumerState<Picker> {
   void _say() {
     final notebook = _nodeAt(_Column.notebooks);
     final section = _nodeAt(_Column.sections);
-    final path = <PathPart>[
-      if (notebook is Notebook)
-        (name: displayTitle(notebook), colour: notebookColour(notebook)),
-      if (section != null) (name: displayTitle(section), colour: null),
-    ];
-    final tips = <String>[
-      for (final action in _keys().actions)
-        if (action.enabled)
-          '${KeyCap.nameOf(action.written ?? action.key)}  ${action.label}',
-    ];
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final place = widget.place;
-      if (!listEquals(place.path.value, path)) place.path.value = path;
-      if (!listEquals(place.tips.value, tips)) place.tips.value = tips;
-    });
+    widget.place.says(
+      path: <PathPart>[
+        if (notebook is Notebook)
+          (name: displayTitle(notebook), colour: notebookColour(notebook)),
+        if (section != null) (name: displayTitle(section), colour: null),
+      ],
+      tips: ViewKeys.tipsOf(_keys()),
+    );
   }
 
   /// How wide the layer has to be for the columns to stand side by side.

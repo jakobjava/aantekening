@@ -1,5 +1,5 @@
 /// What there is to see of each thing in the menu without opening it: the pages
-/// opened last, the pen in hand, the tags of the page.
+/// written on last, the pen in hand, the tags of the page.
 library;
 
 import 'dart:math' as math;
@@ -153,13 +153,14 @@ class PageSight extends ConsumerWidget {
   );
 }
 
-/// The pages opened last.
+/// The pages written on last.
 class RecentSight extends ConsumerWidget {
   const RecentSight({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      PagesSight(ref.watch(pagesBeforeProvider).take(3).toList());
+  Widget build(BuildContext context, WidgetRef ref) => PagesSight(<String>[
+    for (final entry in ref.watch(latelyProvider).take(3)) entry.page.id,
+  ]);
 }
 
 /// The tabs, from the one showing on.

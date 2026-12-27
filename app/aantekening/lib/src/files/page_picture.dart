@@ -1,5 +1,6 @@
 /// A page drawn small, as one knows it at a glance: its top, as it was last
-/// saved.
+/// saved. And a part of one drawn as large as wanted, for a sheet of it or the
+/// words found on it.
 library;
 
 import 'dart:async';
@@ -40,6 +41,14 @@ class PagePictures {
   /// hold up what is typed.
   Future<void> _drawing = Future<void>.value();
 
+  /// Does [draw] once what was asked for before it is drawn; unless by then it
+  /// is no longer [wanted].
+  Future<T?> inTurn<T>(bool Function() wanted, Future<T?> Function() draw) {
+    final drawn = _drawing.then((_) => wanted() ? draw() : null);
+    _drawing = drawn.then<void>((_) {}, onError: (Object _) {});
+    return drawn;
+  }
+
   static String _stampOf(PageRef page) =>
       '${page.revision} ${page.updatedAt} ${page.title}';
 
@@ -58,19 +67,14 @@ class PagePictures {
     AantekeningStore store,
     PageRef page,
     bool Function() wanted,
-  ) {
-    final drawn = _drawing.then((_) async {
-      if (!wanted()) return null;
-      final document = await store.pages.loadDocument(page.id);
-      if (document == null) return null;
-      final image = await _pictureOf(store, page, document);
-      _kept[page.id] = (_stampOf(page), image);
-      if (_kept.length > _most) _kept.remove(_kept.keys.first);
-      return image;
-    });
-    _drawing = drawn.then<void>((_) {}, onError: (Object _) {});
-    return drawn;
-  }
+  ) => inTurn(wanted, () async {
+    final document = await store.pages.loadDocument(page.id);
+    if (document == null) return null;
+    final image = await _pictureOf(store, page, document);
+    _kept[page.id] = (_stampOf(page), image);
+    if (_kept.length > _most) _kept.remove(_kept.keys.first);
+    return image;
+  });
 
   static Future<ui.Image> _pictureOf(
     AantekeningStore store,
@@ -83,46 +87,68 @@ class PagePictures {
         ? math.min(0.0, document.contentBounds.left - 24)
         : 0.0;
     final wide = sheets == null ? _wide : sheets.bandOf(0).width;
-    final region = Aabb(left, 0, left + wide, wide * shape);
-    final made = DateTime.fromMillisecondsSinceEpoch(page.createdAt);
-    final section = await store.library.findSection(page.sectionId);
-    final notebook = section == null
-        ? null
-        : await store.library.findNotebook(section.notebookId);
-    final printer = PagePrinter(store);
-    try {
-      final strip = (await printer.draw(
-        document,
-        PrintedSheet(
-          region: region,
-          shown: region,
-          width: width.toDouble(),
-          height: width * shape,
-          scale: width / wide,
-          sheet: sheets == null ? null : 0,
+    return partOfPage(
+      store,
+      page,
+      document,
+      region: Aabb(left, 0, left + wide, wide * shape),
+      width: width,
+      sheet: sheets == null ? null : 0,
+    );
+  }
+}
+
+/// [region] of [document], the page [page]'s, drawn [width] pixels wide as the
+/// page shows it, its title with it: of a page shown as sheets, what is on
+/// [sheet]. The words of [found] are marked, as the page marks them.
+Future<ui.Image> partOfPage(
+  AantekeningStore store,
+  PageRef page,
+  PageDocument document, {
+  required Aabb region,
+  required int width,
+  int? sheet,
+  SearchTerms? found,
+}) async {
+  final made = DateTime.fromMillisecondsSinceEpoch(page.createdAt);
+  final section = await store.library.findSection(page.sectionId);
+  final notebook = section == null
+      ? null
+      : await store.library.findNotebook(section.notebookId);
+  final printer = PagePrinter(store, found: found);
+  try {
+    final strip = (await printer.draw(
+      document,
+      PrintedSheet(
+        region: region,
+        shown: region,
+        width: width.toDouble(),
+        height: width * region.height / region.width,
+        scale: width / region.width,
+        sheet: sheet,
+      ),
+      dpi: 96,
+      header: CanvasHeader(
+        frame: PageTitle.frame,
+        child: PrintedTitle(
+          title: page.title,
+          date: <String>[dayOf(made), timeOf(made)],
+          colour: notebook == null ? null : notebookColour(notebook),
+          found: found,
         ),
-        dpi: 96,
-        header: CanvasHeader(
-          frame: PageTitle.frame,
-          child: PrintedTitle(
-            title: page.title,
-            date: <String>[dayOf(made), timeOf(made)],
-            colour: notebook == null ? null : notebookColour(notebook),
-          ),
-        ),
-      )).first;
-      final done = Completer<ui.Image>();
-      ui.decodeImageFromPixels(
-        strip.rgba,
-        strip.width,
-        strip.height,
-        ui.PixelFormat.rgba8888,
-        done.complete,
-      );
-      return await done.future;
-    } finally {
-      await printer.close();
-    }
+      ),
+    )).first;
+    final done = Completer<ui.Image>();
+    ui.decodeImageFromPixels(
+      strip.rgba,
+      strip.width,
+      strip.height,
+      ui.PixelFormat.rgba8888,
+      done.complete,
+    );
+    return await done.future;
+  } finally {
+    await printer.close();
   }
 }
 

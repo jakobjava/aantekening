@@ -1,5 +1,6 @@
 import 'package:aantekening/src/editor/jump_labels.dart';
 import 'package:aantekening/src/editor/page_editor.dart';
+import 'package:aantekening/src/editor/sheets_view.dart';
 import 'package:aantekening/src/editor/text/math_templates.dart';
 import 'package:aantekening/src/editor/text/typefaces.dart';
 import 'package:aantekening/src/layer/keys_view.dart';
@@ -471,10 +472,14 @@ void main() {
     expect(templates(), hasLength(3));
     expect(templates()[canvas.currentSheet], SheetTemplate.music);
 
+    // Moved among them, the cursor stays on it; Enter goes there.
     final shown = canvas.currentSheet;
     await press(tester, LogicalKeyboardKey.space);
-    await typeKeys(tester, 'sk');
+    await typeKeys(tester, 'sK');
     expect(templates()[shown - 1], SheetTemplate.music);
+    await press(tester, LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(SheetsView), findsNothing);
     expect(canvas.currentSheet, shown - 1, reason: 'followed');
 
     // What the sheet in view is printed with, from its tiles.

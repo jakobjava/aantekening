@@ -6,11 +6,10 @@ import 'package:aantekening/src/commands/shortcuts.dart';
 import 'package:aantekening/src/commands/typing_keys.dart';
 import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/editor/text/text_box_editor.dart';
-import 'package:aantekening/src/look/chooser.dart';
 import 'package:aantekening/src/look/theme.dart';
 import 'package:aantekening/src/preferences.dart';
 import 'package:aantekening/src/providers.dart';
-import 'package:aantekening/src/search/search_line.dart';
+import 'package:aantekening/src/search/find_view.dart';
 import 'package:aantekening/src/search/search_session.dart';
 import 'package:aantekening/src/settings/settings_view.dart';
 import 'package:aantekening/src/shell/home_shell.dart';
@@ -89,6 +88,12 @@ void main() {
     return container;
   }
 
+  /// The line of Find.
+  final inFind = find.descendant(
+    of: find.byType(FindView),
+    matching: find.byType(TextField),
+  );
+
   String? pageOpen(ProviderContainer container) =>
       container.read(selectedPageProvider);
 
@@ -98,14 +103,14 @@ void main() {
     final container = await open(tester);
     await press(tester, LogicalKeyboardKey.keyP, control: true);
     await tester.pumpAndSettle();
-    expect(find.byType(Chooser), findsOneWidget);
+    expect(find.byType(FindView), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).last, 'lns');
+    await tester.enterText(inFind, 'lns');
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
-    expect(find.byType(Chooser), findsNothing);
+    expect(find.byType(FindView), findsNothing);
     expect(container.read(selectedSectionProvider), optics.id);
     expect(find.text('Lenses'), findsWidgets);
   });
@@ -114,7 +119,15 @@ void main() {
     final container = await open(tester);
     await press(tester, LogicalKeyboardKey.keyP, control: true, shift: true);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, '>new tab');
+    // The sign for commands is there, to be typed on after.
+    expect(
+      tester.widget<TextField>(inFind).controller!.value,
+      const TextEditingValue(
+        text: '>',
+        selection: TextSelection.collapsed(offset: 1),
+      ),
+    );
+    await tester.enterText(inFind, '>new tab');
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
@@ -170,11 +183,11 @@ void main() {
       'Ctrl+A and Ctrl+E go to its ends; the tab stays open', (tester) async {
     final container = await open(tester);
     await typeKeysAtOnce(tester, '/one two three');
-    await tester.pump();
+    await tester.pumpAndSettle();
     final query = tester
         .widget<TextField>(
           find.descendant(
-            of: find.byType(SearchLine),
+            of: find.byType(FindView),
             matching: find.byType(TextField),
           ),
         )
@@ -192,7 +205,8 @@ void main() {
     // Down and up what is found, with no new page made.
     await press(tester, LogicalKeyboardKey.keyN, control: true);
     await press(tester, LogicalKeyboardKey.keyP, control: true);
-    expect(find.byType(Chooser), findsNothing);
+    expect(await store.pages.listAllPages(), hasLength(4));
+    expect(query.text, 'one two ');
     await press(tester, LogicalKeyboardKey.keyU, control: true);
     expect(query.text, '');
     await tester.pump(const Duration(milliseconds: 300));
@@ -217,7 +231,7 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('/ opens the search line, the best match opening as it is '
+  testWidgets('/ opens Find, the best match opening as it is '
       'typed; Enter keeps what is found, for n to step through', (
     tester,
   ) async {
@@ -244,10 +258,10 @@ void main() {
     // What is typed straight after /, before the line is drawn, is in it.
     await typeKeysAtOnce(tester, '/work');
     await tester.pump();
-    expect(container.read(searchLineProvider), isTrue);
+    expect(find.byType(FindView), findsOneWidget);
     final field = tester.widget<TextField>(
       find.descendant(
-        of: find.byType(SearchLine),
+        of: find.byType(FindView),
         matching: find.byType(TextField),
       ),
     );
@@ -261,7 +275,7 @@ void main() {
 
     await press(tester, LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(container.read(searchLineProvider), isFalse);
+    expect(find.byType(FindView), findsNothing);
     expect(container.read(searchHighlightProvider), isNotNull, reason: 'kept');
 
     await typeKeys(tester, 'n');
@@ -302,7 +316,7 @@ void main() {
 
     // The page has the keys again, put away by Esc as by a pick.
     await typeKeys(tester, '/');
-    expect(container.read(searchLineProvider), isTrue);
+    expect(find.byType(FindView), findsOneWidget);
     await press(tester, LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.keyE, control: true, shift: true);
@@ -311,7 +325,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Picker), findsNothing);
     await typeKeys(tester, '/');
-    expect(container.read(searchLineProvider), isTrue);
+    expect(find.byType(FindView), findsOneWidget);
   });
 
   testWidgets('the window splits between two tabs, Alt+l going between '

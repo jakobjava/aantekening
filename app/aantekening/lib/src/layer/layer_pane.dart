@@ -42,8 +42,9 @@ class LayerPane extends StatelessWidget {
   /// How tall its head is.
   static const double head = 28;
 
-  /// How much taller it is than what is in it.
+  /// How much taller it is than what is in it, and how much wider.
   static const double chrome = head + 2 * 5 + 2;
+  static const double sides = 2 * 5;
 
   @override
   Widget build(BuildContext context) {
@@ -62,24 +63,37 @@ class LayerPane extends StatelessWidget {
             ),
             child: Row(
               children: <Widget>[
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: Lettering.label(color: Palette.text)
-                        .copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    aside ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: Lettering.aside,
+                  flex: title.length < 8 ? 1 : 3,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Lettering.label(color: Palette.text)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ),
+                if (aside case final aside?) ...<Widget>[
+                  const SizedBox(width: 12),
+                  // A count is as wide as it is; words have what the name can
+                  // do without.
+                  if (aside.length < 6)
+                    Text(aside, style: Lettering.aside)
+                  else
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        aside,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: Lettering.aside,
+                      ),
+                    ),
+                ],
               ],
             ),
           ),

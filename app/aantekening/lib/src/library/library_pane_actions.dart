@@ -110,7 +110,7 @@ extension _Actions on _LibraryPaneState {
       } else if (entry.chat case final chat?) {
         unawaited(_openChat(chat));
       } else if (entry.kind == ActivityKind.binned) {
-        unawaited(showBin(context));
+        showBin(ref);
       }
       return;
     }
