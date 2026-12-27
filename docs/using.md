@@ -765,14 +765,18 @@ in **Chats**, says how it is getting on: a grey ring while it is at work, a yell
 dot when it asks you something or is done and you have not looked yet. Two agents
 may change the same page: they take turns. Quitting the app stops them all.
 
+**Space opens the menu in the chat too,** as long as nothing is typed; after a
+word it is a space. With something typed, Esc and then Space does it.
+
 **The chat can have a tab to itself:** **Space C**, or **Own tab** at its head,
-gives it the whole window, and from there puts it back beside the page. In an
-empty tab, Space c opens it there. Ctrl+J then goes to that tab and back to where
-you were, and closes nothing; **q**, the cross or Ctrl+W does. There is no page to
-go to with Esc there, so it leaves the field: **j** and **k** go along what was
-said, **gg** and **G** to its start and its end, **c** lists the chats kept, **n**
-begins a new one, **i** or Enter writes again, and Space, **/** and **:** do what
-they do on a page. No page goes with a question by itself then; **@** adds one.
+gives it the whole window, and from there puts it back beside the page. **Space
+c** and Ctrl+J always open it beside the page; from a tab to itself they go back
+to the page you were on, and close nothing: **q**, the cross or Ctrl+W does.
+There is no page to go to with Esc there, so it leaves the field: **j** and
+**k** go along what was said, **gg** and **G** to its start and its end, **c**
+lists the chats kept, **n** begins a new one, **i** or Enter writes again, and
+Space, **/** and **:** do what they do on a page. No page goes with a question
+by itself then; **@** adds one.
 
 Each answer is a turn. Above it a line says what the agent did: while it
 works, how long it has been at it and what it is doing — *reading your

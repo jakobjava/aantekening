@@ -33,6 +33,7 @@ class SidePaneFrame extends ConsumerStatefulWidget {
     this.onEscape,
     this.onMenu,
     this.field,
+    this.nothingTyped,
     this.closeTooltip = 'Close',
     super.key,
   });
@@ -60,6 +61,10 @@ class SidePaneFrame extends ConsumerStatefulWidget {
   /// pane is given them, and Escape goes from it to the page. With no page
   /// beside it [keys] have them then, until it is typed into again.
   final FocusNode? field;
+
+  /// Whether nothing is typed in [field] yet: Space opens the menu then, as on
+  /// the page, since nothing typed begins with one.
+  final bool Function()? nothingTyped;
   final String closeTooltip;
   final Widget child;
 
@@ -89,7 +94,9 @@ class _SidePaneFrameState extends ConsumerState<SidePaneFrame> {
   @override
   void didUpdateWidget(SidePaneFrame old) {
     super.didUpdateWidget(old);
-    if (widget.active && !old.active) _takeKeys();
+    if (widget.active && (!old.active || widget.field != old.field)) {
+      _takeKeys();
+    }
   }
 
   @override
@@ -112,6 +119,11 @@ class _SidePaneFrameState extends ConsumerState<SidePaneFrame> {
     _tabs.toBeside();
   }
 
+  void _openMenu() {
+    widget.onMenu?.call();
+    WindowMenu(ref).open(context);
+  }
+
   KeyLayer _keys() {
     final menu = WindowMenu(ref);
     final own = widget.keys();
@@ -120,14 +132,7 @@ class _SidePaneFrameState extends ConsumerState<SidePaneFrame> {
       KeyGroup(<KeyAction>[
         KeyAction(ModeKey.escape, 'to the page', run: _escape),
         KeyAction('q', 'close', run: () => _tabs.closePane(widget.pane)),
-        KeyAction(
-          ModeKey.space,
-          'menu',
-          run: () {
-            widget.onMenu?.call();
-            menu.open(context);
-          },
-        ),
+        KeyAction(ModeKey.space, 'menu', run: _openMenu),
         menu.command('/', AppCommand.search, listed: false),
         menu.command(':', AppCommand.commands, listed: false),
         KeyAction(
@@ -140,14 +145,24 @@ class _SidePaneFrameState extends ConsumerState<SidePaneFrame> {
     ]);
   }
 
+  /// Whether a space would not be one of something typed.
+  bool get _spaceIsFree => widget.field!.hasFocus
+      ? widget.nothingTyped?.call() ?? false
+      : !TypingKeys.typing;
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final pressed = ModeKey.of(event, HardwareKeyboard.instance);
     if (pressed == null) return KeyEventResult.ignored;
-    // What is typed in a field is typed; Escape is done with it. Nor is it a
-    // command beside one, on words picked out to copy: they may be meant for it.
+    // What is typed in a field is typed; Escape is done with it, and Space
+    // opens the menu before anything is. Nor is another key a command beside
+    // one, on words picked out to copy: it may be meant for the field.
     final forTyping = widget.field != null;
     if (TypingKeys.typing || forTyping && !_focus.hasPrimaryFocus) {
+      if (pressed == ModeKey.space && forTyping && _spaceIsFree) {
+        _openMenu();
+        return KeyEventResult.handled;
+      }
       if (pressed != ModeKey.escape) return KeyEventResult.ignored;
       if (forTyping && ref.read(tabsProvider).beside != null) {
         _escape();

@@ -20,8 +20,7 @@ sheet of exercises.
 * **A chat's tab says which chat it shows**, and is kept so. A chat is in one tab
   at most.
 * **The next chat takes the place of the one in view**, so that one is not left
-  with a tab for every question. A chat at work keeps its tab. In an empty tab a
-  chat is always a new one.
+  with a tab for every question. A chat at work keeps its tab.
 * **Another agent is another chat**, begun in the place of this one, with what was
   typed. If nothing has been asked yet it is the same chat with another agent.
 * **A mark says how a chat is while one is elsewhere**: a grey ring at work, a

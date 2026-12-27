@@ -223,7 +223,8 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     return SidePaneFrame(
       pane: SidePane.chat,
       active: widget.active,
-      field: _field,
+      field: state.away ? null : _field,
+      nothingTyped: () => _typed.text.isEmpty,
       keys: _keys,
       closeTooltip: 'Close; the chat is kept, and goes on',
       trailing: <Widget>[

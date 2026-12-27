@@ -11,6 +11,7 @@ import 'package:aantekening/src/chat/kept_chats.dart';
 import 'package:aantekening/src/editor/agent_changes_view.dart';
 import 'package:aantekening/src/editor/page_editor.dart';
 import 'package:aantekening/src/files/notes_location.dart';
+import 'package:aantekening/src/layer/layer_pane.dart';
 import 'package:aantekening/src/look/chooser.dart';
 import 'package:aantekening/src/look/floating_pane.dart';
 import 'package:aantekening/src/look/theme.dart';
@@ -702,7 +703,8 @@ void main() {
       expect(agents.launched.single.closed, isTrue);
     });
 
-    testWidgets('one in an empty tab is another, and both are there when the '
+    testWidgets('one begun in another tab leaves the first in its own, and '
+        'both are there when the '
         'app is started again', (tester) async {
       final agents = FakeAgents();
       await open(tester, agents);
@@ -717,7 +719,10 @@ void main() {
           .read(tabsProvider.notifier)
           .unsplit();
       await tester.pumpAndSettle();
-      await toggleChat(tester);
+      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+          .read(chatsProvider)
+          .begin();
+      await tester.pumpAndSettle();
       expect(inChat(find.text('One')), findsNothing);
       await ask(tester, 'Two');
       await tester.pumpAndSettle();
@@ -1145,32 +1150,36 @@ void main() {
       expect(tabsOf(tester).tabs, hasLength(2));
     });
 
-    testWidgets('its key goes to it there, and back to the page, and it stays '
-        'open', (tester) async {
+    testWidgets('its key goes back to the page from there, and it stays open; '
+        'from the page it comes beside it', (tester) async {
       await open(tester, FakeAgents());
       controllerOf(tester).turnPane(SidePane.chat);
       await tester.pumpAndSettle();
-      await toggleChat(tester);
-      expect(tabsOf(tester).current.pageId, pageId);
-      expect(tabsOf(tester).beside, isNull, reason: 'the page is whole');
-      expect(tabsOf(tester).tabs, hasLength(2), reason: 'the chat still open');
-
-      await toggleChat(tester);
-      expect(tabsOf(tester).current.pane, SidePane.chat);
-      expect(tabsOf(tester).beside, isNull);
+      final chat = tabsOf(tester).chatInView;
       expect(
         preferences['tabs'],
         anyElement(
           equals(<String, Object?>{
             'pane': 'chat',
             'apart': true,
-            'chat': tabsOf(tester).chatInView,
+            'chat': chat,
           }),
         ),
       );
+      await toggleChat(tester);
+      expect(tabsOf(tester).current.pageId, pageId);
+      expect(tabsOf(tester).beside, isNull, reason: 'the page is whole');
+      expect(tabsOf(tester).tabs, hasLength(2), reason: 'the chat still open');
+
+      await toggleChat(tester);
+      expect(tabsOf(tester).chatInView, chat);
+      expect(tabsOf(tester).current.pane, SidePane.chat);
+      expect(tabsOf(tester).besideTab?.pageId, pageId);
+      expect(tabsOf(tester).tabs, hasLength(2));
     });
 
-    testWidgets('it takes an empty tab', (tester) async {
+    testWidgets('in an empty tab too it opens beside, and Space C takes the '
+        'tab', (tester) async {
       await open(tester, FakeAgents());
       controllerOf(tester).open();
       await tester.pumpAndSettle();
@@ -1178,22 +1187,89 @@ void main() {
       await press(tester, LogicalKeyboardKey.space);
       await typeKeys(tester, 'c');
       await tester.pumpAndSettle();
+      expect(tabsOf(tester).tabs, hasLength(3));
+      expect(tabsOf(tester).current.pane, SidePane.chat);
+      expect(tabsOf(tester).besideTab, isNotNull);
+      expect(tabsOf(tester).besideTab!.pane, isNull);
+
+      await toggleChat(tester);
       expect(tabsOf(tester).tabs, hasLength(2));
+      await press(tester, LogicalKeyboardKey.space);
+      await typeKeys(tester, 'C');
+      await tester.pumpAndSettle();
+      expect(tabsOf(tester).tabs, hasLength(2), reason: 'in its place');
       expect(tabsOf(tester).current.pane, SidePane.chat);
       expect(tabsOf(tester).beside, isNull);
     });
 
-    testWidgets('one page in the window, asked for in it, is the chat', (
+    testWidgets('a new one opens beside the page, also with one in a tab to '
+        'itself', (tester) async {
+      final agents = FakeAgents();
+      await open(tester, agents);
+      controllerOf(tester).turnPane(SidePane.chat);
+      await tester.pumpAndSettle();
+      await ask(tester, 'One');
+      await tester.pumpAndSettle();
+      await toggleChat(tester);
+      await press(tester, LogicalKeyboardKey.space);
+      await typeKeys(tester, 'nc');
+      await tester.pumpAndSettle();
+      expect(tabsOf(tester).besideTab?.pageId, pageId);
+      expect(inChat(find.text('One')), findsNothing);
+      expect(tabsOf(tester).tabs, hasLength(3));
+    });
+
+    for (final alone in <bool>[false, true]) {
+      testWidgets('Space opens the menu while nothing is typed, '
+          '${alone ? 'alone' : 'beside the page'}, and is typed after a word', (
+        tester,
+      ) async {
+        await open(tester, FakeAgents());
+        await toggleChat(tester);
+        if (alone) controllerOf(tester).turnPane(SidePane.chat);
+        await tester.pumpAndSettle();
+        expect(field(tester).focusNode.hasFocus, isTrue);
+        await key(tester, LogicalKeyboardKey.space);
+        expect(find.byType(LayerPane), findsWidgets);
+        await key(tester, LogicalKeyboardKey.escape);
+        expect(find.byType(LayerPane), findsNothing);
+        expect(field(tester).focusNode.hasFocus, isTrue, reason: 'to type in');
+
+        await tester.enterText(inChat(find.byType(TextField)), 'What');
+        await key(tester, LogicalKeyboardKey.space);
+        expect(find.byType(LayerPane), findsNothing);
+      });
+    }
+
+    testWidgets('Space opens the menu after a click on what was said', (
       tester,
     ) async {
       await open(tester, FakeAgents());
       await toggleChat(tester);
-      controllerOf(tester).unsplit();
-      controllerOf(tester).activate(0);
+      await ask(tester, 'What is a wave?');
       await tester.pumpAndSettle();
+      await tester.tap(inChat(find.text('What is a wave?')));
+      await tester.pumpAndSettle();
+      await key(tester, LogicalKeyboardKey.space);
+      expect(find.byType(LayerPane), findsWidgets);
+    });
+
+    testWidgets('gone on with in its agent’s own app it has no field, and '
+        'the keys all the same', (tester) async {
+      await open(tester, FakeAgents());
       await toggleChat(tester);
-      expect(tabsOf(tester).current.pane, SidePane.chat);
-      expect(tabsOf(tester).beside, isNull);
+      await ask(tester, 'One');
+      await tester.pumpAndSettle();
+      final chat = tabsOf(tester).chatInView!;
+      await toggleChat(tester);
+      await preferences.set('chat.away', <Object?>[chat]);
+      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+          .invalidate(chatProvider(chat));
+      await toggleChat(tester);
+      await tester.pumpAndSettle();
+      expect(inChat(find.text('Take back')), findsOneWidget);
+      await key(tester, LogicalKeyboardKey.space);
+      expect(find.byType(LayerPane), findsWidgets);
     });
 
     testWidgets('closed there, it opens beside the page again', (tester) async {

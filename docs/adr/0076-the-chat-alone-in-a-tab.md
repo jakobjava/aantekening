@@ -17,13 +17,18 @@ page.
 
 * **The chat stands beside a page or has a tab to itself, and stays what it
   is.** Space C, also in Space w and at the chat's head, turns the one into the
-  other. Asked for in an empty tab, it takes that. The tabs keep which it was.
-* **In a tab to itself its key goes to it and back**, as one goes between two
-  tabs, and closes nothing; q, the cross and Ctrl+W close it, as any tab.
+  other. The tabs keep which it was.
+* **Its key opens it beside the page, always**, also if it had a tab to itself,
+  and in an empty tab. At first it went to the tab the chat had, and took an
+  empty one; so once alone it was always alone, which was not what was wanted.
+* **In a tab to itself its key goes back to the page** and closes nothing; q,
+  the cross and Ctrl+W close it, as any tab.
+* **Space opens the menu there while nothing is typed**, also beside the page.
+  No question begins with a space, and the menu is where all else is.
 * **Esc leaves the field there**, there being no page to go to, and the chat has
   keys as the graph has: Space, /, : and ?, j and k along what was said, i to
-  write. After a click on what was said no key is a command, since what is typed
-  then was most likely meant for the field.
+  write. After a click on what was said no key but Space is a command, since
+  what is typed then was most likely meant for the field.
 * **It is in the same frame as the graph and the settings**, so its head goes the
   whole width of its window; the conversation is no wider than reads well.
 * **Space p has the pages, in the chat too.** The chats kept have their own
